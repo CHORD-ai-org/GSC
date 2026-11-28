@@ -26,7 +26,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     const s = Number(new URLSearchParams(window.location.search).get('step'));
     return s === 2 || s === 3 ? (s as Step) : 1;
   });
-  const [userName, setUserName] = useState('');
+  const [, setUserName] = useState('');
   const [connected, setConnected] = useState<Set<string>>(new Set(['x']));
   const [url, setUrl] = useState('');
   const [collected, setCollected] = useState<{ id: string; title: string }[]>([]);
@@ -36,7 +36,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   const [initDone, setInitDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [xState, setXState] = useState<{ configured: boolean; connected: boolean }>({ configured: false, connected: false });
-  const [ttsState, setTtsState] = useState<{ configured: boolean }>({ configured: false });
+  const [, setTtsState] = useState<{ configured: boolean }>({ configured: false });
   const [speaking, setSpeaking] = useState(false);
   const [err, setErr] = useState('');
   const collectedRef = useRef<{ id: string; title: string }[]>([]);
@@ -55,7 +55,6 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     void fetch('/api/tts/status').then((r) => r.json()).then((d) => { if (d.ok) setTtsState({ configured: d.configured }); }).catch(() => undefined);
     if (step === 2) runInit(); // 深链续跑（刷新/直接进入屏 2）
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { collectedRef.current = collected; }, [collected]);

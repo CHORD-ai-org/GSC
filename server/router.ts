@@ -15,7 +15,7 @@ import {
   validateCreateContextBody,
   validateUpdateContextBody,
 } from '../src/lib/contexts.ts';
-import { ApiFailure, sendApiError, sendJson } from './http.ts';
+import { ApiFailure, sendJson } from './http.ts';
 import { metrics, renderMetrics } from './metrics.ts';
 import { sql } from 'drizzle-orm';
 import { RateLimiter, rateRuleFor } from './ratelimit.ts';
@@ -103,7 +103,7 @@ import { runGithubSync } from './sync/github.ts';
 import { runSourceSync, processCaptureTask } from './intel/pipeline.ts';
 import { latestSnapshotAtBySource } from './repo/snapshots.ts';
 import {
-  createConversation, listConversations, getConversation, listMessages, listBlocks,
+  createConversation, getConversation, listMessages, listBlocks,
   getTaskWithStages, listTaskPatches, patchTask, listUiflowsByTask, getUiflow, listConversationsWithStatus,
   VersionConflictError, PatchTargetError, InvalidTransitionError,
 } from './repo/chat.ts';
@@ -115,11 +115,13 @@ import { createTask, getTask, listTasks, updateTask } from './repo/tasks.ts';
 import { suggestForChunks } from './agent/proposer.ts';
 import { runDetection, maybeDetectOnIngest } from './agent/detector.ts';
 import { randomUUID } from 'node:crypto';
-import { buildInitialProfile, ensureProfileAnchor } from './agent/profile-init.ts';
+import { buildInitialProfile } from './agent/profile-init.ts';
 import { fishConfigured, ttsSpeak } from './integrations/fishaudio.ts';
 import { authorizeUrl, exchangeCode, newVerifier, xConfigured } from './integrations/xoauth.ts';
 import { hasOauthToken, saveOauthToken } from './repo/oauth.ts';
 import { overviewFeed, overviewStats } from './repo/overview.ts';
+import { buildClusterProjection } from './agent/projection.ts';
+import { buildProfileFragments } from './agent/fragments.ts';
 import { readSecret, writeSecret } from './storage/secrets.ts';
 import { DEFAULT_USER_ID, verifyApiToken, listTokens, createApiToken, revokeApiToken } from './storage/tokens.ts';
 import {
@@ -504,8 +506,22 @@ async function hConversationMessagesCreate(ctx: RouteCtx): Promise<RouteResult> 
   }
   const conv = await getConversation(db, params[0]);
   if (!conv) return fail('not_found', 'conversation not found');
+  /* AT-2：@ 引用（reference 块）。只收 {id,title} 字符串；最多 12 条。 */
+  const rawRefs = (body as { references?: unknown }).references;
+  if (rawRefs !== undefined && !Array.isArray(rawRefs)) return fail('contract', 'references must be an array');
+  const refs = (Array.isArray(rawRefs) ? rawRefs : [])
+    .filter((r): r is { id: string; title?: unknown; kind?: unknown } => {
+      const id = (r as { id?: unknown })?.id;
+      return typeof id === 'string' && id.length > 0;
+    })
+    .map((r) => ({
+      id: r.id,
+      title: typeof r.title === 'string' ? r.title : r.id,
+      kind: typeof r.kind === 'string' ? r.kind : undefined,
+    }))
+    .slice(0, 12);
   try {
-    const result = await startTask(db, config, conv.id, content.trim());
+    const result = await startTask(db, config, conv.id, content.trim(), {}, refs);
     return ok({ ok: true, ...result }, 201);
   } catch (e) {
     return mapTaskError(e) ?? fail('internal', e instanceof Error ? e.message : 'startTask failed');
@@ -1238,6 +1254,18 @@ async function hTagValueDelete(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, deleted: true });
 }
 
+/* AGENT_ACCESS MA-2：L3 画像投影（四问+boundary 契约件，现算）。 */
+async function hClusterProfile(ctx: RouteCtx): Promise<RouteResult> {
+  const projection = await buildClusterProjection(ctx.db, ctx.params[0] ?? '');
+  if (!projection) return fail('not_found', 'cluster not found');
+  return ok({ ok: true, profile: projection });
+}
+
+/* G4A-1：画像碎片装配（五类，只读现算）。 */
+async function hProfileFragments(ctx: RouteCtx): Promise<RouteResult> {
+  return ok({ ok: true, ...(await buildProfileFragments(ctx.db)) });
+}
+
 /* OVERVIEW_REDESIGN OV-BE：Overview 只读聚合。 */
 async function hOverviewStats(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, ...(await overviewStats(ctx.db)) });
@@ -1695,6 +1723,8 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/profile\/init$/, ops: [{ method: 'POST', handler: hProfileInit, body: true, idem: true }] },
   { pattern: /^\/api\/profile\/status$/, ops: [{ method: 'GET', handler: hProfileStatus }] },
   { pattern: /^\/api\/overview\/stats$/, ops: [{ method: 'GET', handler: hOverviewStats }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hClusterProfile }] },
+  { pattern: /^\/api\/profile\/fragments$/, ops: [{ method: 'GET', handler: hProfileFragments }] },
   { pattern: /^\/api\/overview\/feed$/, ops: [{ method: 'GET', handler: hOverviewFeed }] },
   { pattern: /^\/api\/profile\/companion$/, ops: [
     { method: 'GET', handler: hCompanionGet },

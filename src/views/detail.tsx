@@ -675,7 +675,7 @@ export function ClusterDetailView({
         setHistory(rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12));
       })
       .catch(() => setHistory([]));
-  }, [detail?.id, detail?.member_ids.join(','), items]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [detail?.id, detail?.member_ids.join(','), items]);
 
   if (!detail) return <div className={styles.detailPage}><div className={styles.hint}>{t('detail.loading')}</div></div>;
 

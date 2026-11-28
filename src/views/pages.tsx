@@ -166,13 +166,11 @@ export function humanizeProposalValue(kind: string, value: string): string {
 
 export function OverviewPage({
   items,
-  contexts,
   clusters,
   pendingProposals,
   tagSummary,
   onNew,
   onOpenItem,
-  onOpenContext,
   onOpenCluster,
   onOpenQueue,
   onPickDay,
@@ -180,6 +178,7 @@ export function OverviewPage({
   onResolve,
   homeMode,
   onHomeMode,
+  onOpenProfile,
 }: {
   items: ItemDTO[];
   contexts: ContextIndexEntry[];
@@ -196,6 +195,7 @@ export function OverviewPage({
   onResolve: (id: string, status: 'accepted' | 'rejected') => Promise<void>;
   homeMode?: 'start' | 'overview';
   onHomeMode?: (m: 'start' | 'overview') => void;
+  onOpenProfile?: () => void;
 }) {
   const t = useT();
   const rt = useRelativeTime();
@@ -228,10 +228,6 @@ export function OverviewPage({
   const recentClusters = useMemo(
     () => [...clusters].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4),
     [clusters],
-  );
-  const recentContexts = useMemo(
-    () => [...contexts].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4),
-    [contexts],
   );
   const activity = useMemo(() => buildActivityDays(items, pendingProposals), [items, pendingProposals]);
   const weekStart = new Date();
@@ -279,7 +275,7 @@ export function OverviewPage({
             <path d="M15 5l2 2" />
           </svg>
         </button>
-        <button type="button" className={styles.profileQueueBtn} onClick={onOpenQueue}>
+        <button type="button" className={styles.profileQueueBtn} onClick={onOpenProfile ?? onOpenQueue}>
           进入用户画像
           <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <path d="M0 6h22M17 1.5L22.5 6 17 10.5" />

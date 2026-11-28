@@ -54,8 +54,11 @@ export function completeUiflow(uiflowId: string, values: Record<string, string>,
   return request<UiflowCompleteResponse>(`/api/uiflows/${encodeURIComponent(uiflowId)}/complete`, { method: 'POST', body: JSON.stringify({ values, choices }) });
 }
 
-export function sendChatMessage(conversationId: string, content: string): Promise<ChatSendResponse> {
-  return request<ChatSendResponse>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, { method: 'POST', body: JSON.stringify({ content }) });
+export function sendChatMessage(conversationId: string, content: string, mentions: { kind: string; id: string; title: string }[] = []): Promise<ChatSendResponse> {
+  return request<ChatSendResponse>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content, references: mentions.map((m) => ({ id: m.id, title: m.title, kind: m.kind })) }),
+  });
 }
 
 export function getTaskProjection(taskId: string): Promise<TaskProjectionResponse> {
@@ -144,6 +147,8 @@ export type ApiResponse =
   | EventListResponse
   | RelationListResponse
   | SpatialLayoutResponse
+  | FragmentsResponse
+  | IngestBatchResponse
   | MutationResponse
   | ContextListResponse
   | ContextDetailResponse
@@ -341,6 +346,23 @@ export type RelationListResponse = { ok: true; relations: RelationDTO[] };
 /* V4 (M4) kept-tier spatial layout (scratch lives in localStorage). */
 export type SpatialLayoutResponse = { ok: true; positions: { item_id: string; x: number; y: number }[] };
 
+/* G4A-1/A-2：画像碎片（五类断言，只读现算）。 */
+export type ProfileFragment = {
+  id: string;
+  kind: 'trait' | 'experience' | 'expertise' | 'ask' | 'placeholder';
+  dimension: string;
+  conclusion: string;
+  sources: number;
+  confidence: 'confirmed' | 'inferred';
+  event_at: string | null;
+  source_ids: string[];
+};
+export type FragmentsResponse = { ok: true; fragments: ProfileFragment[]; generated_at: string };
+
+export function listProfileFragments(): Promise<FragmentsResponse> {
+  return request<FragmentsResponse>('/api/profile/fragments');
+}
+
 export function getSpatialLayout(page: string): Promise<SpatialLayoutResponse> {
   return request(`/api/spatial-layout?page=${encodeURIComponent(page)}`);
 }
@@ -506,6 +528,13 @@ export function resolveProposal(id: string, status: 'accepted' | 'rejected'): Pr
     method: 'POST',
     body: JSON.stringify({ status }),
   });
+}
+
+export type IngestBatchResponse = { ok: true; source_id: string; imported: number; skipped: number; block_proposals: number };
+
+/** 本地导入：走真采集管线（切块/归块提案），不是裸建 item。 */
+export function ingestBatchLocal(body: { group: { client: string; project: string; session_id: string }; docs: { title?: string; content_text: string }[] }): Promise<IngestBatchResponse> {
+  return request<IngestBatchResponse>('/api/ingest/batch', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function ingestUrl(url: string): Promise<UrlIngestResponse> {

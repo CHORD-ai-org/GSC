@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar.tsx';
 import { ChatView } from '../views/chat/ChatView.tsx';
 import { ForAgentsView } from '../views/ForAgentsView.tsx';
 import { OnboardingFlow } from '../views/onboarding/OnboardingFlow.tsx';
+import { ProfileCanvas } from '../views/profile/ProfileCanvas.tsx';
 import type { ViewId } from './Sidebar.tsx';
 import { useLocation, navigate, replace } from '../lib/router.ts';
 import { parsePath, buildPath } from './routes.ts';
@@ -58,7 +59,6 @@ import type { ExportSource } from '../lib/sync.ts';
 import * as api from '../services/api.ts';
 import type { ItemDetailResponse } from '../services/api.ts';
 import styles from './app.module.css';
-import shellStyles from './shell.module.css';
 
 type Panel = 'none' | 'new' | 'edit' | 'link' | 'new-context' | 'edit-context' | 'new-cluster' | 'edit-cluster';
 /* U3: field vocabulary single-sourced in lib/itemFields.ts (was fieldLabels + multiline here). */
@@ -115,7 +115,7 @@ export default function App() {
   /* GSC 对话（G7）/ SIDEBAR_PLAN：会话 id + 对话列表 + 置顶页。 */
   const [chatId, setChatId] = useState(route.chatId ?? '');
   const [conversations, setConversations] = useState<{ id: string; title: string; awaiting?: boolean; thinking?: boolean }[]>([]);
-  const [pinnedPages, setPinnedPages] = useState<string[]>(() => loadSpatialPinned());
+  const [pinnedPages] = useState<string[]>(() => loadSpatialPinned());
 
   const loadConversations = useCallback(() => {
     void api.listConversations()
@@ -664,26 +664,28 @@ export default function App() {
     setForm((current) => ({ ...current, filename: file.name, content_text: content }));
   }
 
+  /* 本地完整性：文件导入走真采集管线（ingest/batch）——切块+归块提案，
+     不再是裸建一条 item（那样什么都长不出来）。 */
   async function importFileObject(file: File) {
-    const created = await run('item.create', async () => {
-      const content = await file.text();
-      const result = await api.createItem({
-        type: 'raw.filecontent',
-        title: file.name,
-        domain: 'artifact',
-        origin: 'import',
-        source_label: 'file-import',
-        fields: { filename: file.name, content_text: content },
+    const content = await file.text();
+    if (!content.trim()) {
+      toast('空文件——没有可导入的内容', 'error');
+      return;
+    }
+    try {
+      const r = await api.ingestBatchLocal({
+        group: { client: 'manual', project: '本地导入', session_id: `local-${Date.now()}` },
+        docs: [{ title: file.name, content_text: content.slice(0, 200_000) }],
       });
-      return result.item;
-    });
-    if (!created) return;
-    setSelectedId(created.id);
-    setCanvasPreviewing(true);
-    if (view !== 'canvas') go('canvas');
+      toast(`已导入 ${r.imported} 条${r.skipped ? `（跳过 ${r.skipped}）` : ''} · 归块提案 ${r.block_proposals}`, 'ok');
+      await Promise.all([refresh(), loadProposals(), loadClusterIndex(), loadSources()]);
+      go('raw');
+    } catch (e) {
+      setErrors((prev) => ({ ...prev, [activeScope]: e instanceof Error ? e.message : '导入失败' }));
+    }
   }
 
-  async function submitComposer(payload: { text: string; mode: ComposerMode; model: ModelName; provider: string }) {
+  async function submitComposer(payload: { text: string; mode: ComposerMode; model: ModelName; provider: string; mentions?: { kind: string; id: string; title: string }[] }) {
     const created = await run('item.create', async () => {
       const title = payload.text.split('\n')[0].slice(0, 80);
       const result = await api.createItem({
@@ -695,6 +697,12 @@ export default function App() {
         fields: { content_text: payload.text },
       });
       if (!result.item) throw new Error('Unexpected create response');
+      /* AT-2：@ 条目引用 → relations(kind=mentions)（零新表；Agent 可读、详情页可回跳）。 */
+      for (const m of (payload.mentions ?? []).filter((x) => x.kind === 'item').slice(0, 12)) {
+        if (m.id !== result.item.id) {
+          await api.createRelation({ kind: 'mentions', from_id: result.item.id, to_id: m.id, note: m.title }).catch(() => undefined);
+        }
+      }
       return result.item;
     });
     if (created) go('recently');
@@ -1055,6 +1063,7 @@ export default function App() {
                 homeMode={homeMode}
                 onHomeMode={(m) => setHomeMode(m)}
                 onNew={() => go('lightup')}
+                onOpenProfile={() => go('user')}
                 onOpenItem={openItemInPage}
                 onOpenContext={openContextInPage}
                 onOpenCluster={(id) => { setClusterId(id); markVisited(id); go('clusters'); }}
@@ -1303,6 +1312,8 @@ export default function App() {
         );
       case 'user':
         return (
+          <>
+          <ProfileCanvas items={items} onOpenItem={openItemInPage} />
           <UserView
             prefs={prefs}
             onChange={updatePrefs}
@@ -1332,6 +1343,7 @@ export default function App() {
               />
             }
           />
+          </>
         );
       case 'docs':
         return <DocsView />;

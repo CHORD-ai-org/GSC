@@ -29,7 +29,6 @@ export function LoginPage({ onAuthed }: { onAuthed: (userId: string, name: strin
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +49,6 @@ export function LoginPage({ onAuthed }: { onAuthed: (userId: string, name: strin
     if (address && !EMAIL.test(address)) return setError('That does not look like an email address.');
     if (mode === 'create' && name.trim() === '') return setError('Enter a name.');
     if (mode === 'signin' && display === '') return setError('Enter your name or email.');
-    if (password === '') return setError('Enter a password.');
 
     setError(null);
     setBusy(true);
@@ -105,7 +103,7 @@ export function LoginPage({ onAuthed }: { onAuthed: (userId: string, name: strin
 
   const receipt = issued ? (
     <div className={s.receiptCard}>
-      <p className={s.receiptKicker}>Registration complete</p>
+      <p className={s.receiptKicker}>Local preview identity created</p>
       <dl className={s.receiptRows}>
         <div className={s.receiptRow}><dt>Name</dt><dd>{issued.name}</dd></div>
         <div className={s.receiptRow}><dt>Email</dt><dd>{issued.email || '—'}</dd></div>
@@ -146,10 +144,9 @@ export function LoginPage({ onAuthed }: { onAuthed: (userId: string, name: strin
         <input className={s.input} type="email" aria-label="Email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
       </div>
 
-      <div className={s.field}>
-        <span className={s.fieldLabel}>Password</span>
-        <input className={s.input} type="password" aria-label="Password" value={password} autoComplete={creating ? 'new-password' : 'current-password'} onChange={(e) => setPassword(e.target.value)} />
-      </div>
+      <p className={s.notice} role="note">
+        Local preview — CHORD sign-in is coming. Data stays on this machine; identities are local only.
+      </p>
 
       <button type="submit" className={s.submit} disabled={busy}>
         {creating ? 'Create account' : 'Sign in'}
