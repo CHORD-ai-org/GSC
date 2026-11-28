@@ -1,88 +1,116 @@
-# PRICING_PLAN.md — GSC 定价：订阅 + 按数据传输量
+# PRICING_PLAN.md — GSC 定价 v2：订阅 + 按量（双资源计量）
 
-Status: `PROPOSED` — 2026-11-28。配套 `DEPLOY_PAYMENT_LEGAL_PLAN.md`（D-112 规划）。
-价格数字为**建议值**，非已定决策；需创始人拍板后用 PayPal 商户后台配置。
+Status: `PROPOSED` — 2026-11-28（重构版，取代 v1 单字节计费）。价格数字为建议值，需创始人拍板。
+配套 `DEPLOY_PAYMENT_LEGAL_PLAN.md`。**v1 致命问题：只按传输字节收费，LLM token 成本不受控——重度用户可能负毛利。v2 同时计量两种资源。**
 
 ## 1. 原则
 
-1. **两套模式，不混收费**：订阅 = 可预测的月费 + 内含流量；按量 = 无月费 + 用多少付多少。
-2. **只对「agent 真正搬动的数据」计费**：人用浏览器浏览自己的库不计费；agent 的读写才计费。
-3. **单位可核对**：GB = 1,000,000,000 bytes（十进制）；账单展示明细到日、到 token。
-4. **费率留 margin**：要覆盖 PayPal 手续费（约 3% + $0.49/笔，标准费率）、Supabase/Vercel 超额流量；上线后用真实账单校准。
+1. **两套模式，不混着算**：订阅 = 固定月费 + 内含双资源额度；按量 = 无月费 + credit 钱包扣费。
+2. **只对 agent 工作计费**：浏览器会话（user token）的浏览不计费；人工查看自己的库不该被收费。
+3. **计费单位必须能对账**：GB = 10⁹ bytes；token 按加权口径（WT），账单到日、到 token kind。
+4. **毛利优先**：定价必须覆盖固定基建（~$55–60/月）、LLM 可变成本、PayPal 手续费（约 3% + $0.49/笔）；目标毛利率 ≥65%。
+5. **默认不欠费**：超额默认硬停，用户显式开启后才计费；每天有上限。
 
-## 2. 计费单位定义（最关键，先定死）
+## 2. 双资源定义（v2 核心）
 
-**Billable Transfer（BT）= agent 通过 API / MCP 实际传输的字节数**，按成功请求计：
+### 2.1 BT — Billable Transfer（传输量）
+
+agent 通过 API/MCP 实际传输的字节数，按成功请求计：
 
 | 计入 | 不计入 |
 |---|---|
 | `POST /api/ingest/*` 请求体（采集进来的原文） | 浏览器会话（user token）的列表/详情读取 |
-| MCP JSON-RPC 请求 + 响应体（agent 读上下文、取结果） | 静态资源、官网、favicon |
-| 带 PAT / agent token 的 `/api/items/*`、`/api/search*` 等响应体 | PayPal webhook、healthz、认证握手 |
-| 失败的写入重试成功后的那一次（只算一次） | 健康检查、监控探针、运维内部调用 |
+| MCP JSON-RPC 请求 + 响应体 | 静态资源、官网、favicon |
+| 带 PAT/agent token 的 `/api/items/*`、`/api/search*` 响应体 | PayPal webhook、healthz、认证握手 |
 
-计量点：HTTP 层统一 middleware，按 `token.kind`（user / agent）分流；只统计 agent token 的字节。
-同一字节被读两次算两次（它确实被搬了两次）；用户可在用量页看到按天/按 token 的明细。
-超出配额时：先软提醒（80%、100% 邮件）→ 到达硬上限返回 429 + `X-GSC-Usage-Limit`；不静默产生欠费。
+同一字节被读两次算两次（确实搬了两次）。计量点：HTTP middleware，按 `token.kind` 分流。
 
-## 3. 模式 A：订阅（推荐主推）
+### 2.2 WT — Weighted Token（加权 token）
 
-| 档位 | 月付 | 年付 | 内含 BT/月 | 席位 | 超额 | 适用 |
-|---|---|---|---|---|---|---|
-| Free | $0 | — | 1 GB | 1 | 停止（不扣费） | 试用、个人把玩 |
-| Pro | $29 | $290（省 2 月） | 50 GB | 3 | $0.50/GB | 独立开发者、小团队 |
-| Team | $99 | $990 | 250 GB | 10 | $0.30/GB | 多 agent 工作流、团队 |
+LLM 调用消耗，用来绑定真正在涨的可变成本：
 
-- 年付是**订阅优惠**，不是预付流量包；内含流量每月重置，不累积。
-- 超额按日聚合、按月结算；用户可在设置里设硬上限（默认关闭超额收费，需显式开启）。
-- 席位按可登录成员数；agent token 不占席位（它们是工作负载，不是人）。
+| 类型 | 权重 | 原因 |
+|---|---|---|
+| 输入 token（含工具定义、上下文） | 1 | 基准 |
+| 输出 token | 3 | 更贵，默认权重；供应商实际比价出来后校准 |
+| 缓存命中 token | 0.2 | 若有 prompt caching |
 
-## 4. 模式 B：按使用量（无订阅）
+**当前默认 LLM 端点为境内 MiMo，官方价格未公开检索到——WT 单价是暂定值，必须在第一张真实账单后校准。**
+用量页显示原始 input/output/cached token 及 WT 换算，用户可核对。
+
+### 2.3 硬护栏（防止单用户烧穿毛利）
+
+- 默认：**每用户每天 5M WT 或 $10 等值，先到先停**；可申请提高。
+- 80% / 100% 邮件提醒；到 100% 返回 429 + `X-GSC-Limit: bt|wt`。
+- 不静默产生欠费；订阅超额需显式开启（默认关闭）。
+
+## 3. 模式 A：订阅
+
+| 档位 | 月付 | 年付 | BT/月 | WT/月 | 席位 | 超额 BT | 超额 WT |
+|---|---|---|---|---|---|---|---|
+| Free | $0 | — | 1 GB | 1M | 1 | 硬停 | 硬停 |
+| Pro | $29 | $290（省 2 月） | 50 GB | 30M | 3 | $0.50/GB | $1.50/1M WT |
+| Team | $99 | $990 | 250 GB | 150M | 10 | $0.30/GB | $1.00/1M WT |
+
+- 年付是订阅优惠，内含额度**每月重置、不累积**。
+- 席位按可登录成员数；agent token 不占席位。
+- 超额按月结算，且受 §2.3 日上限约束。
+
+## 4. 模式 B：按量（无订阅）
 
 | 项目 | 规则 |
 |---|---|
 | 月费 | $0 |
-| 免费额度 | 每月前 5 GB BT 免费 |
-| 单价 | $1.00/GB（超过免费额度） |
-| 充值 | 预存 credit：$10 / $50 / $200 三档，余额不足即停服（不欠费） |
-| 对账 | 每日用量入账；扣 credit 用幂等键防止重复扣 |
-| 转换 | 随时可升级到订阅，剩余 credit 按比例抵扣首月 |
+| 免费额度 | 每月 5 GB BT + 2M WT |
+| 单价 | BT $1/GB；WT $2/1M（高于订阅超额，覆盖支付固定成本与不确定性） |
+| 钱包 | 预存 credit：$10 / $50 / $200；余额不足即停服 |
+| 转换 | 随时升级订阅，剩余 credit 抵扣首月 |
 
-按量单价高于订阅超额费率是刻意的：它覆盖支付通道固定成本和更高不确定性。
+## 5. 成本与毛利自检（定价依据）
 
-## 5. 场景核算（帮用户直觉理解）
+| 项 | 金额/月 | 说明 |
+|---|---|---|
+| 固定基建 | $55–60 | Railway Pro ~$30–35 + Supabase Pro $25 |
+| PayPal 手续费 | ~3% + $0.49/笔 | 托管 Checkout 标准费率 |
+| 单用户变量成本（Pro 满载） | BT 50×$0.05=$2.5 + WT 30M×成本 + 手续费 | WT 成本待账单校准 |
+| 回本线 | **3 个 Pro 用户** | 3×$29≈$87 覆盖固定成本；第 4 个起是利润 |
 
-| 用户 | 行为 | 月 BT | 推荐 | 月成本 |
+**毛利红线**：若实测 WT 成本 > $0.50/1M，Pro 的 30M 内含将吃掉大半月费 → 必须下调内含或上调超额价，不能先上线再说。
+
+## 6. 场景核算
+
+| 用户 | 行为 | 月用量 | 推荐 | 月费 |
 |---|---|---|---|---|
-| 独立开发者 | 2 个 agent，每天读写笔记与代码上下文 | ~8 GB | Pro | $29 |
-| 小团队 | 5 人 + 4 个常驻 agent，持续采集与检索 | ~60 GB | Pro（超额 10GB=$5） | $34 |
-| 重工作流 | 多 agent 批量处理文档/会话 | ~180 GB | Team | $99 |
-| 试水用户 | 偶尔让 agent 读几条上下文 | ~2 GB | 按量 | $0 |
+| 试水 | 偶尔读几条上下文 | ~2GB / ~1M WT | 按量 | $0 |
+| 独立开发者 | 2 个 agent 日常笔记/代码上下文 | ~8GB / ~12M WT | Pro | $29 |
+| 小团队 | 5 人 + 4 常驻 agent | ~60GB / ~45M WT | Pro（超 10GB + 15M WT） | $29 + $5 + $22.5 ≈ $56.5 |
+| 重工作流 | 多 agent 批量处理文档 | ~180GB / ~120M WT | Team | $99 |
 
-## 6. PayPal 映射
+## 7. PayPal 映射
 
 | 模式 | PayPal 产品 | 落地 |
 |---|---|---|
-| 订阅 | PayPal Subscriptions（月/年 plan ID） | 后台配置 plan；webhook `BILLING.SUBSCRIPTION.*` 同步 entitlement |
-| 按量充值 | 托管 Checkout 一次性支付 | `paypal_orders` 记 credit 充值；到账后写 `credits` 余额 |
-| 订阅超额 | 二期：先用「补充流量包」Checkout；自动扣款需 PayPal 授权（reference transaction / billing agreement，须单独审批） | MVP 不做自动追扣，避免争议 |
+| 订阅 | Subscriptions（月/年 plan ID） | `BILLING.SUBSCRIPTION.*` webhook 同步 entitlement |
+| 按量充值 | 托管 Checkout 一次性支付 | `paypal_orders` 记 credit 到账 |
+| 订阅超额 | 二期：补充流量包 Checkout；自动追扣需 PayPal 授权，MVP 不做 | 避免争议 |
 
-订单/订阅/用量/credits 四张表的关系与 webhook 幂等设计见 `DEPLOY_PAYMENT_LEGAL_PLAN.md` §3。
+表结构见 `DEPLOY_PAYMENT_LEGAL_PLAN.md` §3，另加 `usage_daily(user_id, day, bt, wt, tokens_raw)` 与 `credit_ledger`。
 
-## 7. 任务卡（AGENTS.md §3）
+## 8. 任务卡（AGENTS.md §3）
 
-- **Purpose**：让收入与 agent 实际搬运的上下文量成正比，同时给用户可预测的选择。
-- **Scope**：定价档位、BT 计量口径、PayPal 映射、用量页与账单说明。
-- **Interacts with**：`server/router.ts`（middleware）、`server/persistence/schema.ts`（usage/credits）、PayPal Subscriptions/Checkout、设置页。
-- **Does not own**：支付代码、税务计算、企业合同价、LLM 成本分摊。
-- **User flow**：官网定价 → 选订阅或按量 → PayPal 支付 → 用量页看 BT → 到达 80% 收提醒 → 升级或充值。
-- **Minimum implementation**：BT 中间件 + 日汇总表 + Free/Pro 两档订阅 + 按量充值 + 用量页。
-- **Test method**：Sandbox 订阅/充值/退款；计量用固定 payload 打 1GB 边界；429 与硬上限回归。
+- **Purpose**：让收入与 agent 实际工作量成正比，同时保住毛利、用户可预测。
+- **Scope**：定价档位、BT/WT 计量、日上限、PayPal 映射、用量页。
+- **Interacts with**：`server/router.ts`（middleware）、`server/persistence/schema.ts`、`server/config.ts`（LLM）、PayPal。
+- **Does not own**：支付代码、税务、企业合同价、供应商价格谈判。
+- **User flow**：官网定价 → 选订阅/按量 → PayPal → 用量页看 BT/WT → 80% 提醒 → 升级或充值。
+- **Minimum implementation**：BT/WT 中间件 + 日汇总 + Free/Pro 订阅 + 按量钱包 + 硬上限。
+- **Test method**：Sandbox 订阅/充值/退款；固定 payload 打 1GB 与 1M WT 边界；429 回归。
 
-## 8. 待决策（确认后执行）
+## 9. 待决策（确认后执行）
 
-1. 价格点与内含流量（本文件数字是建议，需定稿）。
-2. 是否接受「读两次算两次」（可能造成对重复读取的抵触；备选只计 ingest 字节）。
-3. 超额默认关闭（硬停）还是默认开启（先扣费）——建议默认关闭。
-4. 年付折扣力度（建议 2 个月）与 Team 席位上限。
-5. 是否需要企业/自有部署报价（本计划不含）。
+1. 价格点、内含量、WT 权重（1/3/0.2）与超额单价。
+2. 是否接受「读两次算两次」（备选只计 ingest）。
+3. 日上限默认值（建议 5M WT / $10）。
+4. 年付折扣（建议 2 个月）与 Team 席位上限。
+5. LLM 供应商价格拿到后，重算 §5 毛利红线。
+6. 是否做企业/自托管报价（本计划不含）。
