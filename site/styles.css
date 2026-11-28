@@ -203,3 +203,17 @@ main, .nav, .footer { position: relative; z-index: 1; }
   .agent-logo--codex img { max-height: 28px; width: 28px; }
   .flow-arrow { width: 22px; height: 12px; flex: none; }
 }
+
+/* Example 03 — fan-in, not a chain: three parallel clients -> one field */
+.agent-flow { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 36px 32px 32px; }
+.agent-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.agent-links { display: block; width: 100%; height: 76px; }
+.agent-logo { width: 100%; height: 84px; }
+.agent-logo--gsc { width: 180px; }
+@media (max-width: 560px) {
+  .agent-flow { padding: 24px 16px; }
+  .agent-row { gap: 6px; }
+  .agent-logo { height: 72px; padding: 8px 4px; }
+  .agent-logo img { max-width: 78px; max-height: 20px; }
+  .agent-logo--codex img { width: 22px; max-height: 22px; }
+}
