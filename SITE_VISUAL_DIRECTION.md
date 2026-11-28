@@ -44,3 +44,7 @@ Status: `EXECUTED` — 2026-11-28（D-110）。创始人选定 **A→B→C 合�
 ## 5. 验收记录（2026-11-28）
 
 6 张 CDP 截图：（desktop-hero / desktop-states / desktop-product / tablet-hero / mobile-hero / reduced-motion），探针：Geist 加载 ✓、canvas 尺寸 ✓、产品真截图 ✓、0 JS 错误。视觉复审修 4 处（见 D-110）。局限：静态截图无法完整验收运动质感，需在浏览器内滚动复核。
+
+## 6. 升级记录（2026-11-28，D-111）
+
+对照 Antigravity 真页面后：粒子 220→1100（色团/景深）、新增几何 GSC mark、视差与分段 reveal 加强；新增「三步上手」与「省掉的工作」两段，证据为真实大纲截图、真实 MCP 片段、三端共享流。8 张 CDP 验收图见 。

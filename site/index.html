@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="GSC is context infrastructure for humans and intelligent systems.">
+<meta name="description" content="GSC is context infrastructure for humans and intelligent systems. Connect an agent with one snippet.">
 <title>GSC — Context infrastructure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,22 +14,36 @@
 <canvas id="field" aria-hidden="true"></canvas>
 
 <header class="nav">
-  <a class="brand" href="#top" aria-label="GSC home">GSC</a>
+  <a class="brand" href="#top" aria-label="GSC home">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13C6 4 10 7 12 12"/><path d="M21 13C18 4 14 7 12 12"/><path d="M12 21C12 17 12 14 12 12"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+    <span>GSC</span>
+  </a>
   <nav class="nav-links" aria-label="Main">
-    <a href="#product">Product</a>
+    <a href="#proof">Examples</a>
     <a href="#states">Approach</a>
-    <a href="#closing">Docs</a>
+    <a href="#product">Product</a>
   </nav>
-  <a class="nav-cta" href="#closing">Get access <span aria-hidden="true">↗</span></a>
+  <a class="nav-cta" href="#start">Get access <span aria-hidden="true">↗</span></a>
 </header>
 
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
     <p class="eyebrow">Context infrastructure / 01</p>
     <h1 id="hero-title">Context is the<br>layer beneath.</h1>
-    <p class="lede">Raw information, structured objects, shared context. One field, never a pile of dashboards.</p>
-    <a class="cta" href="#states">Explore the field <span aria-hidden="true">↓</span></a>
-    <div class="hero-foot mono"><span>Global shared context</span><span>Scroll / 01—04</span></div>
+    <p class="lede">Connect an agent with one snippet. Everything it learns lands in one shared field — so your work never starts from zero.</p>
+    <a class="cta" href="#start">Start in two minutes <span aria-hidden="true">↓</span></a>
+    <p class="micro">No migration. No prompt engineering. One config copy.</p>
+    <div class="hero-foot mono"><span>Global shared context</span><span>Scroll / 01—06</span></div>
+  </section>
+
+  <section class="ease" id="start" aria-labelledby="ease-title">
+    <div class="ease-head">
+      <p class="eyebrow">Getting started / 01—03</p>
+      <h2 id="ease-title">Three steps. Then it works in the background.</h2>
+    </div>
+    <div class="ease-row reveal"><span class="mono">01</span><h3>Copy one snippet.</h3><p>Paste into your agent's config. That is the entire setup.</p></div>
+    <div class="ease-row reveal"><span class="mono">02</span><h3>Keep working.</h3><p>Sessions, decisions and files stream into GSC on their own.</p></div>
+    <div class="ease-row reveal"><span class="mono">03</span><h3>Review, don't babysit.</h3><p>Suggestions arrive as proposals. You accept what makes sense.</p></div>
   </section>
 
   <section class="states" id="states" aria-labelledby="states-title">
@@ -57,14 +71,74 @@
     </div>
   </section>
 
+  <div class="icon-band" aria-hidden="true">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 19h16"/></svg>Capture</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 5h6v6H5zM13 13h6v6h-6z"/><path d="M11 8h4v8"/></svg>Structure</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Assemble</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></svg>Share</span>
+  </div>
+
+  <section class="proof" id="proof" aria-labelledby="proof-title">
+    <div class="proof-head">
+      <p class="eyebrow">Proof / work you don't do</p>
+      <h2 id="proof-title">See the trouble it removes.</h2>
+      <p class="lede">Three real moments from a working day. No staged demo data.</p>
+    </div>
+
+    <article class="proof-item reveal">
+      <div class="proof-copy">
+        <p class="mono">Example 01 / A meeting note</p>
+        <h3>Forty minutes of notes. Three semantic titles. Nobody wrote them.</h3>
+        <p>Drop the note into GSC. The outline appears on its own; titles are generated on demand, reviewed in one place, and land with a click. Reading a raw document becomes navigating a structure.</p>
+      </div>
+      <figure>
+        <img src="assets/outline-crop.png" alt="Real GSC outline: three headings with proposed and confirmed semantic titles" loading="lazy">
+        <figcaption class="mono">GSC outline · real UI · titles via proposal</figcaption>
+      </figure>
+    </article>
+
+    <article class="proof-item proof-code reveal">
+      <div class="proof-copy">
+        <p class="mono">Example 02 / Connect an agent</p>
+        <h3>One copy-paste. Your agent can read context and propose new objects.</h3>
+        <p>No plugin marketplace, no account linking dance. Copy the snippet, restart the agent, and nine tools become available — reads are free, writes only happen after you accept.</p>
+      </div>
+      <pre><code>{
+  "mcpServers": {
+    "gsc": {
+      "command": "npx",
+      "args": ["tsx", "&lt;GSC_ROOT&gt;/server/mcp/index.ts"],
+      "env": {
+        "GSC_API_URL": "http://127.0.0.1:8788",
+        "GSC_API_TOKEN": "&lt;GSC_API_TOKEN&gt;"
+      }
+    }
+  }
+}</code></pre>
+    </article>
+
+    <article class="proof-item proof-agents reveal">
+      <div class="proof-copy">
+        <p class="mono">Example 03 / Switching tools</p>
+        <h3>Three different agents. One memory.</h3>
+        <p>opencode, Codex and WorkBuddy push into the same field, grouped by client and project. What one agent learned is already there when another one starts.</p>
+      </div>
+      <div class="agent-flow" aria-hidden="true">
+        <span>opencode</span><span>Codex</span><span>WorkBuddy</span>
+        <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 13C6 4 10 7 12 12"/><path d="M21 13C18 4 14 7 12 12"/><path d="M12 21C12 17 12 14 12 12"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+        <span class="mono">shared field</span>
+      </div>
+    </article>
+  </section>
+
   <section class="product" id="product" aria-labelledby="product-title">
     <div class="product-copy">
       <p class="eyebrow">The product / real interface</p>
       <h2 id="product-title">Built for long-term use.</h2>
-      <p class="lede">Token access, MCP onboarding, and a live tool surface — one quiet console for connecting agents to context.</p>
-      <a class="cta cta-outline" href="#closing">See the approach <span aria-hidden="true">↗</span></a>
+      <p class="lede">Token access, MCP onboarding and a live tool surface — one quiet console for connecting agents to context.</p>
+      <a class="cta cta-outline" href="#start">Start in two minutes <span aria-hidden="true">↗</span></a>
     </div>
-    <figure class="product-frame">
+    <figure class="product-frame reveal">
       <div class="windowbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mono">gsc / settings · connections</span></div>
       <img src="assets/product.png" alt="GSC connections settings: token cards, MCP configuration and tool list" loading="lazy">
       <figcaption class="mono">Connections console — local build, captured at 1440 × 900</figcaption>
@@ -74,7 +148,7 @@
   <section class="closing" id="closing" aria-labelledby="closing-title">
     <p class="eyebrow">The point</p>
     <h2 id="closing-title">GSC is not another AI application.</h2>
-    <p class="lede">It is the invisible layer that makes intelligent systems understand context.</p>
+    <p class="lede">It is the invisible layer that makes intelligent systems understand context. Setup takes two minutes; the leverage compounds every day.</p>
     <a class="cta cta-light" href="mailto:hello@example.com">Get access <span aria-hidden="true">↗</span></a>
     <div class="closing-foot mono"><span>Global shared context</span><span>Preserve before interpreting</span></div>
   </section>

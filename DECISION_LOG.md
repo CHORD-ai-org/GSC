@@ -1468,3 +1468,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   product, tablet, mobile, reduced-motion), Geist loaded, canvas sized, product image loaded,
   0 JS errors. Residual: motion quality (damping/choreography) cannot be fully judged from
   static shots; needs in-browser review; live site served at http://127.0.0.1:8099.
+
+## D-111 — Website upgrade: visual mass, mark, and ease-of-use proof (DECIDED)
+
+- **Decision (2026-11-28):** After a real-page comparison against antigravity.google (h1 Google
+  Sans Flex 80px/450, dense spectral particle field, brand mark, 2 videos, 9 sections), apply the
+  three non-imitative upgrades AND the founder's messaging requirement: users must immediately
+  understand the product is easy to start, with compelling examples proving time saved.
+- **Visual:** particle field from 220 to 420/700/1100 by viewport, accent probability weighted by
+  proximity to convergence, four accent colours assigned by angular sector (blue/violet/cyan/orange)
+  -> a field with visual mass instead of scattered dots; added a geometric GSC mark (three curved
+  strokes converging on a dot, no gradient); stronger parallax + staggered reveal of sections.
+- **Messaging:** hero lede and CTA changed to "Connect an agent with one snippet" / "Start in two
+  minutes" plus a no-migration microcopy; new three-step ease section (copy one snippet → keep
+  working → review, don't babysit); new proof section with three real examples and real artifacts:
+  cropped GSC outline screenshot (three semantic titles, 提案中/已确认), the actual MCP config
+  snippet, and the three-client shared-field flow; product section kept with a real screenshot.
+- **Status:** `DECIDED` — 2026-11-28, executed. Verified: 8 CDP shots (hero/ease/states/proof/
+  product/tablet/mobile/reduced-motion), Geist loaded, images loaded, 0 JS errors. The comparison
+  reference is preserved in `site/shots/antigravity-*.png` and `scripts/shot-antigravity.mjs`.

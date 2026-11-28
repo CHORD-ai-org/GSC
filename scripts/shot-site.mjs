@@ -53,7 +53,9 @@ try {
     process.stdout.write(`[shot-site] ${name}: ${JSON.stringify(probe.result?.value)}\n`);
   }
   await shot('desktop-hero', 1440, 900, 0, false);
+  await shot('desktop-ease', 1440, 900, '#start', false);
   await shot('desktop-states', 1440, 900, '.steps article:nth-child(2)', false);
+  await shot('desktop-proof', 1440, 900, '#proof', false);
   await shot('desktop-product', 1440, 900, '#product', false);
   await shot('tablet-hero', 768, 1024, 0, false);
   await shot('mobile-hero', 390, 844, 0, false);
