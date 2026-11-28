@@ -123,3 +123,85 @@ describe('G7 API（Step 4）', () => {
     }
   });
 });
+
+describe('COMPOSER_AT AT-2：@ 引用 → reference 块（持久化+可点回跳）', () => {
+  it('POST messages 带 references → 用户消息含 reference 块；刷新后仍在', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'gsc-api-at-'));
+    try {
+      const handle: DatabaseHandle = createDatabase();
+      await handle.exec(migrationSql());
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite') });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const conv = await createConversation(handle.db, 'c-at');
+      const created = await call('POST', `/api/conversations/${conv.id}/messages`, {
+        content: '把 @GoatBed 智能床垫 的调研整理进 @Novbee 项目',
+        references: [
+          { id: 'clu_goatbed', title: 'GoatBed 智能床垫' },
+          { id: 'clu_novbee', title: 'Novbee 项目' },
+          { id: '', title: 'bad' }, // 非法 id 被过滤
+        ],
+      });
+      expect(created.status).toBe(201);
+
+      const msgs = await call('GET', `/api/conversations/${conv.id}/messages`);
+      const userMsg = msgs.json.messages.find((m: { role: string }) => m.role === 'user');
+      const refs = (userMsg.blocks as { kind: string; ref_id: string; content: string }[]).filter((b) => b.kind === 'reference');
+      expect(refs.map((b) => b.ref_id)).toEqual(['clu_goatbed', 'clu_novbee']); // 持久化+顺序保持
+      expect(refs[0].content).toBe('GoatBed 智能床垫'); // 标题随块存（点回跳渲染用）
+
+      // 非法 references 形状 → contract 400
+      const bad = await call('POST', `/api/conversations/${conv.id}/messages`, { content: 'x', references: 'oops' });
+      expect(bad.status).toBe(400);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('COMPOSER_AT AT-3：@提案就地裁决', () => {
+  it('references(kind=proposal) → proposal_ref 块；resolve 端点真落库', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'gsc-api-at3-'));
+    try {
+      const handle: DatabaseHandle = createDatabase();
+      await handle.exec(migrationSql());
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite') });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const { createItem } = await import('./repo/items.ts');
+      const { createProposal, listProposals } = await import('./repo/proposals.ts');
+      const item = await createItem(handle.db, { type: 'raw.document', title: 'GoatBed 调研', domain: 'user', origin: 'user', fields: {} });
+      const prop = await createProposal(handle.db, {
+        kind: 'semantic_name', target_id: item.id, proposed_value: 'GoatBed 智能床垫项目',
+        rationale: '更具体', source: 'agent',
+      });
+      const conv = await createConversation(handle.db, 'c-at3');
+
+      const posted = await call('POST', `/api/conversations/${conv.id}/messages`, {
+        content: '这个提案行不行？',
+        references: [{ id: prop.id, title: '语义名 · GoatBed 智能床垫项目', kind: 'proposal' }],
+      });
+      expect(posted.status).toBe(201);
+      const msgs = await call('GET', `/api/conversations/${conv.id}/messages`);
+      const userMsg = msgs.json.messages.find((m: { role: string }) => m.role === 'user');
+      const ref = (userMsg.blocks as { kind: string; ref_id: string }[]).find((b) => b.kind === 'proposal_ref');
+      expect(ref?.ref_id).toBe(prop.id); // 提案引用块=裁决卡数据源
+
+      // 就地裁决：resolve 端点真翻状态
+      const resolved = await call('POST', `/api/proposals/${prop.id}/resolve`, { status: 'accepted' });
+      expect([200, 201]).toContain(resolved.status);
+      const accepted = await listProposals(handle.db, 'accepted');
+      expect(accepted.some((p) => p.id === prop.id)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

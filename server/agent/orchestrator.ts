@@ -195,7 +195,7 @@ export const defaultExecutor: StageExecutor = {
 /** goal → 查询词段（按标点/空白切，≥2 字符，最多 4 个）。 */
 export function extractQueryTerms(goal: string): string[] {
   return goal
-    .split(/[\s,，。;；、:：!？?（）()\[\]【】/\\]+/)
+    .split(/[\s,，。;；、:：!？?（）()[\]【】/\\]+/)
     .map((x) => x.trim())
     .filter((x) => x.length >= 2)
     .slice(0, 4);
@@ -396,9 +396,16 @@ export async function completeFlow(
 /** 指令 → 计划 → 任务卡 → 执行（POST messages 的触发面）。 */
 export async function startTask(
   db: Database, config: Config, conversationId: string, instruction: string, ctx: RunCtx = {},
+  references: { id: string; title: string; kind?: string }[] = [],
 ): Promise<{ task: TaskDTO; stages: StageDTO[]; fallback: boolean }> {
   const { plan, fallback } = await generatePlan(config, instruction, ctx);
-  const user = await addMessage(db, conversationId, 'user', instruction, []);
+  /* AT-2/AT-3：@ 引用 → 用户消息块（提案引用=proposal_ref，其余=reference）。 */
+  const refBlocks = references.slice(0, 12).map((r) => ({
+    kind: (r.kind === 'proposal' ? 'proposal_ref' : 'reference') as 'proposal_ref' | 'reference',
+    ref_id: r.id,
+    content: r.title.slice(0, 120),
+  }));
+  const user = await addMessage(db, conversationId, 'user', instruction, refBlocks);
   const created = await createTask(db, {
     message_id: user.message.id,
     title: plan.title,

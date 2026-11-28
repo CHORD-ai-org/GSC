@@ -50,7 +50,6 @@ export function FlowPanel({
     const init: Record<string, string> = {};
     for (const r of reviews) init[r.field] = r.value;
     setValues((v) => ({ ...init, ...v }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dsl]);
 
   const goNext = () => window.setTimeout(() => setStep((s) => Math.min(3, s + 1)), 260);

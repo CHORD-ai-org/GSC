@@ -65,6 +65,7 @@ function parseConfirmActions(rest: string): { name: string; arg: string }[] | nu
 }
 
 function parseLine(line: string): { ok: true; node: FlowNode } | { ok: false; reason: string } {
+  // eslint-disable-next-line no-control-regex -- 控制字符清洗是有意为之
   const clean = line.replace(/[\u0000-\u001f]/g, '').trim();
   if (!clean) return { ok: false, reason: 'empty' };
 

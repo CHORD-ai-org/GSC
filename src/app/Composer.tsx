@@ -4,6 +4,9 @@ import { BrandLogo } from '../components/BrandLogo.tsx';
 import { checkLlm, type LlmPublicConfig } from '../services/api.ts';
 import { PROVIDERS, detectProvider, isProviderId, providerProfile, type ProviderId } from '../lib/providers.ts';
 import { useToast } from '../components/Toast.tsx';
+import { MentionPicker } from '../components/MentionPicker.tsx';
+import { saveRecentMention, type Mention } from '../lib/mentions.ts';
+import mentionStyles from '../components/mention.module.css';
 import styles from './shell.module.css';
 import { useT } from '../lib/i18n.tsx';
 
@@ -18,13 +21,16 @@ export function Composer({
   onConfigChange,
   llmConfig,
 }: {
-  onSubmit: (payload: { text: string; mode: ComposerMode; model: ModelName; provider: string }) => void | Promise<void>;
+  onSubmit: (payload: { text: string; mode: ComposerMode; model: ModelName; provider: string; mentions: Mention[] }) => void | Promise<void>;
   onConfigChange: (patch: { provider?: string; base_url?: string; model?: string }) => Promise<void>;
   llmConfig?: LlmPublicConfig | null;
 }) {
   const t = useT();
   const toast = useToast();
   const [text, setText] = useState('');
+  /* AT-1：@ 引用（mentions=已选胶囊；mentionQuery=当前 @ 后的过滤词，null=选择器关闭）。 */
+  const [mentions, setMentions] = useState<Mention[]>([]);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mode, setMode] = useState<ComposerMode>('agent');
   const [menu, setMenu] = useState<'model' | 'provider' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +76,32 @@ export function Composer({
     const trimmed = text.trim();
     if (!trimmed) return;
     setText('');
-    await onSubmit({ text: trimmed, mode, model: realModel as ModelName, provider: providerId });
+    const out = mentions;
+    setMentions([]);
+    setMentionQuery(null);
+    await onSubmit({ text: trimmed, mode, model: realModel as ModelName, provider: providerId, mentions: out });
+  }
+
+  /* AT-1：输入含未闭合 @ 词 → 开选择器；闭合（空格/换行/@）→ 关。 */
+  function handleText(v: string) {
+    setText(v);
+    const at = v.lastIndexOf('@');
+    if (at >= 0 && !/[\s@]/.test(v.slice(at + 1))) {
+      setMentionQuery(v.slice(at + 1));
+    } else if (mentionQuery !== null) {
+      setMentionQuery(null);
+    }
+  }
+
+  function pickMention(m: Mention) {
+    setMentions((prev) => (prev.some((x) => x.kind === m.kind && x.id === m.id) ? prev : [...prev, m]));
+    const at = text.lastIndexOf('@');
+    if (at >= 0) {
+      /* 条目引用由 relations(kind=mentions) 承载（剥掉触发词）；其余 kind 在文本中保留 @标题。 */
+      setText(m.kind === 'item' ? text.slice(0, at) : `${text.slice(0, at)}@${m.title} `);
+    }
+    setMentionQuery(null);
+    saveRecentMention(m);
   }
 
   /* Real switching: the composer drives the effective LLM config (Settings uses the same patch). */
@@ -169,13 +200,32 @@ export function Composer({
           ))}
         </div>
       ) : null}
-      <div className={styles.composer}>
+      <div className={styles.composer} style={{ position: 'relative' }}>
+        {mentions.length > 0 ? (
+          <div className={mentionStyles.mentionRow}>
+            {mentions.map((m) => (
+              <button
+                key={`${m.kind}:${m.id}`}
+                type="button"
+                className={mentionStyles.mentionChip}
+                title={`移除引用：${m.title}`}
+                onClick={() => setMentions((prev) => prev.filter((x) => !(x.kind === m.kind && x.id === m.id)))}
+              >
+                <span className={mentionStyles.mentionChipTitle}>@{m.title}</span>
+                <span className={mentionStyles.mentionChipX}>✕</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {mentionQuery !== null ? (
+          <MentionPicker query={mentionQuery} onPick={pickMention} onDismiss={() => setMentionQuery(null)} />
+        ) : null}
         <textarea
           className={styles.composerInput}
           placeholder={t('composer.ask')}
           value={text}
           rows={2}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => handleText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();

@@ -10,7 +10,7 @@ import {
 
 export type ConversationDTO = { id: string; title: string; created_at: string };
 export type MessageDTO = { id: string; conversation_id: string; role: string; content: string; created_at: string };
-export type BlockKind = 'text' | 'operation' | 'flow' | 'reference' | 'note';
+export type BlockKind = 'text' | 'operation' | 'flow' | 'reference' | 'note' | 'proposal_ref';
 export type BlockDTO = { id: string; message_id: string; kind: BlockKind; ord: number; ref_id: string | null; content: string };
 export type StageKind = 'collect' | 'synthesize' | 'compose' | 'confirm';
 export type StageStatus = 'pending' | 'running' | 'awaiting_user' | 'done' | 'failed';
@@ -203,7 +203,6 @@ export async function createTask(
   body: { message_id: string; title: string; goal: string; stages: { kind: StageKind; name: string; steps?: string[] }[] },
 ): Promise<{ task: TaskDTO; stages: StageDTO[] }> {
   const id = `tsk_${randomUUID()}`;
-  const now = new Date();
   await db.insert(tasks).values({
     id, message_id: body.message_id, title: body.title.slice(0, 200), goal: body.goal, status: 'active', version: 1,
   });

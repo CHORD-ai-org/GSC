@@ -3,6 +3,9 @@ import * as api from '../../services/api.ts';
 import { useT } from '../../lib/i18n.tsx';
 import { TaskCard } from './TaskCard.tsx';
 import { FlowPanel } from './FlowPanel.tsx';
+import { MentionPicker } from '../../components/MentionPicker.tsx';
+import { saveRecentMention, type Mention } from '../../lib/mentions.ts';
+import mentionStyles from '../../components/mention.module.css';
 import styles from './chat.module.css';
 
 type Msg = api.ChatMessageDTO;
@@ -27,12 +30,41 @@ function PanelIcon() {
   );
 }
 
-function MessageBlocks({ blocks, onOpenFlow, onOpenItem }: { blocks: api.ChatBlockDTO[]; onOpenFlow: (flowId: string) => void; onOpenItem: (id: string) => void }) {
+/* AT-3：@提案引用块——对话内就地裁决（✓/✗ 直落 resolve API）。 */
+function ProposalRefCard({ proposalId, title, onResolved }: { proposalId: string; title: string; onResolved: () => void }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'accepted' | 'rejected'>('idle');
+  async function resolve(status: 'accepted' | 'rejected') {
+    setState('busy');
+    try {
+      await api.resolveProposal(proposalId, status);
+      setState(status);
+      onResolved();
+    } catch {
+      setState('idle');
+    }
+  }
+  return (
+    <div className={styles.proposalRef}>
+      <div className={styles.proposalRefHead}>Agent 建议 · <b>{title}</b></div>
+      {state === 'accepted' || state === 'rejected' ? (
+        <span className={styles.proposalRefDone}>{state === 'accepted' ? '✓ 已采纳' : '✗ 已弃用'}</span>
+      ) : (
+        <div className={styles.proposalRefActions}>
+          <button type="button" className={styles.proposalAccept} disabled={state === 'busy'} onClick={() => void resolve('accepted')}>✓ 用这个</button>
+          <button type="button" className={styles.proposalReject} disabled={state === 'busy'} onClick={() => void resolve('rejected')}>✗ 不用</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MessageBlocks({ blocks, onOpenFlow, onOpenItem, onResolved }: { blocks: api.ChatBlockDTO[]; onOpenFlow: (flowId: string) => void; onOpenItem: (id: string) => void; onResolved: () => void }) {
   return (
     <>
       {blocks.map((b) => {
         if (b.kind === 'note') return <div key={b.id} className={styles.note}>{b.content}</div>;
         if (b.kind === 'operation') return <TaskCard key={b.id} taskId={b.ref_id ?? ''} />;
+        if (b.kind === 'proposal_ref' && b.ref_id) return <ProposalRefCard key={b.id} proposalId={b.ref_id} title={b.content} onResolved={onResolved} />;
         if (b.kind === 'reference') return (
           <button key={b.id} type="button" className={styles.refChip} style={{ cursor: 'pointer' }} title={b.ref_id ?? ''} onClick={() => b.ref_id && onOpenItem(b.ref_id)}>
             条目 · {b.content.slice(0, 40)}
@@ -64,6 +96,9 @@ export function ChatView({
   const t = useT();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
+  /* AT-1：@ 引用（chat composer 与主页共用选择器）。 */
+  const [mentions, setMentions] = useState<Mention[]>([]);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [flowId, setFlowId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('flow'));
 
@@ -81,8 +116,10 @@ export function ChatView({
     setBusy(true);
     window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: conversationId, on: true } }));
     try {
-      await api.sendChatMessage(conversationId, text);
+      await api.sendChatMessage(conversationId, text, mentions);
       setInput('');
+      setMentions([]);
+      setMentionQuery(null);
       load();
       onConversationsChanged?.();
     } catch {
@@ -91,6 +128,24 @@ export function ChatView({
       setBusy(false);
       window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: conversationId, on: false } }));
     }
+  }
+
+  function handleInput(v: string) {
+    setInput(v);
+    const at = v.lastIndexOf('@');
+    if (at >= 0 && !/[\s@]/.test(v.slice(at + 1))) {
+      setMentionQuery(v.slice(at + 1));
+    } else if (mentionQuery !== null) {
+      setMentionQuery(null);
+    }
+  }
+
+  function pickMention(m: Mention) {
+    setMentions((prev) => (prev.some((x) => x.kind === m.kind && x.id === m.id) ? prev : [...prev, m]));
+    const at = input.lastIndexOf('@');
+    if (at >= 0) setInput(input.slice(0, at));
+    setMentionQuery(null);
+    saveRecentMention(m);
   }
 
   return (
@@ -109,7 +164,12 @@ export function ChatView({
           <div key={m.id} className={`${styles.row} ${m.role === 'user' ? styles.rowUser : styles.rowAgent}`}>
             <div className={`${styles.bubble} ${m.role === 'user' ? styles.bubbleUser : styles.bubbleAgent}`}>
               {m.content ? <div>{m.content}</div> : null}
-              <MessageBlocks blocks={m.blocks} onOpenFlow={setFlowId} onOpenItem={onOpenItem ?? (() => undefined)} />
+              <MessageBlocks
+                blocks={m.blocks}
+                onOpenFlow={setFlowId}
+                onOpenItem={onOpenItem ?? (() => undefined)}
+                onResolved={() => { load(); onConversationsChanged?.(); }}
+              />
             </div>
           </div>
         ))}
@@ -124,13 +184,32 @@ export function ChatView({
           }}
         />
       ) : null}
-      <div style={{ paddingTop: 8 }}>
+      <div style={{ paddingTop: 8, position: 'relative' }}>
+        {mentions.length > 0 ? (
+          <div className={mentionStyles.mentionRow}>
+            {mentions.map((m) => (
+              <button
+                key={`${m.kind}:${m.id}`}
+                type="button"
+                className={mentionStyles.mentionChip}
+                title={`移除引用：${m.title}`}
+                onClick={() => setMentions((prev) => prev.filter((x) => !(x.kind === m.kind && x.id === m.id)))}
+              >
+                <span className={mentionStyles.mentionChipTitle}>@{m.title}</span>
+                <span className={mentionStyles.mentionChipX}>✕</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {mentionQuery !== null ? (
+          <MentionPicker query={mentionQuery} onPick={pickMention} onDismiss={() => setMentionQuery(null)} />
+        ) : null}
         <textarea
           className={styles.composerCapsule}
           rows={1}
           placeholder="Describe something to build, change, or fix"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => handleInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();

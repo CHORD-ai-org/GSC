@@ -5,6 +5,7 @@ export const RELATION_KINDS = [
   'supports',
   'challenges',
   'superseded_by',
+  'mentions',
 ] as const;
 
 export type RelationKind = (typeof RELATION_KINDS)[number];

@@ -1,6 +1,5 @@
 import type { Config } from '../config.ts';
 import type { ChatMessage, FetchLike } from './llm.ts';
-import { structuredCall } from './structured.ts';
 
 /**
  * G7 UI DSL 生成端（GSC_CHAT_PLAN §1.5 文法的生成侧；解析器在 Step 6）。

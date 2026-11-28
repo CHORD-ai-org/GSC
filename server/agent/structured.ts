@@ -29,7 +29,7 @@ export async function structuredCall<T>(
   const convo: ChatMessage[] = [...messages];
   for (let attempt = 0; attempt <= repair; attempt += 1) {
     const { content } = await chatComplete(config, convo, opts.fetchImpl);
-    let parsed: unknown = null;
+    let parsed: unknown;
     try {
       parsed = extractJson(content);
     } catch {
