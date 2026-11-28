@@ -185,3 +185,21 @@ main, .nav, .footer { position: relative; z-index: 1; }
 .quickstart > p:last-child { margin: 16px 0 0; font-size: 13px; color: var(--ink-2); }
 .copy-btn { border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font-family: inherit; font-size: 12px; padding: 8px 14px; cursor: pointer; transition: border-color .2s, background .2s; }
 .copy-btn:hover { border-color: var(--ink); background: var(--paper); }
+
+/* Example 03 — third-party logos flowing into the GSC field */
+.agent-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: clamp(12px, 2vw, 28px); padding: 48px 32px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.agent-logo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 130px; height: 92px; padding: 12px 18px; border: 1px solid var(--line-soft); border-radius: 10px; }
+.agent-logo img { display: block; max-height: 28px; max-width: 140px; width: auto; height: auto; }
+.agent-logo--codex img { max-height: 32px; width: 32px; }
+.agent-logo--gsc { border-color: var(--line); background: var(--paper); }
+.agent-logo--gsc img { max-height: 24px; }
+.agent-logo .mono { font-size: 10px; }
+.flow-arrow { font-family: var(--mono); font-size: 14px; color: var(--ink-3); }
+
+@media (min-width: 901px) {
+  .agent-flow { flex-wrap: nowrap; gap: 10px; padding: 36px 24px; }
+  .agent-logo { flex: 1 1 0; min-width: 0; height: 84px; padding: 10px 8px; }
+  .agent-logo img { max-width: 108px; max-height: 24px; }
+  .agent-logo--codex img { max-height: 28px; width: 28px; }
+  .flow-arrow { width: 22px; height: 12px; flex: none; }
+}

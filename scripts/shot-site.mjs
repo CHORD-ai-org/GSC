@@ -57,6 +57,7 @@ try {
   await shot('desktop-quickstart', 1440, 900, '.quickstart', false);
   await shot('desktop-states', 1440, 900, '.steps article:nth-child(2)', false);
   await shot('desktop-proof', 1440, 900, '#proof', false);
+  await shot('desktop-proof-agents', 1440, 900, '.proof-agents', false);
   await shot('desktop-product', 1440, 900, '#product', false);
   await shot('tablet-hero', 768, 1024, 0, false);
   await shot('mobile-hero', 390, 844, 0, false);

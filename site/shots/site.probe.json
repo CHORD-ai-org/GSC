@@ -39,13 +39,21 @@
     "errs": [],
     "y": 3918
   },
+  "desktop-proof-agents": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 5086
+  },
   "desktop-product": {
     "title": "GSC — Context infrastructure",
     "geist": true,
     "canvas": "1440x900",
     "productImg": "1440x900",
     "errs": [],
-    "y": 5592
+    "y": 5540
   },
   "tablet-hero": {
     "title": "GSC — Context infrastructure",
