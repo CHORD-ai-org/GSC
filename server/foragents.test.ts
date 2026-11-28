@@ -56,7 +56,7 @@ describe('FORAGENTS（F1）：agent 自举教程', () => {
     expect(md).toBe(AGENTS_TUTORIAL_MD); // 导出值=文件原文（单一源）
     expect(md).toContain('GSC_API_TOKEN');
     expect(md).toContain('npm run mcp');
-    expect(md.split(/\r?\n/).filter((l) => l.startsWith('## '))).toHaveLength(7);
+    expect(md.split(/\r?\n/).filter((l) => l.startsWith('## '))).toHaveLength(8); // 3.5 契约面节加入（MA-1）
     for (const t of MCP_TOOLS) expect(md).toContain(t.name);
   });
 

@@ -56,6 +56,16 @@ gsc_propose
 
 （codex / opencode / WorkBuddy 专用片段：F2 校对各最新文档后补充——以各家当前格式为准，勿凭记忆复制。）
 
+## 3.5 契约面（v1 冻结，2026-11-28）
+
+- **`/api/v1/*` 是对外冻结契约面**（内部 `/api` 可演进；v1 路径行为向后兼容）。
+- **L3 画像投影**（`gsc_get_cluster` / `GET /api/v1/clusters/{id}/profile`）返回：
+  `four_asks`（info/trajectory 强算；**vision 带 `inferred` 标注；position 仅 confirmed
+  可断言**）+ `members`/`relations` + **`boundary`**（coverage 三档 strong/thin/absent——
+  absent=「明确答不了」；freshness.stale；scope）。
+- **边界即契约**：`boundary.absent` 列出的范围不得断言；position 为 `no_confirmed_tags`
+  时不得推断用户偏好。
+
 ## 4. REST 快径（无 MCP 时）
 
 请求头：``Authorization: Bearer <PAT>``；响应统一信封 ``{"ok":true,...}``。

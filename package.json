@@ -9,6 +9,8 @@
     "api": "node --env-file-if-exists=.env.local server/index.ts",
     "worker": "node --env-file-if-exists=.env.local server/worker.ts",
     "mcp": "node --env-file-if-exists=.env.local server/mcp/index.ts",
+    "mcp:sync": "node scripts/sync-mcp-codex.mjs",
+    "mcp:sync-check": "node scripts/sync-mcp-codex.mjs --check",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "lint": "eslint .",

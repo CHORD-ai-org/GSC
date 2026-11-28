@@ -164,7 +164,8 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
               return call(`/api/v1/clusters${page.replace(/^&/, '?')}`);
             }
             case 'gsc_get_cluster':
-              return call(`/api/v1/clusters/${encodeURIComponent(String(args.id))}`);
+              /* AGENT_ACCESS MA-2：返回画像投影（四问+boundary），非原始聚合。 */
+              return call(`/api/v1/clusters/${encodeURIComponent(String(args.id))}/profile`);
             case 'gsc_browse_contexts': {
               const page = paging(args);
               return call(`/api/v1/contexts${page.replace(/^&/, '?')}`);
