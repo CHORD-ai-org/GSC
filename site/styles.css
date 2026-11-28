@@ -174,3 +174,7 @@ main, .nav, .footer { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* official GSC logo (53-rect wordmark) replaces the earlier invented mark */
+.site-logo { display: block; height: 18px; width: auto; }
+.agent-flow .site-logo { height: 26px; }
