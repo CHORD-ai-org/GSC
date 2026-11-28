@@ -1,0 +1,145 @@
+/* 画像碎片画布 v3 —— Heptabase RE 视觉参考移植
+   token 事实源：Thylas/.../05-heptabase-re-visual-reference.md（tokens.css 精确值）：
+   四级明度台阶 canvas #f7f7f4 / surface #fbfbf9 / panel #fff / sunken #f2f2ee；
+   两级发丝线 #e7e6e0 / #d8d7d0；三级文字 #1f1e1b / #6a6862 / #9c9a92；
+   accent #3b82f6；便签黄 #f5e6a8；7 色 fill/solid 成对；动效 120/160/200ms + ease-snap。 */
+
+.wrap { display: flex; flex-direction: column; gap: 12px; padding: 22px 36px 8px; }
+.headRow { display: flex; align-items: baseline; gap: 14px; }
+.title { font-size: 26px; font-weight: 650; margin: 0; color: #1f1e1b; letter-spacing: -0.01em; }
+.sub { font-size: 12px; color: #9c9a92; }
+
+/* 面包屑（R6） */
+.crumb { display: flex; align-items: center; gap: 2px; }
+.crumbSeg { display: inline-flex; align-items: center; }
+.crumbSep { color: #9c9a92; margin: 0 4px; opacity: .6; }
+.crumbBtn { border: 0; background: transparent; font: inherit; font-size: 12px; color: #6a6862; cursor: pointer; padding: 3px 8px; border-radius: 999px; transition: background 120ms cubic-bezier(.2,.9,.1,1); }
+.crumbBtn:hover:not(:disabled) { background: #f2f2ee; color: #1f1e1b; }
+.crumbBtn:disabled { opacity: .35; cursor: default; }
+.crumbOn { color: #1f1e1b; font-weight: 650; background: #f2f2ee; }
+
+/* 画布（canvas 台阶 + 发丝线） */
+.canvas {
+  position: relative; height: 560px; border-radius: 20px;
+  background: #f7f7f4; border: 1px solid #e7e6e0;
+  overflow: hidden;
+}
+.canvas:focus-visible { outline: 2px solid #bbd4fb; outline-offset: 2px; }
+.layer { position: absolute; inset: 0; transition: transform 160ms cubic-bezier(.2,.9,.1,1); transform-origin: center; }
+.floatLayer { position: absolute; inset: 0; pointer-events: none; }
+.floatLayer > * { pointer-events: auto; }
+
+/* ── 分区淡色面（C12：大圆角淡色面+胶囊标签，非描边框）── */
+.section { position: absolute; border-radius: 18px; }
+.sectionPill {
+  position: absolute; top: -10px; left: 14px;
+  color: #fff; font-size: 11px; font-weight: 650; letter-spacing: .02em;
+  padding: 3px 12px; border-radius: 999px;
+}
+.pillWrap { display: flex; flex-wrap: wrap; gap: 7px; align-items: flex-start; align-content: flex-start; padding: 26px 14px 12px; }
+.zonePill {
+  border: 0; border-radius: 999px; padding: 5px 13px;
+  font: inherit; font-size: 11.5px; color: #1f1e1b; cursor: pointer;
+  max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: transform 120ms cubic-bezier(.2,.9,.1,1);
+}
+.zonePill:hover { transform: translateY(-1px); }
+.zoneEmpty { font-size: 11.5px; color: #9c9a92; padding: 8px 2px; }
+
+/* ── C11 卡（fill 底+粗标题+2-3 行正文+meta）── */
+.cardFlow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; align-content: flex-start; padding: 28px 12px 12px; }
+.card {
+  position: relative; width: 172px; box-sizing: border-box;
+  border-radius: 13px; padding: 11px 13px 10px;
+  cursor: grab; user-select: none;
+  box-shadow: 0 1px 2px rgba(31, 30, 27, 0.05);
+  transition: box-shadow 160ms cubic-bezier(.2,.9,.1,1), transform 120ms cubic-bezier(.2,.9,.1,1);
+}
+.card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(31, 30, 27, 0.10); }
+.card:active { cursor: grabbing; }
+.cardFloat { position: absolute; z-index: 3; }
+.cardTitle { font-size: 12px; font-weight: 700; letter-spacing: .01em; margin-bottom: 3px; }
+.cardBody { font-size: 12.5px; line-height: 1.6; color: #1f1e1b; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cardMeta { font-size: 10.5px; color: #9c9a92; margin-top: 6px; }
+/* 四问卡=便签黄（S01 今日新增便签语义） */
+.sticky { box-shadow: 0 2px 6px rgba(31, 30, 27, 0.08); }
+.sticky .cardMeta { color: #8a7a3e; }
+/* 待了解=空态卡（五态指纹的空列：虚线+surface） */
+.cardGhost { background: #fbfbf9 !important; border: 1.5px dashed #d8d7d0; box-shadow: none; }
+.cardGhost .cardBody { color: #6a6862; }
+
+/* R8：enter 动画只作用视觉层——元素已在 DOM 且可读 */
+.enter { animation: fragIn 500ms cubic-bezier(.2,.9,.1,1) both; }
+@keyframes fragIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ── L3 证据链（panel 台阶 + 发丝线 + sunken 边界框）── */
+.l3Overlay { position: absolute; inset: 0; background: rgba(247, 247, 244, 0.74); display: flex; align-items: center; justify-content: center; z-index: 5; border-radius: 20px; }
+.l3Panel { width: min(560px, 92%); max-height: 88%; overflow-y: auto; background: #fff; border-radius: 18px; padding: 20px 22px; box-shadow: 0 18px 48px rgba(31, 30, 27, 0.16); }
+.l3Head { display: flex; align-items: center; justify-content: space-between; }
+.l3Kind { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; }
+.l3Close { border: 0; background: transparent; color: #9c9a92; cursor: pointer; font-size: 14px; width: 28px; height: 28px; border-radius: 8px; }
+.l3Close:hover { background: #f2f2ee; color: #1f1e1b; }
+.l3Conclusion { font-size: 16.5px; line-height: 1.65; color: #1f1e1b; margin: 10px 0 4px; }
+.l3Meta { font-size: 11px; color: #9c9a92; }
+.l3Section { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: #9c9a92; margin: 16px 0 7px; }
+.l3EvidenceRow {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  border: 1px solid #e7e6e0; border-radius: 10px; padding: 9px 12px;
+  margin-bottom: 6px; background: #fbfbf9; cursor: pointer; font: inherit; text-align: left;
+  transition: background 120ms cubic-bezier(.2,.9,.1,1), border-color 120ms;
+}
+.l3EvidenceRow:hover { background: #edf3fe; border-color: #bbd4fb; }
+.l3EvidenceTitle { flex: 1; font-size: 13px; color: #1f1e1b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l3EvidenceGo { font-size: 11px; color: #3b82f6; flex: none; }
+.l3NarrRow { display: flex; align-items: baseline; gap: 9px; padding: 3px 0; }
+.l3NarrDot { width: 5px; height: 5px; border-radius: 99px; background: #9c9a92; opacity: .55; flex: none; align-self: center; }
+.l3NarrText { flex: 1; font-size: 12.5px; color: #1f1e1b; }
+.l3NarrTime { font-size: 10.5px; color: #9c9a92; flex: none; }
+.l3Empty { font-size: 12px; color: #9c9a92; padding: 4px 0; }
+.l3Boundary { margin-top: 16px; font-size: 11.5px; line-height: 1.65; color: #6a6862; background: #f2f2ee; border-radius: 10px; padding: 9px 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .layer, .card, .zonePill, .crumbBtn, .l3EvidenceRow { transition: none; }
+  .enter { animation: none; }
+  .card:hover, .zonePill:hover { transform: none; }
+}
+
+/* ── v4：相机层（连续 zoom+吸附）+ L0 肖像形状 + Minimap + ZoomDock + flash ── */
+.camera { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+.cameraSnap { transition: transform 260ms cubic-bezier(.2,.9,.1,1); }
+.shapeWrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; align-content: flex-start; justify-content: center; padding: 34px 18px 14px; }
+.shape { border: 2px solid; border-radius: 999px; cursor: pointer; padding: 0; transition: transform 120ms cubic-bezier(.2,.9,.1,1); }
+.shape:hover { transform: scale(1.08); }
+.shapeGhost { border: 2px dashed #b9b6ad; border-radius: 16px; background: transparent; cursor: pointer; padding: 0; }
+.flash { animation: flashRing 900ms cubic-bezier(.2,.9,.1,1); }
+@keyframes flashRing {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
+  60% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+/* Minimap（C18） */
+.minimap {
+  position: absolute; left: 14px; bottom: 14px; width: 148px; height: 92px;
+  background: rgba(255, 255, 255, 0.88); border: 1px solid #e7e6e0; border-radius: 10px;
+  overflow: hidden; z-index: 4; pointer-events: none;
+}
+.miniSection { position: absolute; border-radius: 4px; }
+.miniViewport { position: absolute; border: 1.5px solid #3b82f6; background: rgba(59, 130, 246, 0.10); border-radius: 4px; }
+/* ZoomDock（C20） */
+.zoomDock {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; z-index: 4;
+  background: rgba(255, 255, 255, 0.92); border: 1px solid #e7e6e0; border-radius: 999px;
+  padding: 5px 12px; box-shadow: 0 4px 14px rgba(31, 30, 27, 0.08);
+}
+.dockBtn {
+  width: 24px; height: 24px; border: 0; border-radius: 999px; background: #f2f2ee;
+  color: #1f1e1b; font-size: 14px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.dockBtn:hover { background: #e7e6e0; }
+.dockPct { font-size: 11.5px; color: #6a6862; min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+.dockChip { font-size: 11px; color: #6a6862; background: #f2f2ee; border-radius: 999px; padding: 3px 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .cameraSnap, .shape, .flash { transition: none; animation: none; }
+}
