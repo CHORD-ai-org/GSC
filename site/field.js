@@ -172,6 +172,17 @@
     mx = event.clientX / w - 0.5;
     my = event.clientY / h - 0.5;
   }, { passive: true });
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    button.addEventListener('click', () => {
+      const text = button.getAttribute('data-copy') || '';
+      navigator.clipboard?.writeText(text).then(() => {
+        const original = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = original; }, 1400);
+      });
+    });
+  }
+
   window.addEventListener('resize', resize);
   resize();
   /* staggered reveal — meaning: sections arrive, they don't pop */

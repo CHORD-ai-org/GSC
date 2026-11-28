@@ -15,13 +15,21 @@
     "errs": [],
     "y": 900
   },
+  "desktop-quickstart": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "0x0",
+    "errs": [],
+    "y": 1585
+  },
   "desktop-states": {
     "title": "GSC — Context infrastructure",
     "geist": true,
     "canvas": "1440x900",
     "productImg": "0x0",
     "errs": [],
-    "y": 2637
+    "y": 2989
   },
   "desktop-proof": {
     "title": "GSC — Context infrastructure",
@@ -29,7 +37,7 @@
     "canvas": "1440x900",
     "productImg": "1440x900",
     "errs": [],
-    "y": 3566
+    "y": 3918
   },
   "desktop-product": {
     "title": "GSC — Context infrastructure",
@@ -37,7 +45,7 @@
     "canvas": "1440x900",
     "productImg": "1440x900",
     "errs": [],
-    "y": 5240
+    "y": 5592
   },
   "tablet-hero": {
     "title": "GSC — Context infrastructure",
