@@ -5,6 +5,10 @@
  * key format. Pure data + pure functions; importable from both client and server.
  */
 
+/** Official default model families for GSC (founder decision 2026-11-28).
+ *  Other profiles remain available for user-configured endpoints. */
+export const OFFICIAL_PROVIDERS = ['deepseek', 'zhipu', 'mimo'] as const;
+
 export type ProviderId =
   | 'mimo'
   | 'deepseek'
@@ -56,7 +60,7 @@ export const PROVIDERS: ProviderProfile[] = [
   {
     id: 'deepseek',
     defaultBase: 'https://api.deepseek.com/v1',
-    models: ['deepseek-chat', 'deepseek-reasoner'],
+    models: ['deepseek-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'],
     auth: 'bearer',
     keyExample: 'sk-…',
     consoleUrl: 'https://platform.deepseek.com/api_keys',
@@ -125,7 +129,7 @@ export const PROVIDERS: ProviderProfile[] = [
   {
     id: 'zhipu',
     defaultBase: 'https://open.bigmodel.cn/api/paas/v4',
-    models: ['glm-4.6', 'glm-4.5-air'],
+    models: ['glm-5.3', 'glm-5.3-flash', 'glm-4.6', 'glm-4.5-air'],
     auth: 'bearer',
     keyExample: 'id.secret',
     consoleUrl: 'https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys',
