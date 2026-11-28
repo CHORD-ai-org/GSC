@@ -5,7 +5,7 @@ CAC / California AG 官方文档（检索日期同日）。**本文档是规划�
 
 ## 0. 一句话结论
 
-**Vercel + Supabase 可行，但不够。** 前端与 REST API 可以；Supabase 正好接上已有的
+**Vercel + Supabase 可行，但不够；Railway + Supabase 可覆盖运行时全部缺口。** 前端与 REST API 可以；Supabase 正好接上已有的
 `DB_ADAPTER=postgres` 适配器。但 **MCP stdio 长驻进程 Vercel 跑不了**，必须单独托管；
 本地 PGlite 文件库不能原样搬上 Vercel（无状态文件系统）。PayPal 走托管 Checkout 风险最低，
 但要有商户账号 + webhook + 订单/订阅表 + 退款/争议流程。法律侧至少补齐隐私政策、条款、
@@ -138,3 +138,32 @@ Sandbox 全流程测试（成功/取消/重复投递/退款/争议）、对账�
 5. **律师（隐私/条款/PIPL 跨境）与 CPA（税务/发票）**——本规划不替代专业意见。
 6. **LLM 供应商 DPA / 数据处理条款**，尤其是当前中国端点与境外托管并存的情形。
 7. **备份与恢复演练**：Supabase 日备 ≠ 已经验证过恢复。
+
+## 2A. Railway + Supabase 替代方案（2026-11-28 评估）
+
+结论：**运行时层面 100% 覆盖，且比 Vercel 方案少一个额外主机**。Railway 官方能力：
+按秒计费的常驻服务（默认不休眠）、持久 Volume、Cron（Hobby 50 / Pro 100 个，最小 5 分钟，UTC）、
+私有网络、Docker 部署、DPA（含 EU SCC / UK Addendum，基础设施在 GCP）。
+计费：Hobby $5/月最低用量、Pro $20/月最低用量；CPU $20/vCPU/月、RAM $10/GB/月、
+Egress $0.05/GB、Volume $0.15/GB/月。
+
+| 需求 | Vercel 方案 | Railway 方案 |
+|---|---|---|
+| 官网静态站 | ✅ Vercel | ✅ Railway，或继续放 GitHub Pages（零成本） |
+| REST API | ✅ serverless（有 120s/300s/4.5MB 限制） | ✅ 常驻 Node 服务，无上述限制 |
+| MCP stdio | ❌ 需另找主机 | ✅ 常驻服务，指向同一 Supabase DATABASE_URL |
+| worker / cron | ⚠️ Vercel Cron（Hobby 仅每天一次） | ✅ 常驻 worker + Railway Cron（≥5 分钟） |
+| 持久文件 | ❌ 无状态 | ✅ Volume（但主库仍用 Supabase，volume 只放临时文件） |
+| 区域 / DPA | Vercel 有 DPA | ✅ 可选区域 + DPA（EU SCC） |
+| 事务邮件 | 需外部服务 | ⚠️ **Railway 在 Pro 以下阻断出站 SMTP**；Pro 也要配 SendGrid/Postmark 类服务 |
+
+**成本估算（Railway Pro + Supabase Pro）**：Railway $20 起步 + API/MCP/worker 常驻内存
+（约 0.3+0.3+0.2 GB ≈ $8）+ 平均 CPU ≈ $3 + 50GB egress ≈ $2.5 ≈ **$30–35/月**；
+Supabase Pro $25/月；合计 **约 $55–60/月**。与 Vercel Pro $20 + Supabase $25 + MCP 另托管
+$5–15 基本同档，但 Railway 少一个运维面。
+
+**仍不满足的（与托管商无关）**：PayPal 商户账号 + webhook、订单/entitlement 代码、隐私政策/
+ToS/退款政策、律师与 CPA、LLM 供应商 DPA、备份恢复演练。即：**托管层面 Railway+Supabase
+够了；上线层面上述 P2/P3 工作一件都不能省。**
+
+**建议**：若不想引入第三个主机，选 Railway + Supabase；官网可继续留在 GitHub Pages。
