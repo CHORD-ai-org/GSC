@@ -1449,3 +1449,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **替代方案**：中英双语 README（否——单语更省维护）；全量 DOCS_MAP 上首页（否——内部噪音大）。
 - **后果**：README 重写为对外门面（8 段结构）；内部文档导览职责保留给 DOCS_MAP。
 - **Status**：`DECIDED`
+
+## D-110 — GSC website: A→B→C continuous narrative (DECIDED)
+
+- **Decision (2026-11-28):** Founder provided the visual brief (Quiet Intelligence — Context in
+  Motion, Google Antigravity as reference, not imitation). Three hero compositions explored
+  (A Context Field / B Three States / C Quiet Console); founder chose the composite **A→B→C**,
+  then raised the quality bar ("制作水准和 google 差别太大") — see SITE_VISUAL_DIRECTION.md §3.
+- **Build:** zero-dependency static site in `site/` — Geist via Google Fonts (system fallback),
+  deterministic canvas field (90/150/220 particles by viewport, 3 depth bands, 14% accents),
+  damped scroll-driven Fragmented→Organized→Shared, cursor parallax, real screenshot of the
+  GSC connections console (not hand-drawn), dark closing section, responsive 1440/768/390,
+  prefers-reduced-motion static end-state.
+- **Quality fixes from visual review:** CTA stretch in flex columns (align-self:flex-start),
+  particle alpha too low, mobile particles overlapping the headline (bias below 52% viewport),
+  product shot targeting by fixed scroll offset (switched to element scrollIntoView).
+- **Status:** `DECIDED` — 2026-11-28, executed. Verified: CDP 6 shots (desktop hero/states/
+  product, tablet, mobile, reduced-motion), Geist loaded, canvas sized, product image loaded,
+  0 JS errors. Residual: motion quality (damping/choreography) cannot be fully judged from
+  static shots; needs in-browser review; live site served at http://127.0.0.1:8099.

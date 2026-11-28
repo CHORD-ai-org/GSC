@@ -1,0 +1,50 @@
+{
+  "desktop-hero": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "0x0",
+    "errs": [],
+    "y": 0
+  },
+  "desktop-states": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 1894
+  },
+  "desktop-product": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 2685
+  },
+  "tablet-hero": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "768x1024",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 0
+  },
+  "mobile-hero": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "390x844",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 0
+  },
+  "reduced-motion": {
+    "title": "GSC — Context infrastructure",
+    "geist": true,
+    "canvas": "1440x900",
+    "productImg": "1440x900",
+    "errs": [],
+    "y": 0
+  }
+}
