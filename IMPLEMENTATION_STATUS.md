@@ -894,3 +894,112 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   添加成员=**搜索选择器**（点选添加，替代下拉）· **归块履历时间线**（narrate 同源叙事，
   倒序 ≤12+日期）· 定义/分享块与编辑/删除/共享功能全保留。
 - 验收：cl1-wall.png/cl1-gallery.png/cl2-detail.png · 全量 257+1skip/258。
+
+## AGENT_ACCESS MA-1/MA-2/MA-4 内核 COMPLETE（2026-11-28）
+
+- **盘点更正**：v1 归一层已存在于 router.ts:1763（初版误报 404，grep 转义坑——已在设计文档
+  §0 更正留痕）。真实缺口=mock-only 测试 → MA-1 补真链。
+- **MA-1**：mcp_real.test.ts 3/3——MCP handler × 真实 router（零 mock），**v1 别名真证**、
+  gsc_propose 真写 pending 提案；foragents.md §3.5 契约面宣布（v1 冻结+boundary 契约语义）。
+- **MA-2**：agent/projection.ts 画像投影（四问：info/trajectory 强算、vision 带 inferred、
+  position 仅 confirmed/no_confirmed_tags；boundary：coverage 三档+freshness+scope）+
+  GET /api/clusters/:id/profile + MCP gsc_get_cluster 指向投影端点；断言 absent 标注存在。
+- **MA-4 内核**：mcp_stdio_e2e.test.ts——真子进程 spawn npm run mcp + 真 stdio 管道 JSON-RPC
+  + 本地 HTTP 桩真 socket（initialize/9 工具/真往返+v1 路径命中）1/1。
+- 全量 261+1skip/262（+4）。待办：MA-3 Streamable HTTP · 三家宿主真机注册（手工）·
+  gsc_get_context 同构投影。
+
+## MCP_CODEX MC-1/MC-2/MC-3 COMPLETE（2026-11-28）
+
+- **MC-1 立仓**：`GSC MCP for Codex` 独立可跑——tools.ts/index.ts 整搬（零 GSC 内部依赖）+
+  package.json（bin/zero runtime deps）+ tsconfig + 两测试随迁（mock 10+stdio 真机 e2e），
+  **新仓 11/11 全绿**。
+- **MC-2 单源接回**：GSC `scripts/sync-mcp-codex.mjs`（--check 防漂移）+ npm run mcp:sync；
+  单源=新仓，GSC server/mcp/ 为 vendored 拷贝（当前全一致）；GSC 全量回归绿。
+- **MC-3 codex 特化**：README 三步接入（PAT→配置→验证）+ setup-codex.mjs（**只打印不写盘**）；
+  配置格式已核对 codex 2026 多源文档（[mcp_servers.gsc] command/args/env_vars，密钥走
+  env 转发不落盘）。
+- 待办：MC-4 真机注册验证（需配合真机 codex，验证协议见新仓 README）；MC-5 git 依赖
+  切换（待用户 push 新仓后把 GSC package.json 指向 git URL）。
+
+## MCP_CODEX MC-4/MC-5 完成（2026-11-28）
+
+- **MC-5**：git URL 分发定稿（github.com/CHORD-ai-org/GSC-MCP-for-Codex）；README 替换真
+  clone URL；CHANGELOG 记录发布形态（npm 后置）。
+- **MC-4 真机注册验证**（codex-cli 0.138.0 本机实测）：
+  ① `codex mcp add gsc --env ... -- node src/index.ts` → `codex mcp list/get gsc`：
+  enabled/stdio/command=node/args=插件路径/env 脱敏可见 ✓
+  ② 协议真链（真子进程×真 API 8793）：gsc_search 命中「我的秘密基地」· gsc_propose 出
+  提案 prp_016129e7… · 人裁决 accept 落库 ✓（验证协议除模型驱动全过）
+  ③ **模型驱动 round-trip 阻塞**：`codex login status` = Not logged in（需用户 OpenAI
+  账户登录 codex 后跑一条 exec 即补全最后一步）。
+
+## G4A-1/A-2：画像碎片画布 COMPLETE（2026-11-28）
+
+- **G4A-1**：agent/fragments.ts 装配器（五类：trait/experience/expertise/ask/placeholder，
+  confirmed 过滤+组边分派+维度组空值→虚线占位）+ GET /api/profile/fragments + 3/3 测试。
+  真链 6 碎片=4 ask+2 placeholder（无 confirmed 断言时占位如实=诚实设计）。
+- **G4A-2**：ProfileCanvas——加载浮现动画（R8：文字在 DOM 先于动画，900ms 仅视觉层）+
+  语义散落画布（kind 网格铺开防重叠+微抖动空间恒常，R1 ≤9/R2 四码：结论+维度色+类型+
+  置信缩放）+ 拖拽（Pointer Events）+ spatial_layouts 即刻持久化（R5「你在塑造你的画像」
+  反馈）；「进入用户画像」按钮落点改 user 页；UserView 保留为辅。
+- 修复：trajectory 卡 verb 中文映射（英文直出瑕疵）；碎片布局重叠→kind 内网格铺开。
+- 待 G4B（缩放引擎 L1↔L2↔L3+证据下钻）/G4C（L0 肖像+R7 关联线+可达性）。
+
+## 画像画布 v3：Heptabase RE 视觉重设计（2026-11-28）
+
+- 素材=Thylas/docs/research/conversational-canvas/05-heptabase-re-visual-reference.md
+  （创始人自有 Heptabase 逆向工程视觉参考，tokens.css 精确值）。
+- 呈现方式重构：碎片不再裸漂渐变底 → **分区淡色面+卡阵**（C12 大圆角淡色面+胶囊标签、
+  C11 fill 卡 2 行正文、四问卡=便签黄 #f5e6a8、待了解=虚线空态）；token 全套移植
+  （四级明度台阶/两级发丝线/三级文字/7 色 fill-solid 成对/ease-snap 120-200ms）。
+- 布局数学：卡 172px 双列+五分区几何再平衡（修两轮溢出：单列→双列→clamp 2 行）；
+  spatial 布局命名空间 user_profile_v2（旧散落布局不污染新卡阵）。
+- G4B 缩放引擎/L1-L3/拖拽持久化/深链全保留。g4-v3-l2/l1.png 实证。
+
+## 画像画布 v4：G4_ZOOM_DESIGN 四级缩放完整落地 + 相机感交互（2026-11-28）
+
+- **四级语义缩放接通**（设计原文的 L0 之前缺席）：L0 远景·肖像（coverage 形状——strong 大圆/
+  thin 小圆/absent 虚线）→ L1 碎片群（胶囊）→ L2 碎片（卡阵，默认）→ L3 证据链。
+- **相机感交互**：连续滚轮缩放（指数速率）+**光标锚点**（transform-origin 随鼠标，地图手感）+
+  停手 180ms **离散吸附**（0.42/0.66/1.0）+**跨级交叉淡入**（卡片→胶囊→肖像形状连续过渡，
+  非硬切）+空间恒常（L0-L2 共用 SECTIONS 几何，胶囊点击飞相机到卡锚位+flash 高亮）。
+- **概览+细节常驻**：Minimap（C18：分区色块+蓝色视口框随 zoom/origin 实时）+ ZoomDock
+  （C20：−/百分比/+/级别芯片）；面包屑四级（肖像/碎片群/碎片/证据链）。
+- 键盘：0-3 跳级/+−/Esc 逐级回退；背景双击=向内一级（锚点居中）。reduced-motion 全降级。
+- g4-v4-l0/l2.png 实证；全量 264+1skip/265。
+
+## COMPOSER_AT AT-1/AT-2：@ 引用选择器 + 引用落库（2026-11-28）
+
+- **AT-1 选择器**（src/lib/mentions.ts + components/MentionPicker.tsx，主页/chat 共用）：
+  输入 @ 触发；六组（条目/关联组/提案/标签/画像碎片，动作组按计划后置）；「最近 @ 过 3 个」
+  置顶（localStorage）；窗口捕获阶段接管 ↑↓/Enter/Esc（textarea 不感知）；选中→胶囊（@标题 ✕，
+  可多选可移除）；条目引用剥掉 @词由胶囊+关系承载，其余 kind 文本保留 @标题。
+- **AT-2 落库**：chat `POST /conversations/:id/messages` 收 references（{id,title}，≤12，非法过滤）
+  → 用户消息 message_blocks(kind=reference, ref_id, content=标题) 持久化+现有点回跳渲染；
+  主 composer 条目引用 → relations(kind='mentions')（RELATION_KINDS 增 mentions，零新表）。
+- **真交互验证**（CDP 打字/按键，无 mock）：主页 19 项出窗→Enter 选中→胶囊→输入框剩「帮我把」；
+  chat 同挂载。at-picker/at-chip/at-picker-chat.png 三图；chat_api 测试 +1（3/3）。
+- 顺手：清理 19 处历史 lint 错（unused/无效 eslint-disable/控制字符正则），lint 恢复真实绿。
+- 待：AT-3 操作语义（@提案就地裁决/画像卡/改写提案）· AT-4 动作任务卡+页面上下文。
+
+## COMPOSER_AT AT-3a：@提案就地裁决（2026-11-28）
+
+- **协议**：references 带 kind；`kind=proposal` → message_blocks(kind=proposal_ref)（0019 迁移扩
+  CHECK 约束）；其余仍 reference。
+- **UI**：MessageBlocks 新增 ProposalRefCard——「Agent 建议 · {标题}」+ ✓ 用这个（绿）/
+  ✗ 不用（描边）→ resolveProposal 真落库 → 「已采纳/已弃用」态+会话列表刷新。
+- **实证**：真链（POST references kind=proposal → blocks 持久化）· at3-card-tall.png（裁决卡渲染）·
+  chat_api 测试 +1（proposal_ref 块 + resolve 落库）；全量 266+1skip/267。
+- 待 AT-3b：@关联组出画像卡（projection 内嵌）· @条目改写走提案 · AT-4 动作/页面上下文。
+
+## 本地完整化第一批（2026-11-28，创始人「先把本地跑完整」）
+
+- **文件导入走真管线**：`importFileObject` 从「裸建 raw.filecontent」改为 `POST /api/ingest/batch`
+  （client=manual，project=本地导入）——切块/来源登记/归块提案真跑；导入后刷新 items/proposals/
+  clusters/sources 并跳「原始信息」。真链：1 篇文档 → item + source 落库（foragents 教程进列表）。
+- **登录诚实化（G0）**：移除密码框与「密码必填」假校验；界面明示本地预览（DOM 探针
+  hasPassword=false）；收据改「Local preview identity created」。local-login.png 实证。
+- **LLM 仍是唯一外部阻塞（已实锤）**：现有 GSC_LLM_API_KEY 对 mimo 端点 401、对 anthropic 403——
+  需要有效 key；否则检测 LLM 两维/标题/提案/chat 计划全部降级（规则腿正常）。
+- 全量 266+1skip/267 · lint 0 · 新条目正确出现在 /raw（local-raw.png）。

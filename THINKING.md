@@ -2,7 +2,25 @@
 
 > Last updated: 2026-11-21
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **CLUSTERS_UI CL1-CL3 全落（2026-11-28）**：书脊墙+Gallery 网格（封面系统/自动分派符号/密度条/红点/?view= 深链）+详情重构（语义名横幅就地裁决/成员网格/搜索添加/归块履历时间线）。
+> Status: **本地完整化第一批（2026-11-28）**：文件导入改走真 ingest 管线（切块/来源/归块提案）+登录去假密码（G0 诚实入口，DOM 探针验证）；LLM key 实锤无效（mimo 401/anthropic 403）为唯一外部阻塞。
+> Prior: AUTH_AND_PIPELINES_PLAN 出稿（2026-11-28，PROPOSED）**：上手门槛五卡点（空库/401/假登录/无导入/概念）· 登录原则=CHORD owns sign-in（镜像 Thylas /api/session，G0-G3 四阶段）· 数据共享决策=身份共享/业务分离（一邮箱一身份）· Pipeline 总账（13 已有/8 待设计）。待拍板三点。
+> Prior: 愿景 MVP 大检查（2026-11-28，VISION_MVP_AUDIT.md）**：骨架真跑（266 测绿/9 工具/v1 投影真链）但三根承重未立——LLM key 假活（key_set:true 但 401）· 库仅 3 条信息 · 采集调度 0。P0 三项+建议序（换 key→灌数据→重跑检查）。
+> Prior: COMPOSER_AT AT-3a 完成（2026-11-28）**：@提案→proposal_ref 块+对话内 ✓/✗ 就地裁决（0019 扩约束）；真链+截图+测试 266+1skip/267。AT-3b（画像卡/改写提案）/AT-4 待。
+> Prior: COMPOSER_AT AT-1/AT-2 完成（2026-11-28）**：@ 选择器（六组+最近置顶+全键盘，主页/chat 共用）+引用落库（chat reference 块/主 composer relations mentions）；CDP 真交互三图验证；顺手清 19 处历史 lint 错。AT-3/AT-4 待。
+> Prior: 画像画布 v4（2026-11-28，G4_ZOOM_DESIGN 四级完整落地）**：L0 肖像 coverage 形状补上+相机感（光标锚点滚轮/180ms 吸附/跨级交叉淡入/Minimap+ZoomDock/锚点居中下钻）；交互与缩放设计合一。COMPOSER_AT_PLAN 待确认三点。
+> Prior: 画像画布 v3 完成（2026-11-28，Heptabase RE 视觉移植）**：分区淡色面+卡阵+便签黄+7 色 fill-solid（素材=Thylas 05-heptabase-re-visual-reference）；布局数学三轮收敛（卡 172 双列/clamp 2 行）；缩放引擎保留。COMPOSER_AT_PLAN 待确认三点。
+> Prior: COMPOSER_AT_PLAN 出稿（2026-11-28，PROPOSED）**：主页对话框 @ 功能——七组元素清单（条目/关联组/提案/标签/画像碎片/页面/动作）+操作语义全受提案制红线约束+relations(kind=mentions) 零新表落库+AT-1~4 分批。G4B 缩放引擎同日已落（缩放/证据链/面包屑，待截图终验）。\n> Prior: G4A 完成（2026-11-28）**：画像碎片画布上线（fragments 端点五类装配+散落画布+加载动画+拖拽持久化 spatial_layouts+R1/R2/R5/R8 过检）；真链 6 碎片诚实占位。待 G4B 缩放引擎/G4C 肖像远景。
+> Prior: G4_EXEC_PLAN v2（2026-11-28）**：十条认知法则并入执行计划——R1/R2/R5/R8 进 G4A-2 验收、R6/R9 进 G4B、R7 关联线进 G4C、反模式七查进测试；加载动画受 R8 约束（文字在 DOM 即可读）。待开工 G4A-1。
+> Prior: PRESENTATION_RESEARCH 出稿（2026-11-28）**：信息呈现×心智框架调研——五层原理（阅读/组块/空间/框架/参与）+GSC 十条设计法则（R1 七组块上限/R2 双码/R4 空间即语义/R5 生成效应三加固点/R8 不碰也讲得通）+七反模式。G4 散落画布选型获文献背书。
+> Prior: G4_EXEC_PLAN 出稿（2026-11-28）**：技术基准执行计划——盘点 10 承重件（spatial/confirmed/CL1 视件全实，唯缺碎片端点）+GET /api/profile/fragments 装配设计（五类含 placeholder 推导）+精确文件目标+G4A-1/A-2/B/C 技术序。默认项=chip 内嵌画布/即刻持久化/900ms 表演。
+> Prior: G4_ZOOM_DESIGN v2（2026-11-28）**：转向定调=用户画像页——碎片=画像断言（三字段五类含空白占位）·加载动画（碎片浮现=聚合可视化）·散落画布+拖拽持久化（spatial_layouts 底座）·四级缩放（L0 肖像 coverage 可视化→L3 证据链下钻）。G4A-C 分批；待确认入口/碎片五类/持久化三点。
+> Prior: G4_ZOOM_DESIGN 出稿（2026-11-28，PROPOSED）**：缩放层级 UX 基准设计——七原则（语义缩放/空间恒常/概览+细节/标题即理解/渐进披露/连续手势吸附/可达性）+四级模型（L0 地形→L1 聚落→L2 条目→L3 原文）+交互详设+G4A-C 分批。待确认入口/地形形态/L3 形态三点。
+> Prior: MCP_CODEX MC-4/5 完成（2026-11-28）**：真机注册（codex mcp get gsc enabled✓）+真链全通（search/propose/accept 落库）+git URL 分发定稿；唯模型驱动 round-trip 待 codex login（本机 Not logged in）。
+> Prior: MCP_CODEX MC-1/2/3 完成（2026-11-28）**：Codex 插件独立仓立成（11/11 绿，零内部依赖整搬）+GSC mcp:sync 防漂移单源接回+codex 特化（README/setup 只打印，格式核对 2026 文档）。待 MC-4 真机注册（配合）/MC-5 git 依赖（待 push）。
+> Prior: MCP_CODEX_PLAN 出稿（2026-11-28，PROPOSED）**：Codex 插件独立仓迁移/复用规划——审计：tools.ts/index.ts 零内部依赖可整搬、mcp_real 留 GSC、新仓=纯客户端适配层（v1 冻结面为唯一线）；MC-1~5 分批；待确认分发/薄壳/setup 写盘三点。
+> Prior: AGENT_ACCESS MA-1/2/4内核完成（2026-11-28）**：真链测试（mcp×真 router，v1 别名真证——初版 404 误报已更正）+画像投影（四问+boundary 契约件）+stdio 真子进程 e2e；foragents 3.5 契约面。待 MA-3 HTTP+宿主注册。
+> Prior: AGENT_ACCESS_DESIGN 出稿（2026-11-28，PROPOSED）**：Agent 数据契约+MCP v0.4 设计——盘点抓到 P0 真 bug（MCP 12 处调 /api/v1 而 router 零 v1 路由=9 工具对真 API 全 404，mock 测试掩盖）；三级读取面/画像投影 schema（四问+boundary 标注）/版本治理 A/B/transport 双模/宿主真机协议；MA-1~4 执行方案。待确认三点。
+> Prior: CLUSTERS_UI CL1-CL3 全落（2026-11-28）**：书脊墙+Gallery 网格（封面系统/自动分派符号/密度条/红点/?view= 深链）+详情重构（语义名横幅就地裁决/成员网格/搜索添加/归块履历时间线）。
 > Prior: thinking orbs 上线（2026-11-28）**：侧栏对话行生成期显示三枚渐变光球（gsc-chat-thinking 事件接线+refetch 保活）；thinking>待确认橙点。CLUSTERS_UI v2 待确认四点。
 > Prior: CLUSTERS_UI 规划 v2（2026-11-28）**：加「网格视角」——移植 Thylas Artifact Gallery 封面系统（语义底色 id-hash4 色+56px 自绘符号+状态点+2 行 clamp）；CL1 含墙/网格双视角。待确认四点。
 > Prior: CLUSTERS_UI 规划（2026-11-28，PROPOSED）**：关联组=书架叙事（书脊卡墙+详情：语义名横幅/成员网格/归块履历时间线复用 narrate+事件管道）；三方向收敛 A+B；零新端点；CL1-3 分批；待确认三点。
