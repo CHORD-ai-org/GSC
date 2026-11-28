@@ -10,7 +10,7 @@ import type { Config } from '../config.ts';
 import { segmentText } from '../../src/lib/lightup.ts';
 import { suggestForChunks, suggestMetaTags } from '../agent/proposer.ts';
 import { listTagDefinitions } from '../repo/tags.ts';
-import { runDetection } from '../agent/detector.ts';
+import { maybeDetectOnIngest } from '../agent/detector.ts';
 import { createProposal, listProposals } from '../repo/proposals.ts';
 import { createItem } from '../repo/items.ts';
 import { upsertSnapshot } from '../repo/snapshots.ts';
@@ -133,7 +133,9 @@ export async function processSnapshot(
   }
 
   try {
-    await runDetection(db);
+    /* COST: per-document full-corpus detection was O(N²) LLM discovery work.
+       Incremental hook touches only this item and honours GSC_DETECT_ON_INGEST=0. */
+    await maybeDetectOnIngest(db, config, [item.id]);
   } catch (e) {
     console.error('[intel] detection skipped:', e instanceof Error ? e.message : e);
   }
