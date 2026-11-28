@@ -82,7 +82,7 @@ AC = (prompt_tokens_miss × in_miss + completion_tokens × out + cached_tokens �
 | 项 | 金额 |
 |---|---|
 | 固定基建 | $55–60/月（Railway Pro ~$30–35 + Supabase Pro $25） |
-| PayPal 费用 | 约 3% + $0.49/笔 |
+| PayPal 费用 | 跨境约 5.4% + 固定费 + 换汇价差（见 `PAYPAL_FEASIBILITY.md` §4；原 3% 假设已作废） |
 | Pro 内含模型成本 | $5/月（5,000 AC） |
 | 回本线 | **3 个 Pro**：$87 收入 − $15 模型 − ~$4 支付 − $60 基建 = **+$8**；4 个起明显盈利 |
 | 毛利红线 | 若实测模型成本 > $8/用户/月，必须下调 AC 内含或涨价（不能硬扛） |
