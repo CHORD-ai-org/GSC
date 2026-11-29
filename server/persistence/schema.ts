@@ -390,4 +390,70 @@ export const oauthTokens = pgTable('oauth_tokens', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
-export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, clusterShares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens };
+/* PAYMENT_SYSTEM_PLAN batch A — channel domain reserves 'usdt' but only PayPal is implemented. */
+export const paymentOrders = pgTable('payment_orders', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  channel: text('channel').notNull(),
+  kind: text('kind').notNull(),
+  plan_id: text('plan_id').notNull(),
+  status: text('status').notNull(),
+  amount_usd_cents: integer('amount_usd_cents').notNull(),
+  external_order_id: text('external_order_id').notNull(),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
+}, (table) => ({
+  channelOrder: uniqueIndex('payment_orders_channel_order').on(table.channel, table.external_order_id),
+}));
+
+export const paymentWebhookEvents = pgTable('payment_webhook_events', {
+  id: text('id').notNull(),
+  channel: text('channel').notNull(),
+  type: text('type').notNull(),
+  payload_hash: text('payload_hash').notNull(),
+  status: text('status').notNull(),
+  received_at: timestamp('received_at', { withTimezone: true }).notNull(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.channel, table.id] }),
+}));
+
+export const entitlements = pgTable('entitlements', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  plan: text('plan').notNull(),
+  status: text('status').notNull(),
+  bt_allowance_bytes: doublePrecision('bt_allowance_bytes').notNull(),
+  ac_allowance: integer('ac_allowance').notNull(),
+  period_start: timestamp('period_start', { withTimezone: true }).notNull(),
+  period_end: timestamp('period_end', { withTimezone: true }).notNull(),
+  external_sub_id: text('external_sub_id'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
+});
+
+export const usageLedger = pgTable('usage_ledger', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  amount: integer('amount').notNull(),
+  provider: text('provider'),
+  model: text('model'),
+  request_id: text('request_id'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (table) => ({
+  userKind: index('usage_ledger_user_kind').on(table.user_id, table.kind, table.created_at),
+}));
+
+export const providerPrices = pgTable('provider_prices', {
+  version: text('version').notNull(),
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+  in_miss_micro_usd: integer('in_miss_micro_usd').notNull(),
+  out_micro_usd: integer('out_micro_usd').notNull(),
+  cache_micro_usd: integer('cache_micro_usd').notNull(),
+  effective_from: timestamp('effective_from', { withTimezone: true }).notNull(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.version, table.provider, table.model] }),
+}));
+
+export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, clusterShares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices };

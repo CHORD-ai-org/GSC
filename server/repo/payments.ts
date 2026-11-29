@@ -1,0 +1,195 @@
+/**
+ * PAYMENT_SYSTEM_PLAN batch A — payment orders, webhook idempotency and entitlements.
+ * Channel domain reserves 'usdt'; only 'paypal' is produced by the current code.
+ */
+import { randomUUID } from 'node:crypto';
+import { and, eq } from 'drizzle-orm';
+import type { Database } from '../persistence/client.ts';
+import { entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
+
+export type Channel = 'paypal' | 'usdt';
+export type OrderStatus = 'created' | 'authorized' | 'captured' | 'refunded' | 'canceled';
+export type EntitlementStatus = 'active' | 'past_due' | 'canceled';
+
+const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  created: ['authorized', 'captured', 'canceled'],
+  authorized: ['captured', 'canceled'],
+  captured: ['refunded'],
+  refunded: [],
+  canceled: [],
+};
+
+export type PlanQuota = { plan: string; btBytes: number; ac: number; seats: number; priceCents: number; periodDays: number };
+
+/** v4 plans (PRICING_PLAN.md). BT GB = 10^9 bytes. */
+export const PLANS: Record<string, PlanQuota> = {
+  free: { plan: 'free', btBytes: 1_000_000_000, ac: 500, seats: 1, priceCents: 0, periodDays: 30 },
+  pro: { plan: 'pro', btBytes: 15_000_000_000, ac: 1_500, seats: 1, priceCents: 990, periodDays: 30 },
+  max: { plan: 'max', btBytes: 80_000_000_000, ac: 8_000, seats: 3, priceCents: 3_990, periodDays: 30 },
+  business: { plan: 'business', btBytes: 60_000_000_000, ac: 6_000, seats: 10, priceCents: 2_990, periodDays: 30 },
+};
+
+export function isPlan(id: string): id is keyof typeof PLANS {
+  return Object.hasOwn(PLANS, id);
+}
+
+export function createOrder(
+  db: Database,
+  input: { userId: string; channel: Channel; kind: 'subscription' | 'credit_pack'; planId: string; amountUsdCents: number; externalOrderId: string },
+): Promise<typeof paymentOrders.$inferSelect> {
+  if (!isPlan(input.planId) && input.kind === 'subscription') throw new Error('unknown_plan');
+  const now = new Date();
+  return db.insert(paymentOrders).values({
+    id: `pay_${randomUUID()}`,
+    user_id: input.userId,
+    channel: input.channel,
+    kind: input.kind,
+    plan_id: input.planId,
+    status: 'created',
+    amount_usd_cents: input.amountUsdCents,
+    external_order_id: input.externalOrderId,
+    created_at: now,
+    updated_at: now,
+  }).returning().then((rows) => rows[0]);
+}
+
+export function transitionOrder(db: Database, orderId: string, next: OrderStatus) {
+  return db.transaction(async (tx) => {
+    const order = await tx.select().from(paymentOrders).where(eq(paymentOrders.id, orderId)).then((r) => r[0]);
+    if (!order) throw new Error('order_not_found');
+    if (!ORDER_TRANSITIONS[order.status as OrderStatus]?.includes(next)) throw new Error(`illegal_transition:${order.status}->${next}`);
+    const updated = await tx.update(paymentOrders)
+      .set({ status: next, updated_at: new Date() })
+      .where(eq(paymentOrders.id, orderId))
+      .returning();
+    return updated[0];
+  });
+}
+
+/**
+ * Webhook idempotency: insert (channel, event_id). Returns false on a duplicate,
+ * so the caller can acknowledge with 2xx without re-processing the business effect.
+ */
+export function recordWebhookEvent(
+  db: Database,
+  input: { channel: Channel; eventId: string; type: string; payloadHash: string },
+): Promise<boolean> {
+  return db.insert(paymentWebhookEvents).values({
+    id: input.eventId,
+    channel: input.channel,
+    type: input.type,
+    payload_hash: input.payloadHash,
+    status: 'received',
+    received_at: new Date(),
+  }).onConflictDoNothing().returning({ id: paymentWebhookEvents.id }).then((rows) => rows.length > 0);
+}
+
+export function markWebhookEvent(db: Database, channel: Channel, eventId: string, status: 'processed' | 'failed') {
+  return db.update(paymentWebhookEvents).set({ status }).where(and(
+    eq(paymentWebhookEvents.channel, channel),
+    eq(paymentWebhookEvents.id, eventId),
+  ));
+}
+
+/** Entitlement is channel-independent: it never stores the payment channel. */
+export function grantEntitlement(
+  db: Database,
+  input: { userId: string; planId: string; externalSubId?: string; now?: Date },
+): Promise<typeof entitlements.$inferSelect> {
+  const plan = PLANS[input.planId];
+  if (!plan) throw new Error('unknown_plan');
+  const now = input.now ?? new Date();
+  const periodEnd = new Date(now.getTime() + plan.periodDays * 86_400_000);
+  const active = db.select().from(entitlements).where(and(
+    eq(entitlements.user_id, input.userId),
+    eq(entitlements.status, 'active'),
+  )).then((rows) => rows[0]);
+  return active.then((existing) => {
+    if (existing) {
+      return db.update(entitlements).set({
+        plan: input.planId,
+        bt_allowance_bytes: plan.btBytes,
+        ac_allowance: plan.ac,
+        period_start: now,
+        period_end: periodEnd,
+        external_sub_id: input.externalSubId ?? existing.external_sub_id,
+        status: 'active',
+        updated_at: now,
+      }).where(eq(entitlements.id, existing.id)).returning().then((r) => r[0]);
+    }
+    return db.insert(entitlements).values({
+      id: `ent_${randomUUID()}`,
+      user_id: input.userId,
+      plan: input.planId,
+      status: 'active',
+      bt_allowance_bytes: plan.btBytes,
+      ac_allowance: plan.ac,
+      period_start: now,
+      period_end: periodEnd,
+      external_sub_id: input.externalSubId ?? null,
+      created_at: now,
+      updated_at: now,
+    }).returning().then((r) => r[0]);
+  });
+}
+
+export function revokeEntitlement(db: Database, userId: string) {
+  return db.update(entitlements)
+    .set({ status: 'canceled', updated_at: new Date() })
+    .where(and(eq(entitlements.user_id, userId), eq(entitlements.status, 'active')));
+}
+
+export function getEntitlement(db: Database, userId: string) {
+  return db.select().from(entitlements).where(and(
+    eq(entitlements.user_id, userId),
+    eq(entitlements.status, 'active'),
+  )).then((rows) => rows[0] ?? null);
+}
+
+export async function appendUsage(
+  db: Database,
+  input: { userId: string; kind: 'bt' | 'ac'; amount: number; provider?: string; model?: string; requestId?: string },
+) {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error('invalid_usage_amount');
+  return db.insert(usageLedger).values({
+    id: `use_${randomUUID()}`,
+    user_id: input.userId,
+    kind: input.kind,
+    amount: Math.round(input.amount),
+    provider: input.provider ?? null,
+    model: input.model ?? null,
+    request_id: input.requestId ?? null,
+    created_at: new Date(),
+  }).returning().then((r) => r[0]);
+}
+
+/** Sum of metered usage since the active period started (BT bytes / AC units). */
+export function usageSince(db: Database, userId: string, since: Date, kind: 'bt' | 'ac') {
+  return db.select().from(usageLedger).where(and(
+    eq(usageLedger.user_id, userId),
+    eq(usageLedger.kind, kind),
+  )).then((rows) => rows.filter((r) => r.created_at >= since).reduce((sum, r) => sum + r.amount, 0));
+}
+
+export function putProviderPrice(
+  db: Database,
+  input: { version: string; provider: string; model: string; inMicro: number; outMicro: number; cacheMicro: number; effectiveFrom?: Date },
+) {
+  return db.insert(providerPrices).values({
+    version: input.version,
+    provider: input.provider,
+    model: input.model,
+    in_miss_micro_usd: input.inMicro,
+    out_micro_usd: input.outMicro,
+    cache_micro_usd: input.cacheMicro,
+    effective_from: input.effectiveFrom ?? new Date(),
+  }).onConflictDoUpdate({
+    target: [providerPrices.version, providerPrices.provider, providerPrices.model],
+    set: {
+      in_miss_micro_usd: input.inMicro,
+      out_micro_usd: input.outMicro,
+      cache_micro_usd: input.cacheMicro,
+      effective_from: input.effectiveFrom ?? new Date(),
+    },
+  });
+}
