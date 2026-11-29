@@ -29,7 +29,7 @@ import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
-import { createRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
+import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
 import { getSpatialLayout, putSpatialLayout } from './repo/spatial.ts';
 import {
@@ -149,6 +149,8 @@ import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
 import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
 import { createOrder, getEntitlement, isPlan, PLANS, usageSince } from './repo/payments.ts';
+/* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
+import { recentAgentMemories, pendingProposalCount } from './repo/memory.ts';
 
 const rateLimiter = new RateLimiter(); // O1-5: single-process bucket store
 
@@ -300,6 +302,17 @@ async function hBillingWebhook(ctx: RouteCtx): Promise<RouteResult> {
     });
   }
   return ok({ ok: true, received: events.length });
+}
+
+/* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
+async function hMemoryRecap(ctx: RouteCtx): Promise<RouteResult> {
+  const hours = Number(ctx.url.searchParams.get('hours') ?? 24);
+  const sinceHours = Number.isFinite(hours) && hours > 0 && hours <= 168 ? hours : 24;
+  const [memories, pending] = await Promise.all([
+    recentAgentMemories(ctx.db, sinceHours),
+    pendingProposalCount(ctx.db),
+  ]);
+  return ok({ ok: true, since_hours: sinceHours, memories, pending_proposals: pending });
 }
 
 function hMetaMcpGet(): RouteResult {
@@ -820,11 +833,21 @@ async function hRelationsGet(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hRelationsCreate(ctx: RouteCtx): Promise<RouteResult> {
-  const created = await createRelation(ctx.db, ctx.body as Parameters<typeof createRelation>[1]);
+  const created = await createRelation(
+    ctx.db,
+    ctx.body as Parameters<typeof createRelation>[1],
+    ctx.viewerId,
+  );
   if (!created.ok) {
     return ok(apiError(created.reason, created.message), created.reason === 'not_found' ? 404 : 409);
   }
   return ok({ ok: true, relation: created.relation }, 201);
+}
+
+async function hRelationDelete(ctx: RouteCtx): Promise<RouteResult> {
+  const removed = await deleteRelation(ctx.db, ctx.params[0], ctx.viewerId);
+  if (!removed) return fail('not_found', 'Relation not found');
+  return ok({ ok: true, deleted: true });
 }
 
 async function hContextsList(ctx: RouteCtx): Promise<RouteResult> {
@@ -1619,6 +1642,7 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/items\/([^/]+)\/purge$/, ops: [{ method: 'POST', handler: hItemPurge, idem: true }] },
   { pattern: /^\/api\/search$/, ops: [{ method: 'GET', handler: hSearchGet }] },
   { pattern: /^\/api\/billing\/plans$/, ops: [{ method: 'GET', handler: hBillingPlans }] },
+  { pattern: /^\/api\/memory\/recap$/, ops: [{ method: 'GET', handler: hMemoryRecap }] },
   { pattern: /^\/api\/billing\/entitlement$/, ops: [{ method: 'GET', handler: hBillingEntitlement }] },
   { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, body: true, idem: true }] },
   { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook }] },
@@ -1712,6 +1736,13 @@ export const ROUTES: RouteSpec[] = [
     ops: [
       { method: 'GET', handler: hRelationsGet },
       { method: 'POST', handler: hRelationsCreate, validate: validateCreateRelationBody, validateMessage: 'Invalid create relation body', idem: true },
+    ],
+  },
+  {
+    /* G10 M2：撤销「这条材料回答这个问题」 */
+    pattern: /^\/api\/relations\/([^/]+)$/,
+    ops: [
+      { method: 'DELETE', handler: hRelationDelete, idem: true },
     ],
   },
   {
