@@ -20,6 +20,9 @@ function fakeRes() {
     body: '',
     headers,
     setHeader(name: string, value: string) { headers[name] = String(value); },
+    getHeader(name: string) { return headers[name]; },
+    /* payments/meter.ts 会在响应上挂 finish 监听；假响应不记账但要能挂。 */
+    once() { return res; },
     end(chunk?: string) { res.body = chunk ?? ''; },
   };
   return res;
@@ -72,6 +75,8 @@ describe('route pipeline (B1)', () => {
         const p = routeToPath(route.pattern.source);
         // Run-once actions: triggering again should re-run, not replay a stored response.
         if (p === '/api/sources/{id}/sync' || p === '/api/llm/check' || p === '/api/tts') continue; // 运行型动作：每次真生成
+        /* 外部回调：幂等由提供方的事件 id 负责（PayPal event.id），不使用 Idempotency-Key。 */
+        if (p === '/api/billing/paypal/webhook') continue;
         expect(op.idem, `${op.method} ${p}`).toBe(true);
       }
     }

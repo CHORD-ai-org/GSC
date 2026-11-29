@@ -24,6 +24,9 @@ function fakeRes() {
     body: '',
     headers,
     setHeader(name: string, value: string) { headers[name] = String(value); },
+    getHeader(name: string) { return headers[name]; },
+    /* payments/meter.ts 会在响应上挂 finish 监听；假响应不记账但要能挂。 */
+    once() { return res; },
     end(chunk?: string) { res.body = chunk ?? ''; },
   };
   return res;

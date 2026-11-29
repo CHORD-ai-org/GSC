@@ -18,6 +18,9 @@ function fakeRes() {
     body: '',
     headers,
     setHeader(name: string, value: string) { headers[name] = String(value); },
+    getHeader(name: string) { return headers[name]; },
+    /* 计量钩子（payments/meter.ts）会挂一个 finish 监听；这里的假响应不记账。 */
+    once() { return res; },
     end(chunk?: string) { res.body = chunk ?? ''; },
   };
   return res;
