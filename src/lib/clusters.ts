@@ -2,6 +2,8 @@ export type ClusterDTO = {
   id: string;
   title: string;
   description: string;
+  /** G9：成员行要标出谁是所有者（前端拿不到 owner 就显示不出归属）。 */
+  owner_id: string;
   created_at: string;
   updated_at: string;
 };

@@ -129,7 +129,7 @@ export default function App() {
     setView('chat');
     if (prefs.pageTransition) setMosaicToken((t) => t + 1);
   }
-  const [clusterShares, setClusterShares] = useState<{ user_id: string; name: string; role: 'view' | 'add' }[]>([]);
+  const [clusterShares, setClusterShares] = useState<{ user_id: string; name: string; role: api.ShareRole }[]>([]);
   const [tagDefinitions, setTagDefinitions] = useState<TagDefinitionDTO[]>([]);
   const [tagValues, setTagValues] = useState<TagValueDTO[]>([]);
   const [llmConfig, setLlmConfig] = useState<LlmPublicConfig | null>(null);
@@ -861,7 +861,7 @@ export default function App() {
     });
   }
 
-  async function shareClusterEntry(name: string, role: 'view' | 'add') {
+  async function shareClusterEntry(name: string, role: api.ShareRole) {
     if (!clusterId) return;
     await run('share.create', async () => {
       await api.shareCluster(clusterId, { name, role });

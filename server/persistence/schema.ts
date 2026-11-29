@@ -101,13 +101,15 @@ export const users = pgTable('users', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
-export const clusterShares = pgTable('cluster_shares', {
-  cluster_id: text('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }),
+/** G9：通用共享单元。scope_type 见 server/scopes.ts 的注册表（当前只有 cluster）。 */
+export const shares = pgTable('shares', {
+  scope_type: text('scope_type').notNull(),
+  scope_id: text('scope_id').notNull(),
   user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   role: text('role').notNull().default('view'),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 }, (table) => ({
-  pk: primaryKey({ columns: [table.cluster_id, table.user_id] }),
+  pk: primaryKey({ columns: [table.scope_type, table.scope_id, table.user_id] }),
 }));
 
 export const clusterShareEvents = pgTable('cluster_share_events', {
@@ -456,4 +458,4 @@ export const providerPrices = pgTable('provider_prices', {
   pk: primaryKey({ columns: [table.version, table.provider, table.model] }),
 }));
 
-export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, clusterShares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices };
+export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, shares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices };

@@ -102,8 +102,16 @@ describe('shared clusters (PLAN-7)', () => {
       // Audit trail has grant + revoke
       const auditRows = await handle.db.select().from(clusterShareEvents);
       expect(auditRows.map((r) => r.action).sort()).toEqual(['granted', 'revoked']);
+
+      /* G9：以 edit 重新共享，验证写权限按角色分流（edit 可加条目，删条目要 manage）。 */
+      await call('POST', `/api/clusters/${cluster.json.cluster.id}/shares`, { user_id: userB.json.user.id, role: 'edit' }, tokenA.token);
+      const addedByEdit = await call('POST', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: priv.json.item.id }, tokenB.token);
+      expect(addedByEdit.status).toBe(201);
+      const removedByEdit = await call('DELETE', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: priv.json.item.id }, tokenB.token);
+      expect(removedByEdit.status).toBe(403);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
 });

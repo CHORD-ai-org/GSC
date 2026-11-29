@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n.tsx';
+import type { ShareRole } from '../services/api.ts';
 import styles from './member.module.css';
 
-export type MemberRowEntry = { user_id: string; name: string; role: 'view' | 'add' };
+export type MemberRowEntry = { user_id: string; name: string; role: ShareRole };
+
+/** 行内角色：所有者不在 cluster_shares 里，单独标出来。 */
+type RowRole = 'owner' | ShareRole;
 
 const TINTS = ['#456990', '#5a7d5a', '#8a6a4f', '#6b5b8a', '#4f7d84', '#8a5a5a'];
 
@@ -26,9 +30,11 @@ function initial(name: string): string {
  * empty avatars on every page is noise, and "私有" is a legitimate default state.
  */
 export function MemberRow({
-  members, max = 5, onRevoke,
+  members, owner, max = 5, onRevoke,
 }: {
   members: MemberRowEntry[];
+  /** 单元所有者：显示在最前，标注「所有者」，不可回收。 */
+  owner?: { name: string };
   max?: number;
   onRevoke?: (userId: string) => void;
 }) {
@@ -50,10 +56,22 @@ export function MemberRow({
     };
   }, [open]);
 
-  if (members.length === 0) return null;
+  const roleLabel = (role: RowRole) => (
+    role === 'owner' ? t('members.owner')
+      : role === 'manage' ? t('detail.roleManage')
+        : role === 'edit' ? t('detail.roleEdit')
+          : t('detail.roleView')
+  );
 
-  const shown = members.slice(0, max);
-  const hidden = members.length - shown.length;
+  const all: { user_id: string; name: string; role: RowRole }[] = [
+    ...(owner ? [{ user_id: '__owner__', name: owner.name, role: 'owner' as const }] : []),
+    ...members,
+  ];
+
+  if (all.length === 0) return null;
+
+  const shown = all.slice(0, max);
+  const hidden = all.length - shown.length;
 
   return (
     <div className={styles.wrap} ref={wrapRef}>
@@ -65,7 +83,7 @@ export function MemberRow({
             type="button"
             className={styles.avatar}
             style={{ background: tintOf(m.name) }}
-            title={`${m.name} · ${m.role === 'add' ? t('detail.roleAdd') : t('detail.roleView')}`}
+            title={`${m.name} · ${roleLabel(m.role)}`}
             onClick={() => setOpen((v) => !v)}
           >
             {initial(m.name)}
@@ -77,7 +95,7 @@ export function MemberRow({
           </button>
         ) : (
           <button type="button" className={styles.ghostCount} onClick={() => setOpen((v) => !v)}>
-            {t('members.count', { n: members.length })}
+            {t('members.count', { n: all.length })}
           </button>
         )}
       </div>
@@ -87,12 +105,12 @@ export function MemberRow({
           <div className={styles.panelHead}>
             <span>{t('members.label')}</span>
           </div>
-          {members.map((m) => (
+          {all.map((m) => (
             <div key={m.user_id} className={styles.item}>
               <span className={styles.dot} style={{ background: tintOf(m.name) }}>{initial(m.name)}</span>
               <span className={styles.name}>{m.name}</span>
-              <span className={styles.role}>{m.role === 'add' ? t('detail.roleAdd') : t('detail.roleView')}</span>
-              {onRevoke ? (
+              <span className={styles.role}>{roleLabel(m.role)}</span>
+              {m.role !== 'owner' && onRevoke ? (
                 <button type="button" className={styles.revoke} onClick={() => onRevoke(m.user_id)}>
                   {t('detail.revoke')}
                 </button>

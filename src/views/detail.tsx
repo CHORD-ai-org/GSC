@@ -14,6 +14,7 @@ import type { ClusterDTO } from '../lib/clusters.ts';
 import type { ProposalDTO } from '../lib/proposals.ts';
 import type { ItemDetailResponse, OutlineNodeDTO } from '../services/api.ts';
 import { listProposals, resolveProposal, listOutline, ensureOutlineTitles } from '../services/api.ts';
+import type { ShareRole } from '../services/api.ts';
 import type { ContextIndexEntry } from './pages.tsx';
 import { useI18n, useT } from '../lib/i18n.tsx';
 import { fieldLabel } from '../lib/itemFields.ts';
@@ -641,7 +642,7 @@ export function ClusterDetailView({
 }: {
   detail?: ClusterIndexEntry;
   items: ItemDTO[];
-  shares?: { user_id: string; name: string; role: 'view' | 'add' }[];
+  shares?: { user_id: string; name: string; role: ShareRole }[];
   users?: { id: string; name: string }[];
   onBack: () => void;
   onEdit: () => void;
@@ -649,7 +650,7 @@ export function ClusterDetailView({
   onAdd: (itemId: string) => void;
   onRemove: (itemId: string) => void;
   onOpenItem: (id: string) => void;
-  onShare: (name: string, role: 'view' | 'add') => Promise<void>;
+  onShare: (name: string, role: ShareRole) => Promise<void>;
   onRevoke: (userId: string) => Promise<void>;
   /* CL2：语义名提案就地裁决 + 归块履历 */
   pendingProposals?: { id: string; kind: string; target_id: string; proposed_value: string; related_id?: string | null }[];
@@ -657,7 +658,7 @@ export function ClusterDetailView({
 }) {
   const t = useT();
   const [shareName, setShareName] = useState('');
-  const [shareRole, setShareRole] = useState<'view' | 'add'>('view');
+  const [shareRole, setShareRole] = useState<ShareRole>('view');
   const [addQuery, setAddQuery] = useState('');
   const [history, setHistory] = useState<FeedLine[]>([]);
 
@@ -694,6 +695,7 @@ export function ClusterDetailView({
       footprint={(shares?.length ?? 0) > 0 ? (
         <MemberRow
           members={(shares ?? []).map((s) => ({ user_id: s.user_id, name: s.name, role: s.role }))}
+          owner={{ name: users?.find((u) => u.id === detail.owner_id)?.name ?? detail.owner_id }}
           onRevoke={(userId) => void onRevoke(userId)}
         />
       ) : undefined}
@@ -802,9 +804,10 @@ export function ClusterDetailView({
             <option value="">{t('detail.pickUser')}</option>
             {(users ?? []).map((u) => <option key={u.id} value={u.name}>{u.name}</option>)}
           </select>
-          <select className={styles.select} value={shareRole} onChange={(e) => setShareRole(e.target.value as 'view' | 'add')}>
+          <select className={styles.select} value={shareRole} onChange={(e) => setShareRole(e.target.value as ShareRole)}>
             <option value="view">{t('detail.roleView')}</option>
-            <option value="add">{t('detail.roleAdd')}</option>
+            <option value="edit">{t('detail.roleEdit')}</option>
+            <option value="manage">{t('detail.roleManage')}</option>
           </select>
           <Button small onClick={() => { if (shareName) { void onShare(shareName, shareRole); setShareName(''); } }}>{t('detail.share')}</Button>
         </div>

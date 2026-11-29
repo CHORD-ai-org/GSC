@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
-import { clusterShareEvents, clusterShares, users } from '../persistence/schema.ts';
+import { clusterShareEvents, shares, users } from '../persistence/schema.ts';
+import type { ScopeType } from '../scopes.ts';
+import { normalizeShareRole } from '../scopes.ts';
+import type { ShareRole } from '../scopes.ts';
 
 export type UserDTO = { id: string; name: string; created_at: string; companion_name?: string | null };
-export type ShareDTO = { cluster_id: string; user_id: string; name: string; role: 'view' | 'add'; created_at: string };
+
+/** 见 server/scopes.ts：ShareRole 与 normalizeShareRole 在那里，随类别注册表一起维护。 */
+export type { ShareRole };
+export { normalizeShareRole };
+
+export type ShareDTO = { cluster_id: string; user_id: string; name: string; role: ShareRole; created_at: string };
 
 type UserRow = typeof users.$inferSelect;
 
@@ -37,16 +45,16 @@ export async function getUser(db: Database, id: string): Promise<UserDTO | undef
 
 export async function listShares(db: Database, clusterId: string): Promise<ShareDTO[]> {
   const rows = await db
-    .select({ cluster_id: clusterShares.cluster_id, user_id: clusterShares.user_id, name: users.name, role: clusterShares.role, created_at: clusterShares.created_at })
-    .from(clusterShares)
-    .leftJoin(users, eq(clusterShares.user_id, users.id))
-    .where(eq(clusterShares.cluster_id, clusterId))
-    .orderBy(asc(clusterShares.created_at));
+    .select({ cluster_id: shares.scope_id, user_id: shares.user_id, name: users.name, role: shares.role, created_at: shares.created_at })
+    .from(shares)
+    .leftJoin(users, eq(shares.user_id, users.id))
+    .where(and(eq(shares.scope_type, 'cluster'), eq(shares.scope_id, clusterId)))
+    .orderBy(asc(shares.created_at));
   return rows.map((r) => ({
     cluster_id: r.cluster_id,
     user_id: r.user_id,
     name: r.name ?? r.user_id,
-    role: r.role as 'view' | 'add',
+    role: normalizeShareRole(r.role),
     created_at: r.created_at.toISOString(),
   }));
 }
@@ -66,36 +74,44 @@ export async function shareCluster(
   db: Database,
   clusterId: string,
   userId: string,
-  role: 'view' | 'add',
+  role: ShareRole,
 ): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'conflict'; message: string }> {
-  const all = await db.select().from(clusterShares).where(eq(clusterShares.cluster_id, clusterId));
+  const all = await db.select().from(shares).where(and(eq(shares.scope_type, 'cluster'), eq(shares.scope_id, clusterId)));
   if (all.some((s) => s.user_id === userId)) {
     return { ok: false, reason: 'conflict', message: 'Already shared with this user' };
   }
-  await db.insert(clusterShares).values({ cluster_id: clusterId, user_id: userId, role, created_at: new Date() });
+  await db.insert(shares).values({ scope_type: 'cluster', scope_id: clusterId, user_id: userId, role, created_at: new Date() });
   await audit(db, clusterId, userId, role, 'granted');
   return { ok: true };
 }
 
 export async function revokeShare(db: Database, clusterId: string, userId: string): Promise<boolean> {
-  const all = await db.select().from(clusterShares).where(eq(clusterShares.cluster_id, clusterId));
+  const all = await db.select().from(shares).where(and(eq(shares.scope_type, 'cluster'), eq(shares.scope_id, clusterId)));
   const target = all.find((s) => s.user_id === userId);
   if (!target) return false;
   await db
-    .delete(clusterShares)
-    .where(and(eq(clusterShares.cluster_id, clusterId), eq(clusterShares.user_id, userId)));
+    .delete(shares)
+    .where(and(eq(shares.scope_type, 'cluster'), eq(shares.scope_id, clusterId), eq(shares.user_id, userId)));
   await audit(db, clusterId, userId, target.role, 'revoked');
   return true;
 }
 
 export async function shareFor(
   db: Database,
-  clusterId: string,
+  scopeId: string,
   userId: string,
-): Promise<'view' | 'add' | null> {
-  const all = await db.select().from(clusterShares).where(eq(clusterShares.cluster_id, clusterId));
-  const found = all.find((s) => s.user_id === userId);
-  return found ? (found.role as 'view' | 'add') : null;
+  scopeType: ScopeType = 'cluster',
+): Promise<ShareRole | null> {
+  const rows = await db
+    .select({ role: shares.role })
+    .from(shares)
+    .where(and(
+      eq(shares.scope_type, scopeType),
+      eq(shares.scope_id, scopeId),
+      eq(shares.user_id, userId),
+    ))
+    .limit(1);
+  return rows[0] ? normalizeShareRole(rows[0].role) : null;
 }
 
 export async function setCompanionName(db: Database, id: string, companionName: string): Promise<void> {
@@ -109,4 +125,17 @@ export async function getCompanionName(db: Database, id: string): Promise<string
   );
   const rows = (res as unknown as { rows?: { companion_name: string | null }[] }).rows ?? [];
   return rows[0]?.companion_name ?? null;
+}
+
+/** G9：某人在某个类别下被共享到的全部单元 id（authz 的可见性过滤用）。 */
+export async function sharedScopeIds(
+  db: Database,
+  scopeType: ScopeType,
+  userId: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ scope_id: shares.scope_id })
+    .from(shares)
+    .where(and(eq(shares.scope_type, scopeType), eq(shares.user_id, userId)));
+  return rows.map((r) => r.scope_id);
 }

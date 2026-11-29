@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
-import { clusterMembers, clusters, clusterShares, items } from '../persistence/schema.ts';
+import { clusterMembers, clusters, shares, items } from '../persistence/schema.ts';
 import type {
   ClusterDTO,
   ClusterDetailDTO,
@@ -17,16 +17,18 @@ function toDTO(row: ClusterRow): ClusterDTO {
     id: row.id,
     title: row.title,
     description: row.description,
+    owner_id: row.owner_id,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   };
 }
 
 export async function sharedClusterIds(db: Database, userId: string): Promise<string[]> {
-  const rows = await db.select({ cluster_id: clusterShares.cluster_id })
-    .from(clusterShares)
-    .where(eq(clusterShares.user_id, userId));
-  return rows.map((r) => r.cluster_id);
+  /* G9：共享已泛化为 shares(scope_type, scope_id)；项目这一类别的 scope_type = 'cluster'。 */
+  const rows = await db.select({ scope_id: shares.scope_id })
+    .from(shares)
+    .where(and(eq(shares.scope_type, 'cluster'), eq(shares.user_id, userId)));
+  return rows.map((r) => r.scope_id);
 }
 
 /* U1: list carries member_ids via one batched query (kills the client-side
@@ -106,10 +108,10 @@ export async function itemOwners(db: Database, ids: string[]): Promise<Map<strin
 /** Item ids reachable through clusters shared with `userId` (N+1 fix: 2 queries). */
 export async function sharedItemIds(db: Database, userId: string): Promise<string[]> {
   const shared = await db
-    .select({ cluster_id: clusterShares.cluster_id })
-    .from(clusterShares)
-    .where(eq(clusterShares.user_id, userId));
-  const ids = shared.map((s) => s.cluster_id);
+    .select({ scope_id: shares.scope_id })
+    .from(shares)
+    .where(and(eq(shares.scope_type, 'cluster'), eq(shares.user_id, userId)));
+  const ids = shared.map((s) => s.scope_id);
   if (ids.length === 0) return [];
   const members = await db
     .select({ item_id: clusterMembers.item_id })
