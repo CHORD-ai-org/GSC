@@ -29,10 +29,12 @@ export type ProfileProjection = {
   };
 };
 
-export async function buildClusterProjection(db: Database, clusterId: string): Promise<ProfileProjection | undefined> {
-  const cluster = await getCluster(db, clusterId);
-  if (!cluster) return undefined;
-  const memberIds = 'member_ids' in cluster ? (cluster as { member_ids?: string[] }).member_ids ?? [] : [];
+/** E5: one projection implementation for ANY scope (cluster or context).
+    No new storage — same four asks + boundary contract for both read faces. */
+export type ProjectionScope = { id: string; title: string; description: string; memberIds: string[] };
+
+export async function buildScopeProjection(db: Database, scope: ProjectionScope): Promise<ProfileProjection> {
+  const { id, title, description, memberIds } = scope;
   const all = await listItems(db);
   const members = all.filter((i) => memberIds.includes(i.id));
 
@@ -63,15 +65,15 @@ export async function buildClusterProjection(db: Database, clusterId: string): P
   const thin = members.filter((m) => !strong.includes(m.title)).map((m) => m.title).slice(0, 5);
 
   return {
-    id: cluster.id,
-    title: cluster.title,
-    description: cluster.description,
+    id,
+    title,
+    description,
     four_asks: {
-      info: cluster.description || `「${cluster.title}」是一个由 ${members.length} 个成员组成的主题单元。`,
+      info: description || `「${title}」是一个由 ${members.length} 个成员组成的主题单元。`,
       trajectory,
       vision: {
         value: lastAt && !stale
-          ? `近两周仍有活动（最近 ${lastAt.slice(0, 10)}），动向围绕「${members[0]?.title ?? cluster.title}」展开`
+          ? `近两周仍有活动（最近 ${lastAt.slice(0, 10)}），动向围绕「${members[0]?.title ?? title}」展开`
           : '近期无新活动，方向不明',
         note: 'inferred',
       },
@@ -96,4 +98,25 @@ function verbZh(action: string): string {
     created: '写下了', updated: '更新了', viewed: '查看了', archived: '归档了', restored: '找回了', renamed: '改名了',
   };
   return map[action] ?? '动了动';
+}
+
+
+/** Cluster view (existing consumer). */
+export async function buildClusterProjection(db: Database, clusterId: string): Promise<ProfileProjection | undefined> {
+  const cluster = await getCluster(db, clusterId);
+  if (!cluster) return undefined;
+  const memberIds = 'member_ids' in cluster ? (cluster as { member_ids?: string[] }).member_ids ?? [] : [];
+  return buildScopeProjection(db, {
+    id: cluster.id, title: cluster.title, description: cluster.description, memberIds,
+  });
+}
+
+/** Context view — same four-asks/boundary JSON shape as cluster (E5). */
+export async function buildContextProjection(db: Database, contextId: string): Promise<ProfileProjection | undefined> {
+  const { getContext } = await import('../repo/contexts.ts');
+  const ctx = await getContext(db, contextId);
+  if (!ctx) return undefined;
+  return buildScopeProjection(db, {
+    id: ctx.id, title: ctx.title, description: ctx.purpose || ctx.subject, memberIds: ctx.member_ids ?? [],
+  });
 }

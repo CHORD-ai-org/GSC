@@ -171,7 +171,8 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
               return call(`/api/v1/contexts${page.replace(/^&/, '?')}`);
             }
             case 'gsc_get_context':
-              return call(`/api/v1/contexts/${encodeURIComponent(String(args.id))}`);
+              /* E5 — same four-asks/boundary projection as gsc_get_cluster. */
+              return call(`/api/v1/contexts/${encodeURIComponent(String(args.id))}/profile`);
             case 'gsc_get_user_profile':
               return call('/api/v1/profile');
             case 'gsc_propose':

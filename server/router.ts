@@ -121,7 +121,7 @@ import { fishConfigured, ttsSpeak } from './integrations/fishaudio.ts';
 import { authorizeUrl, exchangeCode, newVerifier, xConfigured } from './integrations/xoauth.ts';
 import { hasOauthToken, saveOauthToken } from './repo/oauth.ts';
 import { overviewFeed, overviewStats } from './repo/overview.ts';
-import { buildClusterProjection } from './agent/projection.ts';
+import { buildClusterProjection, buildContextProjection } from './agent/projection.ts';
 import { buildProfileFragments } from './agent/fragments.ts';
 import { readSecret, writeSecret } from './storage/secrets.ts';
 import { DEFAULT_USER_ID, verifyApiToken, listTokens, createApiToken, revokeApiToken } from './storage/tokens.ts';
@@ -1429,6 +1429,13 @@ async function hClusterProfile(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, profile: projection });
 }
 
+/* E5 — context uses the SAME projection shape as cluster. */
+async function hContextProfile(ctx: RouteCtx): Promise<RouteResult> {
+  const projection = await buildContextProjection(ctx.db, ctx.params[0] ?? '');
+  if (!projection) return fail('not_found', 'context not found');
+  return ok({ ok: true, profile: projection });
+}
+
 /* G4A-1：画像碎片装配（五类，只读现算）。 */
 async function hProfileFragments(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, ...(await buildProfileFragments(ctx.db)) });
@@ -1802,6 +1809,7 @@ export const ROUTES: RouteSpec[] = [
       { method: 'DELETE', handler: hContextDelete, idem: true },
     ],
   },
+  { pattern: /^\/api\/contexts\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hContextProfile }] },
   {
     pattern: /^\/api\/contexts\/([^/]+)\/members$/,
     ops: [
