@@ -1,6 +1,6 @@
 # PAYMENT_SYSTEM_PLAN.md — GSC 支付系统开发计划
 
-Status: `PROPOSED` — 2026-11-29。配套 `PRICING_PLAN.md`（v3 双资源计费）、
+Status: `EXECUTED` — 2026-11-29（D-120）。四批 A/B/C/D 全部落地（bb96b6e…48f37cb）；价格点见 PRICING_PLAN v4。配套 `PRICING_PLAN.md`（v3 双资源计费）、
 `PAYPAL_FEASIBILITY.md`（收款可行性 + 双通道评估）、`DEPLOY_PAYMENT_LEGAL_PLAN.md`（部署/法律）。
 本计划**只规划、不实现**；实现从批次 A 起按批执行。
 

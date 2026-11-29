@@ -1504,3 +1504,32 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   dedupe 正确命中 `foragents` 与 `foragents · Agent 接入教程` 的重复导入。
 - **状态**：`DECIDED`，测试 13/13（新增中文 bigram 回归 1 条）。
 - **未覆盖**：跨语言（中英混排）比较仍会掉分；批量导入 64KB 上限未动。
+
+## D-120 — Payment system v4: prices, PayPal architecture, USDT reserved (DECIDED)
+
+- **Decision (2026-11-29):** Founder set prices — Pro $9.9 / Max $39.9 / Business $29.9 (team leader) /
+  usage-based billing with discounted rates for subscribers (PRICING_PLAN v4). Execute PAYMENT_SYSTEM_PLAN
+  in four batches, with the USDT channel **reserved in the abstraction but not implemented**
+  (schema `channel` value domain, webhook interface, USD-cents amounts, channel-independent entitlement;
+  no USDT adapter, price feed, or UI entry).
+- **Batches:** A = migration 0020 (orders, webhook events, entitlements, usage ledger, provider prices);
+  B = PayPal Orders v2 + official verify-webhook-signature + idempotent event handling (only captured
+  money grants access — ORDER.APPROVED explicitly does not); C = BT/AC metering with versioned price
+  tables (1 AC = $0.001 real provider spend), v4 discounted subscriber rates, 429 + X-GSC-Limit hard stop;
+  D = Settings › Billing console showing v4 plan cards and usage meters.
+- **Business fact recorded honestly:** Pro at $9.9 has ~$7.4 net contribution after PayPal fees and
+  model cost, so break-even is ~8 Pro (was 3 at $29). Max/Business break even at ~3. Low-price Pro is
+  an acquisition tier, not the revenue engine.
+- **Bugs found by doing:** int32 cannot hold 80GB byte allowances (now double precision); synchronous
+  validation broke async rejects assertions (appendUsage now async); CHECKOUT.ORDER.APPROVED granted
+  access before payment (removed, test locks it); Node strip-only TS rejects constructor parameter
+  properties in PayPalProvider (runtime SyntaxError — tsc passed); billing CSS referenced nonexistent
+  --surface (black-on-black CTA text, now real tokens); CDP localStorage seeding must happen after the
+  first navigation to the target origin.
+- **Status:** `DECIDED` — 2026-11-29, executed (bb96b6e / 94781d8 / 26b2711 / 4785b8b). Verified:
+  tsc 0 (own files), eslint clean, vitest 273 passed + 1 skipped, CDP billing probe (3 prices, 3 CTAs,
+  0 JS errors) + screenshot `ui-prototype/shots/billing.png`.
+- **Residual:** no PayPal Sandbox credentials in this environment — checkout/capture verified with
+  stubbed fetch only; transactional email (80%/100% alerts) and annual pricing remain P0 decisions
+  in PAYMENT_SYSTEM_PLAN §6; AC ledger writes are wired via an optional chatComplete observer, not yet
+  attached to every agent workflow caller.
