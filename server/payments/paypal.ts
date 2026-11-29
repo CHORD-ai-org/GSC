@@ -31,7 +31,12 @@ async function accessToken(config: Config, fetchImpl: typeof fetch = fetch): Pro
 
 export class PayPalProvider implements PaymentProvider {
   readonly channel = 'paypal' as const;
-  constructor(private readonly config: Config, private readonly fetchImpl: typeof fetch = fetch) {}
+  private readonly config: Config;
+  private readonly fetchImpl: typeof fetch;
+  constructor(config: Config, fetchImpl: typeof fetch = fetch) {
+    this.config = config;
+    this.fetchImpl = fetchImpl;
+  }
 
   async createCheckout(input: Parameters<PaymentProvider['createCheckout']>[0]): Promise<CheckoutResult> {
     const token = await accessToken(this.config, this.fetchImpl);

@@ -31,6 +31,7 @@ import * as api from '../services/api.ts';
 import { MCP_CLIENT_TARGETS, MCP_SNIPPET_FILE, mcpSnippet, type McpClientTarget } from '../lib/mcpSnippets.ts';
 import styles from './views.module.css';
 import conn from './connections.module.css';
+import bill from './billing.module.css';
 
 export type ContextIndexEntry = ContextDTO & { member_ids: string[] };
 
@@ -761,7 +762,87 @@ function TokenSection() {
   );
 }
 
-type SettingsSection = 'general' | 'account' | 'data' | 'connections' | 'model' | 'tags' | 'news' | 'privacy';
+type SettingsSection = 'general' | 'account' | 'billing' | 'data' | 'connections' | 'model' | 'tags' | 'news' | 'privacy';
+
+/* PAYMENT_SYSTEM_PLAN batch D — billing console (v4 plans from the API). */
+function BillingSection() {
+  const t = useT();
+  const toast = useToast();
+  const [plans, setPlans] = useState<api.BillingPlanDTO[]>([]);
+  const [ent, setEnt] = useState<api.EntitlementDTO | null>(null);
+  const [busy, setBusy] = useState('');
+
+  const load = useCallback(() => {
+    void api.getBillingPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([]));
+    void api.getBillingEntitlement().then((r) => setEnt(r.entitlement)).catch(() => setEnt(null));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  function subscribe(planId: string) {
+    setBusy(planId);
+    void api.createBillingCheckout(planId).then((r) => {
+      window.location.href = r.approve_url;
+    }).catch(() => {
+      toast(t('billing.loadFailed'), 'error');
+      setBusy('');
+    });
+  }
+
+  function meter(label: string, used: number, total: number, display: string) {
+    const ratio = total > 0 ? Math.min(1, used / total) : 0;
+    const cls = ratio >= 0.95 ? bill.meterFillOver : ratio >= 0.8 ? bill.meterFillWarn : bill.meterFill;
+    return (
+      <div className={bill.meterRow}>
+        <span className={bill.meterLabel}>{label}</span>
+        <div className={bill.meterTrack}><div className={cls} style={{ width: `${ratio * 100}%` }} /></div>
+        <span className={bill.meterLabel}>{display}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={bill.wrap}>
+      <p className={bill.lead}>{t('billing.lead')}</p>
+      <div className={bill.statusCard}>
+        <div className={bill.statusHead}>
+          <span className={bill.statusPlan}>{ent ? ent.plan : t('billing.noPlan')}</span>
+          <span className={`${bill.chip} ${ent?.status === 'active' ? bill.chipActive : ''}`}>
+            {ent?.status ?? 'pay as you go'}
+          </span>
+        </div>
+        {ent ? (
+          <>
+            {meter('BT', ent.used_bt_bytes, ent.bt_allowance_bytes,
+              t('billing.usedOf').replace('{used}', `${(ent.used_bt_bytes / 1_000_000_000).toFixed(1)} GB`)
+                .replace('{total}', `${Math.round(ent.bt_allowance_bytes / 1_000_000_000)} GB`))}
+            {meter('AC', ent.used_ac, ent.ac_allowance,
+              t('billing.usedOf').replace('{used}', String(ent.used_ac)).replace('{total}', String(ent.ac_allowance)))}
+            <p className={bill.note}>{t('billing.renews')}: {String(ent.period_end).slice(0, 10)}</p>
+          </>
+        ) : null}
+      </div>
+      <h2 className={styles.settingCaption}>{t('billing.choosePlan')}</h2>
+      <div className={bill.plans}>
+        {plans.filter((p) => p.id !== 'free').map((p) => (
+          <div className={bill.planCard} key={p.id}>
+            <div className={bill.planTop}>
+              <span className={bill.planName}>{p.id}</span>
+              <span className={bill.planPrice}>${(p.price_usd_cents / 100).toFixed(2)}<small> {t('billing.perMonth')}</small></span>
+            </div>
+            <p className={bill.planMeta}>
+              {t('billing.btMonth').replace('{n}', String(p.bt_gb))}<br />
+              {t('billing.acMonth').replace('{n}', String(p.ac))}<br />
+              {t('billing.seats').replace('{n}', String(p.seats))}
+            </p>
+            <button type="button" className={bill.planCta} disabled={busy === p.id} onClick={() => subscribe(p.id)}>
+              {busy === p.id ? '…' : t('billing.subscribe')}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* MCP_CONFIG_UI_PLAN U-1/U-3 — Settings › MCP onboarding card. */
 /* G2 integrations management (founder 2026-11-24): download / config / link test. */
@@ -1001,6 +1082,7 @@ function ConnectionsView() {
 const SETTINGS_NAV: { id: SettingsSection; labelKey: string }[] = [
   { id: 'general', labelKey: 'settings.general' },
   { id: 'account', labelKey: 'settings.account' },
+  { id: 'billing', labelKey: 'settings.billing' },
   { id: 'data', labelKey: 'settings.data' },
   { id: 'connections', labelKey: 'settings.connections' },
   { id: 'model', labelKey: 'settings.model' },
@@ -1082,7 +1164,7 @@ export function SettingsPage({
   const [section, setSection] = useState<SettingsSection>(() => {
     /* deep link: /settings?section=connections */
     const raw = new URLSearchParams(window.location.search).get('section');
-    const allowed: SettingsSection[] = ['general', 'account', 'data', 'connections', 'model', 'tags', 'news', 'privacy'];
+    const allowed: SettingsSection[] = ['general', 'account', 'billing', 'data', 'connections', 'model', 'tags', 'news', 'privacy'];
     return raw && (allowed as string[]).includes(raw) ? (raw as SettingsSection) : 'general';
   });
   const [newTagName, setNewTagName] = useState('');
@@ -1231,6 +1313,11 @@ export function SettingsPage({
               <div className={styles.settingCaption}>{t('settings.provider')}</div>
               <div className={styles.settingValue}>{t('settings.providerLine', { provider: prefs.provider, model: prefs.defaultModel })}</div>
             </div>
+          </>
+        ) : section === 'billing' ? (
+          <>
+            <h1 className={styles.pageTitle}>{t('settings.billing')}</h1>
+            <BillingSection />
           </>
         ) : section === 'data' ? (
           <>

@@ -933,7 +933,8 @@ async function hClusterShareCreate(ctx: RouteCtx): Promise<RouteResult> {
   const denied = await clusterOwnerOnly(ctx, params[0], 'Only the owner can manage shares');
   if (denied) return denied;
   const b = (ctx.body ?? {}) as Record<string, unknown>;
-  const shareRole = b.role === 'add' ? 'add' : 'view';
+  /* G9：view / edit / manage；旧客户端传 'add' 一律映射为 edit（0021 迁移的读取侧兼容）。 */
+  const shareRole = b.role === 'manage' ? 'manage' : b.role === 'edit' || b.role === 'add' ? 'edit' : 'view';
   let userId = typeof b.user_id === 'string' ? b.user_id : '';
   if (!userId && typeof b.name === 'string') {
     const found = (await listUsers(db)).find((u) => u.name === b.name);
@@ -959,7 +960,7 @@ async function hClusterMemberAdd(ctx: RouteCtx): Promise<RouteResult> {
   const { db, authz, params, body } = ctx;
   const role = await authz.clusterRole(params[0]);
   if (!role) return fail('not_found', 'Cluster not found');
-  if (role !== 'owner' && role !== 'add') return fail('forbidden', 'View-only share cannot add members');
+  if (role !== 'owner' && role !== 'edit' && role !== 'manage') return fail('forbidden', 'View-only share cannot add items');
   const result = await addClusterMember(db, params[0], (body as { item_id: string }).item_id);
   if (!result.ok) return fail(result.reason, result.message);
   return ok({ ok: true, cluster: await getCluster(db, params[0]) }, 201);
@@ -969,7 +970,8 @@ async function hClusterMemberRemove(ctx: RouteCtx): Promise<RouteResult> {
   const { db, authz, params, body } = ctx;
   const role = await authz.clusterRole(params[0]);
   if (!role) return fail('not_found', 'Cluster not found');
-  if (role !== 'owner') return fail('forbidden', 'Only the owner can remove members');
+  /* 移除别人加进分组的条目比「加」危险一档：owner/manage 才给。 */
+  if (role !== 'owner' && role !== 'manage') return fail('forbidden', 'Only the owner or a manager can remove members');
   const result = await removeClusterMember(db, params[0], (body as { item_id: string }).item_id);
   if (!result.ok) return fail(result.reason, result.message);
   return ok({ ok: true, cluster: await getCluster(db, params[0]) });

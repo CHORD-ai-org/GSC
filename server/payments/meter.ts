@@ -13,7 +13,9 @@ const METERED_WRITE = /^\/api\/ingest\//;
 export function shouldMeter(path: string, method: string, isAgent: boolean): boolean {
   if (!isAgent) return false; // browser user-token reads are free
   if (method === 'GET' || method === 'HEAD') return METERED_GET.test(path);
-  return METERED_WRITE.test(path) || METERED_GET.test(path);
+  /* 写请求只计 ingest 的传输体。此前这里也测 METERED_GET，导致 POST /api/items
+     （用户手动建条目）被当成读取计量——语义上它既不是 agent 传输，也不该占 BT。 */
+  return METERED_WRITE.test(path);
 }
 
 /** Attach a one-shot write that records response bytes when the response finishes. */

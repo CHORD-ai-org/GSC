@@ -565,6 +565,8 @@ export const STRINGS: Record<string, StringPair> = {
   'detail.sharing': { zh: 'Sharing', en: 'Sharing' },
   'detail.pickUser': { zh: '选择用户…', en: 'Select a user…' },
   'detail.roleView': { zh: 'view（只读）', en: 'view (read-only)' },
+  'detail.roleEdit': { zh: 'edit（可写）', en: 'edit (can write)' },
+  'detail.roleManage': { zh: 'manage（可管理）', en: 'manage (can manage)' },
   'detail.roleAdd': { zh: 'add（可加成员）', en: 'add (can add members)' },
   'detail.share': { zh: '共享', en: 'Share' },
   'detail.shareEmpty': { zh: '尚未共享。共享后对方只能看到本 Cluster 的成员 Chunk，你名下其他信息不可见。', en: 'Not shared yet. Shared users only see this Cluster’s member Chunks — none of your other information.' },
@@ -572,6 +574,7 @@ export const STRINGS: Record<string, StringPair> = {
   'detail.auditHint': { zh: '回收立即生效；授予与回收都会记入审计。', en: 'Revocation takes effect immediately; grants and revocations are audited.' },
   /* G9 T0 — 成员行 */
   'members.label': { zh: '成员', en: 'Members' },
+  'members.owner': { zh: '所有者', en: 'Owner' },
   'members.count': { zh: '{n} 人', en: '{n}' },
   'members.open': { zh: '查看成员', en: 'View members' },
   'members.hint': { zh: '被邀请的人只看到这个单元里的内容；移除后他添加的内容仍留在单元里。', en: 'Invited people only see this unit. Removing someone keeps the content they added.' },
@@ -851,4 +854,20 @@ export const STRINGS: Record<string, StringPair> = {
   'user.profileHint': { zh: '跨应用输出给外部 Agent 的用户特征。只输出已确认的取值。', en: 'User traits exported to external agents. Only confirmed values are output.' },
   'user.openSettings': { zh: '全部设置', en: 'All settings' },
   'user.modelLine': { zh: '{model} · {base}', en: '{model} · {base}' },
+
+  /* PAYMENT_SYSTEM_PLAN — billing console (v4 prices). */
+  'settings.billing': { zh: '账单', en: 'Billing' },
+  'billing.lead': { zh: '选择套餐，或按实际用量付费。订阅用户享受更低的按量单价。', en: 'Pick a plan, or pay for what you use. Subscribers get lower usage rates.' },
+  'billing.currentPlan': { zh: '当前套餐', en: 'Current plan' },
+  'billing.noPlan': { zh: '按量付费', en: 'Pay as you go' },
+  'billing.choosePlan': { zh: '选择套餐', en: 'Choose a plan' },
+  'billing.perMonth': { zh: '/ 月', en: '/ month' },
+  'billing.seats': { zh: '{n} 席位', en: '{n} seats' },
+  'billing.acMonth': { zh: 'AI 额度 {n} / 月', en: '{n} AI credits / month' },
+  'billing.btMonth': { zh: '传输 {n} GB / 月', en: '{n} GB transfer / month' },
+  'billing.subscribe': { zh: '订阅', en: 'Subscribe' },
+  'billing.loadFailed': { zh: '套餐信息加载失败', en: 'Failed to load plans' },
+  'billing.usage': { zh: '本周期用量', en: 'Usage this period' },
+  'billing.usedOf': { zh: '已用 {used} / 共 {total}', en: '{used} of {total} used' },
+  'billing.renews': { zh: '续费日期', en: 'Renews' },
 };

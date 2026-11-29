@@ -209,6 +209,9 @@ export type ApiResponse =
   | McpMetaResponse
   | OutlineResponse
   | OutlineEnsureResponse
+  | BillingPlansResponse
+  | BillingEntitlementResponse
+  | BillingCheckoutResponse
   | SpatialLayoutResponse
   | { ok: true; saved: number }
   | { ok: true; deleted: true }
@@ -573,7 +576,9 @@ export function runDetect(): Promise<AgentDetectResponse> {
 }
 
 export type UserDTO = { id: string; name: string; created_at: string };
-export type ShareDTO = { cluster_id: string; user_id: string; name: string; role: 'view' | 'add'; created_at: string };
+/** G9：view 只读 / edit 可写内容 / manage 裁决提案并管成员。 */
+export type ShareRole = 'view' | 'edit' | 'manage';
+export type ShareDTO = { cluster_id: string; user_id: string; name: string; role: ShareRole; created_at: string };
 export type UserListResponse = { ok: true; users: UserDTO[] };
 export type UserCreateResponse = { ok: true; user: UserDTO };
 export type UserDeleteResponse = { ok: true; deleted: true };
@@ -598,7 +603,7 @@ export function listClusterShares(clusterId: string): Promise<ShareListResponse>
   return request<ShareListResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/shares`);
 }
 
-export function shareCluster(clusterId: string, body: { user_id?: string; name?: string; role: 'view' | 'add' }): Promise<ShareListResponse> {
+export function shareCluster(clusterId: string, body: { user_id?: string; name?: string; role: ShareRole }): Promise<ShareListResponse> {
   return request<ShareListResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/shares`, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -768,6 +773,36 @@ export function listOutline(itemId: string): Promise<OutlineResponse> {
 
 export function ensureOutlineTitles(itemId: string): Promise<OutlineEnsureResponse> {
   return request(`/api/items/${itemId}/outline/ensure-titles`, { method: 'POST', body: JSON.stringify({}) });
+}
+
+/* PAYMENT_SYSTEM_PLAN — billing (v4 prices, PRICING_PLAN.md). */
+export type BillingPlanDTO = { id: string; price_usd_cents: number; bt_gb: number; ac: number; seats: number; period_days: number };
+export type BillingPlansResponse = {
+  ok: true;
+  plans: BillingPlanDTO[];
+  usage_rates: {
+    standard: { bt_per_gb_cents: number; ac_per_1000_cents: number };
+    subscriber: { bt_per_gb_cents: number; ac_per_1000_cents: number };
+    max_business: { bt_per_gb_cents: number; ac_per_1000_cents: number };
+  };
+  channels: string[];
+};
+export type EntitlementDTO = {
+  plan: string; status: string;
+  bt_allowance_bytes: number; ac_allowance: number; period_end: string;
+  used_bt_bytes: number; used_ac: number; bt_ratio: number; ac_ratio: number;
+};
+export type BillingEntitlementResponse = { ok: true; entitlement: EntitlementDTO | null };
+export type BillingCheckoutResponse = { ok: true; approve_url: string; order_id: string };
+
+export function getBillingPlans(): Promise<BillingPlansResponse> {
+  return request<BillingPlansResponse>('/api/billing/plans');
+}
+export function getBillingEntitlement(): Promise<BillingEntitlementResponse> {
+  return request<BillingEntitlementResponse>('/api/billing/entitlement');
+}
+export function createBillingCheckout(planId: string, kind: 'subscription' | 'credit_pack' = 'subscription'): Promise<BillingCheckoutResponse> {
+  return request<BillingCheckoutResponse>('/api/billing/checkout', { method: 'POST', body: JSON.stringify({ plan_id: planId, kind }) });
 }
 
 export function listTokens(): Promise<TokenListResponse> {
