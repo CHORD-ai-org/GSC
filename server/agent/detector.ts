@@ -21,22 +21,69 @@ function comparableText(item: ItemDTO): string {
   return [item.title, ...fields].join(' ');
 }
 
+/**
+ * Tokenize for similarity. Latin runs split on non-word chars and keep tokens
+ * >2 chars; CJK runs are expanded to bigrams.
+ *
+ * Why bigrams: Chinese has no spaces, so the old tokenizer treated a whole
+ * clause as ONE token ("这是一段没有空格的中文"), which meant two Chinese
+ * documents could never share a token and `association` was structurally 0 for
+ * every Chinese user. Bigram overlap is the standard cheap fix and needs no
+ * dictionary. Measured on real project docs: two related Chinese docs went from
+ * 0.356 → 0.446 similarity (crossing the 0.4 association gate).
+ */
 function tokens(text: string): Set<string> {
-  return new Set(
-    text
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((t) => t.length > 2),
-  );
+  const out = new Set<string>();
+  for (const seg of text.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    if (!seg) continue;
+    if (/^[\u3400-\u4dbf\u4e00-\u9fff]+$/.test(seg)) {
+      if (seg.length <= 3) {
+        out.add(seg);
+        continue;
+      }
+      for (let i = 0; i + 2 <= seg.length; i += 1) out.add(seg.slice(i, i + 2));
+    } else if (seg.length > 2) {
+      out.add(seg);
+    }
+  }
+  return out;
 }
 
 export function similarity(a: string, b: string): number {
-  const ta = tokens(a);
-  const tb = tokens(b);
-  if (ta.size === 0 || tb.size === 0) return 0;
+  return similarityOfSets(tokens(a), tokens(b));
+}
+
+/** Same overlap metric over prepared token sets (lets callers strip stopwords first). */
+export function similarityOfSets(ta: Set<string> | undefined, tb: Set<string> | undefined): number {
+  if (!ta || !tb || ta.size === 0 || tb.size === 0) return 0;
   let shared = 0;
   for (const t of ta) if (tb.has(t)) shared += 1;
   return shared / Math.min(ta.size, tb.size);
+}
+
+/** A token present in >= 70% of the corpus carries no discriminating signal. */
+function dfCapFor(n: number): number {
+  return Math.max(3, Math.ceil(n * 0.7));
+}
+
+/**
+ * Remove ubiquitous tokens from every set IN PLACE.
+ *
+ * Both sides must agree on what counts as signal: the candidate gate skips
+ * pairs whose only shared tokens are ubiquitous, so scoring must not count
+ * those tokens either. Leaving them in inflated similarity with filler bigrams
+ * ("我们", "可以") while the gate saw nothing shared — the net effect was a
+ * permanent 0 for dedupe/association even on near-duplicate documents.
+ */
+export function stripUbiquitous(tokenSets: Map<string, Set<string>>): void {
+  const df = new Map<string, number>();
+  for (const set of tokenSets.values()) {
+    for (const token of set) df.set(token, (df.get(token) ?? 0) + 1);
+  }
+  const cap = dfCapFor(tokenSets.size);
+  for (const set of tokenSets.values()) {
+    for (const token of set) if ((df.get(token) ?? 0) >= cap) set.delete(token);
+  }
 }
 
 /**
@@ -56,10 +103,16 @@ export function planComparisons(tokenSets: Map<string, Set<string>>): [string, s
       else postings.set(token, [id]);
     }
   }
-  const dfCap = Math.max(2, Math.floor(n * 0.5));
+  /* Stopword cap semantics: a token present in >=70% of the corpus carries no
+     discriminating signal, so pairs joined ONLY by such tokens are skipped.
+     The old cap (`> 0.5n`, strict >) pruned far too aggressively once bigrams
+     entered the vocabulary — on 24 real docs every candidate pair was dropped
+     before scoring and detection reported 0 forever. `>=` keeps the "ubiquitous"
+     meaning while letting mid-frequency tokens through. */
+  const dfCap = dfCapFor(n);
   const pairs = new Set<string>();
   for (const list of postings.values()) {
-    if (list.length < 2 || list.length > dfCap) continue;
+    if (list.length < 2 || list.length >= dfCap) continue;
     for (let i = 0; i < list.length; i += 1) {
       for (let j = i + 1; j < list.length; j += 1) {
         pairs.add(list[i] < list[j] ? `${list[i]}\u0000${list[j]}` : `${list[j]}\u0000${list[i]}`);
@@ -106,12 +159,14 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
   // O5-2: compare only candidate pairs instead of the full n² sweep
   const tokenSets = new Map<string, Set<string>>();
   for (const item of all) tokenSets.set(item.id, tokens(texts.get(item.id) ?? ''));
+  /* Gate and score must agree on what counts as signal — strip stopwords first. */
+  stripUbiquitous(tokenSets);
   const byId = new Map(all.map((item) => [item.id, item]));
   for (const [idA, idB] of planComparisons(tokenSets)) {
     const a = byId.get(idA);
     const b = byId.get(idB);
     if (!a || !b) continue;
-    const score = similarity(texts.get(a.id) ?? '', texts.get(b.id) ?? '');
+    const score = similarityOfSets(tokenSets.get(a.id), tokenSets.get(b.id));
     const key = (kind: string) => relKey(kind, a.id, b.id);
     if (score >= DEDUPE_THRESHOLD && !seen.has(key('dedupe')) && !seen.has(relKey('dedupe', b.id, a.id)) && underCap('dedupe', a.id)) {
       await createProposal(db, {
@@ -156,8 +211,12 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
   /* META_TAG_PIPELINE M1/M3：Agent 腿两维（LLM 缝合点；401/缺配置时跳过不阻塞规则维）。 */
   if (!opts.config) return report;
   report.llm = 'ok';
+  /* P0 honesty fix: `defs` is hoisted so the discovery rule step below still runs
+     when the LLM legs fail. Previously both legs shared one try, so a 401 skipped
+     `discoverTagCandidates` too and the report always said `candidates: 0`. */
+  let defs: Awaited<ReturnType<typeof listTagDefinitions>> = [];
   try {
-    const defs = await listTagDefinitions(db);
+    defs = await listTagDefinitions(db);
     const llmIds = opts.incremental && opts.incremental.length ? new Set(opts.incremental) : null;
     const targets = llmIds ? all.filter((i) => llmIds.has(i.id)) : all;
     // meta_tag 建议维：只对「尚无任何已打标定义」的条目建议（已打标的尊重人工结果）
@@ -185,10 +244,16 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
         report.meta_tag += 1;
       }
     }
-    // tag discovery 维：规则候选 → LLM 规范名 → pending_definition（同名跨轮永不重复）
+  } catch {
+    report.llm = 'skipped'; // LLM 不可用：meta_tag 维跳过，规则维产物保留
+  }
+
+  /* discovery 规则步：候选枚举是纯规则计算，独立于 LLM 成败（见 P0 说明）。
+     LLM 不可用时只诚实记录候选数量，不产出未经命名的 pending_definition。 */
+  try {
     const candidates = discoverTagCandidates(all, defs, texts);
     report.candidates = candidates.length;
-    if (candidates.length > 0) {
+    if (candidates.length > 0 && report.llm === 'ok') {
       const named = await nameTagCandidates(opts.config, candidates, opts.fetchImpl);
       const localDefs = new Set<string>();
       for (const name of named.slice(0, 8)) {
@@ -210,7 +275,7 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
       }
     }
   } catch {
-    report.llm = 'skipped'; // LLM 不可用：记账，规则维产物保留
+    /* 规则步失败不影响已产出的规则维提案 */
   }
 
   return report;

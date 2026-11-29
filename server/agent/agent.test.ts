@@ -52,6 +52,15 @@ describe('detector', () => {
     expect(similarity('alpha beta gamma', 'alpha beta gamma')).toBe(1);
     expect(similarity('alpha beta', 'gamma delta')).toBe(0);
   });
+
+  it('scores Chinese content through bigram overlap (not whole-clause tokens)', () => {
+    /* Regression: 中文没有空格，旧 tokenizer 把整句当成一个 token，
+       任意两篇中文文档相似度恒为 0，association 维对中文用户永久失效。 */
+    const related = similarity('用户画像需要覆盖度与新鲜度的边界', '画像的覆盖度边界决定新鲜度');
+    expect(related).toBeGreaterThan(0);
+    const unrelated = similarity('今天天气不错适合出门散步', '数据库迁移需要先备份再回滚');
+    expect(unrelated).toBeLessThan(related);
+  });
 });
 
 describe('extractJson', () => {

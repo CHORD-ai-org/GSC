@@ -243,9 +243,13 @@ describe('META_TAG_PIPELINE（M1/M2/M3）：识别管线', () => {
       const fetchImpl = router('{}', '{}', true);
       const report = await runDetection(handle.db, { config, fetchImpl });
       expect(report.llm).toBe('skipped');
+      /* P0 honesty: discovery 的候选枚举是纯规则计算，401 也必须照常计数
+         （旧实现里它与 LLM 同处一个 try，报告永远是 candidates:0）。 */
+      expect(report.candidates).toBeGreaterThan(0);
       const props = await listProposals(handle.db, 'pending');
       expect(props.some((p) => p.kind === 'metadata')).toBe(true); // 规则维产物保留
       expect(props.some((p) => p.kind === 'meta_tag')).toBe(false);
+      expect(props.some((p) => p.kind === 'pending_definition')).toBe(false); // 未经命名的候选不落提案
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
