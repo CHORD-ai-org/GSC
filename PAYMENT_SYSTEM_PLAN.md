@@ -94,7 +94,7 @@ Status: `PROPOSED` — 2026-11-29。配套 `PRICING_PLAN.md`（v3 双资源计�
 
 ## 6. 待决策（P0，不拍不能进批次 B）
 
-1. **价格点定稿**：沿用 PRICING_PLAN v3（Free / Pro $29 / Team $99；AC 超额 $2.5/$2 每 1,000）还是要改？
+1. ~~**价格点定稿**~~ — **已定**（2026-11-29）：Pro $9.9 / Max $39.9 / Business $29.9（团队领导人）/ 按量且订阅用户享优惠价。见 `PRICING_PLAN.md` v4。
 2. **先做哪种**：建议先 credit pack 买断（Orders v2 单笔最简单）跑通闭环，订阅（Subscriptions）紧随；还是两个一起？
 3. **Sandbox 凭证**：谁提供 PayPal 企业账户开发者凭证？无凭证时 B/C/D 只能用桩验收。
 4. **事务邮件服务**：Railway Pro 以下阻断出站 SMTP——80%/100% 提醒用 SendGrid/Postmark 还是先只做 UI 红条？
