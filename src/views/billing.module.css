@@ -1,4 +1,6 @@
-/* PAYMENT_SYSTEM_PLAN batch D — billing console. Uses app theme tokens. */
+/* PAYMENT_SYSTEM_PLAN batch D — billing console. Uses app theme tokens.
+   Visual language follows real Linear/Vercel pricing pages: one headline price,
+   a positioning line, an explicit feature list, and one clearly featured tier. */
 .wrap { display: flex; flex-direction: column; gap: 20px; }
 .lead { margin: 0 0 4px; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 64ch; }
 .statusCard { display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
@@ -6,24 +8,40 @@
 .statusPlan { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .chip { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
 .chipActive { border-color: var(--accent); color: var(--ink); }
+.rates { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; font-size: 12px; color: var(--ink-2); }
 .meterRow { display: grid; grid-template-columns: 64px 1fr 108px; gap: 12px; align-items: center; font-size: 12px; }
-.meterLabel { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--ink-2); }
+.meterLabel { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 .meterTrack { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.meterFill { height: 100%; background: var(--ink); border-radius: 999px; }
+.meterFill { height: 100%; background: var(--accent); border-radius: 999px; }
 .meterFillWarn { background: #BA7517; }
 .meterFillOver { background: var(--error); }
-.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-.planCard { display: flex; flex-direction: column; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
-.planTop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.planName { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
-.planPrice { font-size: 26px; font-weight: 600; letter-spacing: -.04em; }
+
+.planHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.periodToggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-rail); font: inherit; font-size: 11px; cursor: pointer; }
+.periodOpt { padding: 5px 11px; border-radius: 6px; color: var(--ink-2); }
+.periodOn { background: var(--bg-surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.saveBadge { margin-left: 6px; padding: 3px 7px; border-radius: 4px; background: var(--tint-sel); color: var(--ink-2); font-size: 10px; }
+
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.planCard { display: flex; flex-direction: column; gap: 12px; padding: 26px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-surface); }
+.planCardFeatured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.planTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.planName { font-size: 15px; font-weight: 600; letter-spacing: -.01em; text-transform: capitalize; }
+.recommended { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.planPrice { font-size: 34px; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
 .planPrice small { font-size: 11px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
-.planMeta { margin: 0; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
-.planCta { margin-top: auto; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); font: inherit; font-size: 12px; cursor: pointer; }
-.planCta:hover { opacity: .86; }
+.planTag { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); min-height: 36px; }
+.features { list-style: none; margin: 6px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 11px; flex: 1; }
+.features li { position: relative; padding-left: 20px; font-size: 12px; line-height: 1.5; color: var(--ink); }
+.features li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.planCta { margin-top: 8px; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; transition: background .15s, color .15s; }
+.planCta:hover { background: var(--tint-hover); }
+.planCtaFeatured { background: var(--accent); color: var(--on-accent); }
+.planCtaFeatured:hover { opacity: .86; background: var(--accent); }
 .planCta:disabled { opacity: .5; cursor: default; }
 .note { margin: 0; font-size: 11px; line-height: 1.6; color: var(--ink-3, var(--ink-2)); }
-@media (max-width: 640px) {
-  .meterRow { grid-template-columns: 48px 1fr 90px; gap: 8px; }
+@media (max-width: 900px) {
   .plans { grid-template-columns: 1fr; }
+  .planHead { flex-direction: column; align-items: flex-start; }
 }
+@media (max-width: 640px) { .meterRow { grid-template-columns: 48px 1fr 90px; gap: 8px; } }

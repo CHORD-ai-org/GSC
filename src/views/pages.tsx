@@ -771,6 +771,7 @@ function BillingSection() {
   const [plans, setPlans] = useState<api.BillingPlanDTO[]>([]);
   const [ent, setEnt] = useState<api.EntitlementDTO | null>(null);
   const [busy, setBusy] = useState('');
+  const [yearly, setYearly] = useState(false);
 
   const load = useCallback(() => {
     void api.getBillingPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([]));
@@ -800,6 +801,8 @@ function BillingSection() {
     );
   }
 
+  const tagKey: Record<string, string> = { pro: 'billing.proTag', max: 'billing.maxTag', business: 'billing.businessTag' };
+
   return (
     <div className={bill.wrap}>
       <p className={bill.lead}>{t('billing.lead')}</p>
@@ -819,27 +822,53 @@ function BillingSection() {
               t('billing.usedOf').replace('{used}', String(ent.used_ac)).replace('{total}', String(ent.ac_allowance)))}
             <p className={bill.note}>{t('billing.renews')}: {String(ent.period_end).slice(0, 10)}</p>
           </>
-        ) : null}
-      </div>
-      <h2 className={styles.settingCaption}>{t('billing.choosePlan')}</h2>
-      <div className={bill.plans}>
-        {plans.filter((p) => p.id !== 'free').map((p) => (
-          <div className={bill.planCard} key={p.id}>
-            <div className={bill.planTop}>
-              <span className={bill.planName}>{p.id}</span>
-              <span className={bill.planPrice}>${(p.price_usd_cents / 100).toFixed(2)}<small> {t('billing.perMonth')}</small></span>
-            </div>
-            <p className={bill.planMeta}>
-              {t('billing.btMonth').replace('{n}', String(p.bt_gb))}<br />
-              {t('billing.acMonth').replace('{n}', String(p.ac))}<br />
-              {t('billing.seats').replace('{n}', String(p.seats))}
-            </p>
-            <button type="button" className={bill.planCta} disabled={busy === p.id} onClick={() => subscribe(p.id)}>
-              {busy === p.id ? '…' : t('billing.subscribe')}
-            </button>
+        ) : (
+          <div className={bill.rates}>
+            <span className={bill.meterLabel}>{t('billing.usageRates')}</span>
+            <span>{t('billing.standard')}: $1/GB · $3/1,000 AC</span>
+            <span>{t('billing.subscriber')}: $0.50/GB · $2/1,000 AC</span>
           </div>
-        ))}
+        )}
       </div>
+
+      <div className={bill.planHead}>
+        <h2 className={styles.settingCaption}>{t('billing.choosePlan')}</h2>
+        <button type="button" className={bill.periodToggle} onClick={() => setYearly(!yearly)} aria-pressed={yearly}>
+          <span className={`${bill.periodOpt} ${!yearly ? bill.periodOn : ''}`}>{t('billing.monthly')}</span>
+          <span className={`${bill.periodOpt} ${yearly ? bill.periodOn : ''}`}>{t('billing.yearly')}</span>
+          {yearly ? <span className={bill.saveBadge}>{t('billing.saveTwoMonths')}</span> : null}
+        </button>
+      </div>
+      <div className={bill.plans}>
+        {plans.filter((p) => p.id !== 'free').map((p) => {
+          const recommended = p.id === 'max';
+          const months = yearly ? 10 : 1;
+          return (
+            <div className={`${bill.planCard} ${recommended ? bill.planCardFeatured : ''}`} key={p.id}>
+              <div className={bill.planTop}>
+                <span className={bill.planName}>{p.id}</span>
+                {recommended ? <span className={bill.recommended}>{t('billing.recommended')}</span> : null}
+              </div>
+              <div className={bill.planPrice}>
+                ${((p.price_usd_cents * months) / 100).toFixed(2).replace(/\.00$/, '')}
+                <small> {yearly ? `/ ${t('billing.yearly')}` : t('billing.perMonth')}</small>
+              </div>
+              <p className={bill.planTag}>{t(tagKey[p.id] ?? '')}</p>
+              <ul className={bill.features}>
+                <li>{t('billing.btMonth').replace('{n}', String(p.bt_gb))}</li>
+                <li>{t('billing.acMonth').replace('{n}', String(p.ac))}</li>
+                <li>{t('billing.seats').replace('{n}', String(p.seats))}</li>
+                <li>{t('billing.discountRate')}</li>
+                {p.id === 'business' ? <li>{t('billing.teamPool')}</li> : null}
+              </ul>
+              <button type="button" className={`${bill.planCta} ${recommended ? bill.planCtaFeatured : ''}`} disabled={busy === p.id} onClick={() => subscribe(p.id)}>
+                {busy === p.id ? '…' : t('billing.subscribe')}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <p className={bill.note}>{t('billing.noCard')}</p>
     </div>
   );
 }

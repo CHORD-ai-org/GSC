@@ -77,6 +77,23 @@ try {
     returnByValue: true,
   }, sessionId);
   const value = probeResult.result?.value ?? '{}';
+  // verify the yearly toggle actually changes prices (10-month pricing)
+  const toggleProbe = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('按年付费'));
+      if (!btn) return 'toggle-not-found';
+      btn.click();
+      return 'clicked';
+    })()`,
+    returnByValue: true,
+  }, sessionId);
+  await sleep(500);
+  const yearlyProbe = await send('Runtime.evaluate', {
+    expression: `JSON.stringify({ yearly: document.body.innerText.includes('$99'),
+      maxYearly: document.body.innerText.includes('$399'), businessYearly: document.body.innerText.includes('$299') })`,
+    returnByValue: true,
+  }, sessionId);
+  process.stdout.write('[yearly-toggle] ' + toggleProbe.result?.value + ' ' + yearlyProbe.result?.value + '\n');
   const shot = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
   writeFileSync(path.join(OUT, 'billing.png'), Buffer.from(shot.data, 'base64'));
   writeFileSync(path.join(OUT, 'billing.probe.json'), value);
