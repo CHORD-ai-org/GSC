@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../services/api.ts';
 import { useT } from '../../lib/i18n.tsx';
 import { TaskCard } from './TaskCard.tsx';
@@ -100,6 +100,7 @@ export function ChatView({
   const [mentions, setMentions] = useState<Mention[]>([]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState(false);
   const [flowId, setFlowId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('flow'));
 
   const load = useCallback(() => {
@@ -110,10 +111,32 @@ export function ChatView({
 
   useEffect(() => { load(); }, [load]);
 
+  const streamRef = useRef<HTMLDivElement>(null);
+  const lastMsgRef = useRef('');
+  /* 新消息落在视口外 = 用户感知「发了没反应」。只在最新消息变化时吸底；
+     重拉同一列表（裁决提案后 refetch）不打扰正在读历史的用户。 */
+  useEffect(() => {
+    const el = streamRef.current;
+    const last = messages[messages.length - 1];
+    if (!el || !last || last.id === lastMsgRef.current) return;
+    lastMsgRef.current = last.id;
+    el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
+  /* 主 composer 起的对话由 App 侧发送首条消息；落库后叫本视图刷新。 */
+  useEffect(() => {
+    function onRefresh(e: Event) {
+      if ((e as CustomEvent<string>).detail === conversationId) load();
+    }
+    window.addEventListener('gsc-chat-refresh', onRefresh);
+    return () => window.removeEventListener('gsc-chat-refresh', onRefresh);
+  }, [conversationId, load]);
+
   async function send() {
     const text = input.trim();
     if (!text || busy) return;
     setBusy(true);
+    setSendError(false);
     window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: conversationId, on: true } }));
     try {
       await api.sendChatMessage(conversationId, text, mentions);
@@ -123,7 +146,8 @@ export function ChatView({
       load();
       onConversationsChanged?.();
     } catch {
-      /* 保留在输入框 */
+      /* 保留在输入框；失败必须可见，否则「没反应」无法区分是慢还是断。 */
+      setSendError(true);
     } finally {
       setBusy(false);
       window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: conversationId, on: false } }));
@@ -157,7 +181,7 @@ export function ChatView({
           <PanelIcon />
         </span>
       </div>
-      <div className={styles.stream} style={{ flex: 1, overflowY: 'auto' }}>
+      <div className={styles.stream} style={{ flex: 1, overflowY: 'auto' }} ref={streamRef}>
         {messages.length === 0 ? (
           <div className={styles.empty}>{t('chat.empty')}</div>
         ) : messages.map((m) => (
@@ -217,6 +241,9 @@ export function ChatView({
             }
           }}
         />
+        {sendError ? (
+          <div style={{ padding: '4px 2px 0', fontSize: 11, color: '#c2410c' }}>{t('chat.sendFailed')}</div>
+        ) : null}
         <div className={styles.composerMeta}>
           <span className={styles.composerMetaGroup}>
             <span>+</span>

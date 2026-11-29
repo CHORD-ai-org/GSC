@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-11-22 (registration receipt demo implemented, D-089).
+Updated: 2026-11-29 (conversation entry from Start composer wired — Agent mode now starts a chat, D-125).
 
 ## 1. Current phase
 

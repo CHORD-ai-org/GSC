@@ -686,6 +686,26 @@ export default function App() {
   }
 
   async function submitComposer(payload: { text: string; mode: ComposerMode; model: ModelName; provider: string; mentions?: { kind: string; id: string; title: string }[] }) {
+    /* D-125：Agent 指令 = 起对话（/agent 语义「交给 GSC Agent 解释与提议」，侧栏承诺
+       「从开始页发起的对话将出现在这里」）。ask/edit 保持入库（/capture 语义不变）。 */
+    if (payload.mode === 'agent') {
+      const title = payload.text.split('\n')[0].slice(0, 40);
+      const started = await run('chat.start', async () => {
+        const r = await api.createConversation(title);
+        return r.conversation.id;
+      });
+      if (!started) return;
+      loadConversations();
+      openChat(started);
+      window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: started, on: true } }));
+      try {
+        await run('chat.send', () => api.sendChatMessage(started, payload.text, payload.mentions ?? []));
+      } finally {
+        window.dispatchEvent(new CustomEvent('gsc-chat-thinking', { detail: { chatId: started, on: false } }));
+      }
+      window.dispatchEvent(new CustomEvent('gsc-chat-refresh', { detail: started }));
+      return;
+    }
     const created = await run('item.create', async () => {
       const title = payload.text.split('\n')[0].slice(0, 80);
       const result = await api.createItem({

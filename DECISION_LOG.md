@@ -1579,7 +1579,7 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   secret never echoed) pass. Duplicate-content captures correctly skip via snapshot hash.
 - **Status:** `DECIDED` — 2026-11-29, executed (7e95693). tsc clean on own files; vitest green.
 
-## D-122 — Memory hooks v1: frictionless capture + session recap (DECIDED)
+## D-124 — Memory hooks v1: frictionless capture + session recap (DECIDED)（原编号 D-122 与 G9 共享角色撞号，2026-11-29 顺延）
 
 - **Decision (2026-11-29):** Execute AGENT_MEMORY_HOOK_PLAN (founder picked the memory-hook direction
   from the brainstorm). Defaults: per-turn capture with content-hash idempotency, recap limited to hook
@@ -1601,3 +1601,17 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status:** `DECIDED` — 2026-11-29, executed (cc3efb0 / 0961825).
 - **Residual:** codex restore stays rules-guided (G3: no context injection in codex); x402 agent
   self-onboarding and remote MCP remain later phases per the brainstorm triage.
+
+## D-125 — Agent 指令起对话：主页 composer 按 mode 分流（2026-11-29，对话断链修复）
+
+- **Decision:** `submitComposer` 的 `agent` 模式不再默默入库跳「最近」，改为起会话
+  （createConversation → 首条消息 → 进 /chat/:id），兑现侧栏承诺「从开始页发起的对话将
+  出现在这里」与 /agent 的语义「交给 GSC Agent 解释与提议」。`ask`/`edit` 保持入库
+  （/capture 语义不变，入库能力未移除）。
+- **根因：** UI 全代码无任何 createConversation 调用点——用户发指令后只静默建了一个
+  raw.document 条目，对话永远无法开始；且 ChatView 消息流无滚动逻辑，新消息停在视口外
+  （「发了没反应」）；send() 失败被静默吞掉。
+- **顺带修：** ChatView 自动吸底（仅在最新消息变化时；重拉同列表不打扰读历史的用户）；
+  发送失败可见提示（chat.sendFailed）；`gsc-chat-refresh` 事件接 App 侧首条消息落库后的刷新。
+- **Status:** `DECIDED`。CDP 两轮消息复演通过（开始页→/chat/:id→二轮吸底，截图 fix-chat1/2.png）；
+  vitest 296+1skip 全绿。LLM key 401 依旧只出 fallback 计划（外部阻塞不变）。

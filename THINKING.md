@@ -1,8 +1,9 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-11-21
+> Last updated: 2026-11-29
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **本地完整化第一批（2026-11-28）**：文件导入改走真 ingest 管线（切块/来源/归块提案）+登录去假密码（G0 诚实入口，DOM 探针验证）；LLM key 实锤无效（mimo 401/anthropic 403）为唯一外部阻塞。
+> Status: **对话断链修复（2026-11-29，D-125）**：主页 composer agent 模式改起会话（此前 UI 无任何 createConversation 调用点=用户发指令永远进不了对话）+ChatView 自动吸底+发送失败可见；CDP 两轮复演通过。同日排障：`.data/pglite` 默认目录是 11-23 残骸（npm run api 静默 Aborted），`.env.local` 已指 `PGLITE_DIR=./.data/pglite-api`（KNOWN_ISSUES 有案）；LLM key 401 仍是唯一外部阻塞（回复只出 fallback 计划）。
+> Prior: 本地完整化第一批（2026-11-28）**：文件导入改走真 ingest 管线（切块/来源/归块提案）+登录去假密码（G0 诚实入口，DOM 探针验证）；LLM key 实锤无效（mimo 401/anthropic 403）为唯一外部阻塞。
 > Prior: AUTH_AND_PIPELINES_PLAN 出稿（2026-11-28，PROPOSED）**：上手门槛五卡点（空库/401/假登录/无导入/概念）· 登录原则=CHORD owns sign-in（镜像 Thylas /api/session，G0-G3 四阶段）· 数据共享决策=身份共享/业务分离（一邮箱一身份）· Pipeline 总账（13 已有/8 待设计）。待拍板三点。
 > Prior: 愿景 MVP 大检查（2026-11-28，VISION_MVP_AUDIT.md）**：骨架真跑（266 测绿/9 工具/v1 投影真链）但三根承重未立——LLM key 假活（key_set:true 但 401）· 库仅 3 条信息 · 采集调度 0。P0 三项+建议序（换 key→灌数据→重跑检查）。
 > Prior: COMPOSER_AT AT-3a 完成（2026-11-28）**：@提案→proposal_ref 块+对话内 ✓/✗ 就地裁决（0019 扩约束）；真链+截图+测试 266+1skip/267。AT-3b（画像卡/改写提案）/AT-4 待。

@@ -208,3 +208,17 @@ compose 起套后开发/模拟都不再碰 PGlite。
 `.data/pglite-v3`（全新空库，15 迁移自动建齐）。11-23 17:47 后至 11-25 08:40 的开发数据
 不可恢复。**教训补强**：重启 API 的正确姿势=找 PID 后 `taskkill /PID n`（无 /F，温和退出）
 或等进程自然结束；PGlite 数据只有 `npm run backup` 快照能救——**重要节点先 backup**。
+
+## 2026-11-29 · PGlite 数据目录碎片化：默认目录是残骸，`npm run api` 静默 Aborted
+
+- **现象**：`npm run api` 起不来，PGlite `RuntimeError: Aborted()`，真实报错被 WASM 包源码
+  转储淹没（需 `debug:3` 才见 `PANIC: could not locate a valid checkpoint record`）。
+- **根因**：config 默认 `./.data/pglite` 实为 11-23 强杀残骸（pg_control `last known up
+  2026-11-23 06:39 UTC`）；真实开发数据分散在 `.data/pglite-api`（正主：27 items / 7 会话 /
+  5 users）与 `.data/pglite-billing`（11-29 13:51 测试实例）。实例被强杀后各目录留
+  postmaster.pid 残锁（内容为负 PID -42）；清残锁对**活库**有效、对残骸无效（与 11-23/11-25
+  两次事故结论一致）。
+- **已做**：`.env.local` 追加 `PGLITE_DIR=./.data/pglite-api`（只追加未覆盖）；API 恢复启动，
+  数据完好。残骸目录按惯例保全未删（`.data/pglite`、各 `postmaster.pid.stale-*`）。
+- **待决**：目录归一（pglite-billing 数据并入正主或弃用）；`.data/pglite` 残骸的最终处置；
+  强杀收尾时先停 API 再动库（事故元凶仍是 taskkill/进程树清理）。
