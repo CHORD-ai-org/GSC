@@ -1533,3 +1533,30 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   stubbed fetch only; transactional email (80%/100% alerts) and annual pricing remain P0 decisions
   in PAYMENT_SYSTEM_PLAN §6; AC ledger writes are wired via an optional chatComplete observer, not yet
   attached to every agent workflow caller.
+
+## D-122 — 共享角色升为 view / edit / manage（2026-11-29，G9 T0）
+
+- **Decision:** `cluster_shares.role` 从 `view | add` 扩为 `view | edit | manage`。`add` 的真实语义是
+  「可以给别人加成员」，无法表达团队协作里最常见的「协作者能加条目、提提案」，因此升格为 `edit`。
+- **迁移（0021）：** `UPDATE ... SET role='edit' WHERE role='add'` + CHECK 约束。读取侧另有
+  `normalizeShareRole()` 兜底：任何遗留 `add` 一律按 `edit` 读，未知值降级为 `view`（脏数据拿不到写权限）。
+- **写权限分流（authz.itemWriteDenied）：** owner / manage / edit 可写；view 只读 403；看不到的人仍 404。
+  「裁决提案」不进 authz——它是提案层的事（owner/manage），写权限不该顺带送出裁决权。
+- **条目增删分级：** 加条目 owner/manage/edit 都行；**移除别人加的条目只要 owner/manage**。
+- **owner 字段：** `ClusterDTO` 增加 `owner_id`，成员行据此把所有者标在最前（标注「所有者」，不可回收）。
+- **顺带修：** `payments/meter.ts` 的 `shouldMeter` 把 `POST /api/items` 误当读取计量（写分支也测了 GET 正则），
+  改为写请求只计 `/api/ingest/*`。两个测试的假响应补齐 `once()/getHeader()`。
+- **Status:** `DECIDED`，284 passed / 1 skipped（新增角色用例并入 sharing.test，单测 `share_roles.test.ts`）。
+
+## D-123 — 共享单元泛化 + 痕迹归属到人（2026-11-29，G9 C0）
+
+- **Decision:** 共享不再绑死在 cluster 上。新建 `shares(scope_type, scope_id, user_id, role)`
+  （0023），`cluster_shares` 数据整体搬迁后删除；`server/scopes.ts` 是类别注册表，每个类别只声明
+  「能否共享 / 角色集 / 是否承载条目」三件事。加新类别 = 加一行 + 一个入口，不碰 authz。
+- **权限：** `authz.scopeRole(scopeType, scopeId)` 与类别无关；`clusterRole` 在它之上叠加 owner。
+  验收用 `collection` 这个假类别证明：只往统一表写一行，判定即生效。
+- **痕迹：** `events.actor_id`（0022）。创建写创建者、查看写查看者、提案裁决写裁决人。
+  UI 里自己的动作说「你」，别人的动作说名字（截图 `t0-actor-trace.png`：「Ceaser 为…添了新笔墨」）。
+- **坑：** 项目动态的 useEffect 依赖漏了 `users`，名字一直显示成「你」——补依赖才生效。
+- **Status:** `DECIDED`，285 passed / 1 skipped（新增「类别可扩展」用例）。
+  已知 flake：全量并发首跑偶发 2 例失败（router / detector），复跑稳定通过，疑 PGlite 并发写。

@@ -56,15 +56,18 @@ Status: `PROPOSED` — 2026-11-29
 
 **决策：团队属于 CHORD 身份层，GSC 只引用 `team_id`。**
 
-| 层 | 表 | 内容 |
-|---|---|---|
-| CHORD | `teams` / `memberships` | 团队、谁属于哪个团队、团队级角色 |
-| GSC | `shares(scope_type, scope_id, subject_type, subject_id, role)` | 哪个共享单元，给了谁（人 or 团队），什么角色 |
+| 层 | 表 | 内容 | 状态 |
+|---|---|---|---|
+| CHORD | `teams` / `memberships` | 团队、谁属于哪个团队、团队级角色 | 待建 |
+| GSC | `shares(scope_type, scope_id, user_id, role)` | 哪个共享单元，给了谁，什么角色 | ✅ 0023 已落 |
 
 理由：以后 Lemma、Thoth 也要用同一个团队，不能在 GSC 里造一遍再迁移。
 
-**初期没有 CHORD 时的降级**：`users` 表造本地身份 + 一个隐式 `local` 团队，
-`subject_type` 只用 `user`。等 CHORD 落地再打开 `team`，表结构不变。
+**已落（0023）**：`cluster_shares` 迁到统一 `shares`，类别由 `server/scopes.ts` 注册
+（当前只有 `cluster`）。给「团队」而非「人」共享（`subject_type`）留到 CHORD 落地再加，
+表结构不用改——多一列 `subject_type` 即可。
+
+**初期没有 CHORD 时的降级**：`users` 表造本地身份 + 一个隐式 `local` 团队。
 
 ## 3. 席位规则（最容易被骂的地方，先写死）
 
@@ -152,7 +155,7 @@ Pro 首次邀请给一次 Team 试用，到期回落、超席位者转只读、�
 
 | 阶段 | 内容 | 依赖 |
 |---|---|---|
-| T0 | 成员行 + 设置页成员与席位（本地单机，数据来自 users + shares） | G9 C0 的共享表 |
+| T0 | 成员行 + owner 标注 + 角色三档 + `events.actor_id` 痕迹 + 统一 `shares` 与类别注册表 | ✅ 已落（`t0-owner-roles.png` / `t0-actor-trace.png`） |
 | T1 | 邀请（链接/邮箱）+ 角色分配 + 移除 | G0–G3 登录 |
 | T2 | 席位计数与满员弹窗（先只做 UI 判断，不接支付） | T1 |
 | T3 | PayPal quantity + webhook + 试用 | T1 |
