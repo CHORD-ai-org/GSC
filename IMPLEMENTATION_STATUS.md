@@ -1003,3 +1003,11 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **LLM 仍是唯一外部阻塞（已实锤）**：现有 GSC_LLM_API_KEY 对 mimo 端点 401、对 anthropic 403——
   需要有效 key；否则检测 LLM 两维/标题/提案/chat 计划全部降级（规则腿正常）。
 - 全量 266+1skip/267 · lint 0 · 新条目正确出现在 /raw（local-raw.png）。
+
+## 2026-11-29 · E6 G7 智能面复验 + benchmark 首跑
+
+- 背景：旧状态写「智能面 LLM 401，计划全走 fallback」——E1 统一配置源后 DeepSeek key 实测有效。
+- 复验：真实建会话 → 发消息 → `startTask` 产任务卡（标题/目标由模型定制）→ uiflow DSL 非模板
+  （无 `GoatBed` / `2026-01..2026-11` 固定兜底文案）。
+- benchmark 3 场景各产 1 条模型生成 uiflow：梳理上周会议记录并确认 / 把新来的资料归类 / 清理重复条目。
+- 结果：3/3 generated，0 fallback。旧状态里的「LLM 401」已过期（见 GOALS/E9 订正）。
