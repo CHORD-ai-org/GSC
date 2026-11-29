@@ -1,6 +1,6 @@
 # ONBOARDING_PIPELINE_PLAN.md — Onboarding 采集真实化完善计划
 
-Status: `PROPOSED` — 2026-11-29。依据：onboarding 真实性审计（同日，见当日日志）。
+Status: `EXECUTED` — 2026-11-29「开始执行」（三待决策取默认：GitHub PAT 表单 / Notion 类置灰 / 上限 10）。批次 A/B/C 完成（7e95693…），实测：新 URL capture → imported 1 / proposals 3 / item_ids 返回；屏 1 实拍三占位置灰、假绿勾清零。依据：onboarding 真实性审计（同日，见当日日志）。
 配套：`USER_PROFILE_INIT_PLAN`（U1–U4 已完成）、`PAYMENT_SYSTEM_PLAN`（billing 已落地）。
 
 ## 0. 审计结论（本计划要修什么）

@@ -1560,3 +1560,21 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **坑：** 项目动态的 useEffect 依赖漏了 `users`，名字一直显示成「你」——补依赖才生效。
 - **Status:** `DECIDED`，285 passed / 1 skipped（新增「类别可扩展」用例）。
   已知 flake：全量并发首跑偶发 2 例失败（router / detector），复跑稳定通过，疑 PGlite 并发写。
+
+## D-121 — Onboarding collection realness (DECIDED)
+
+- **Decision (2026-11-29):** Execute ONBOARDING_PIPELINE_PLAN after the audit showed onboarding
+  collected raw text that never entered the intel pipeline (0 proposals) while the capture path
+  produced semantic proposals for the same URL, and the source-connect buttons were placeholder
+  green checks. Defaults taken: GitHub PAT form, honest disabled placeholders, 10-capture cap.
+- **Landed:** onboarding submitUrl now calls POST /api/capture (same pipeline as product capture);
+  processCaptureTask returns item_ids (upsertSnapshot id is a snapshot id, not an item id — test
+  caught this) so profile/init keeps its anchors; screen 2 shows the generated-proposal count;
+  X card shows the real U4 OAuth state; GitHub card opens a real owner/repo + PAT form wired to
+  POST /api/sources + immediate sync with the true imported count; bookmarks/ideas/knowledge-base
+  are honestly disabled with a coming-soon tag; fake green checks removed.
+- **Acceptance:** real capture of a fresh URL returned fetched 1 / imported 1 / proposals 3 /
+  item_ids; CDP shot onboarding-screen1.png shows three honestly-disabled cards and no fake
+  checks; 0 JS errors; guard tests (capture imports and degrades without an LLM key, source
+  secret never echoed) pass. Duplicate-content captures correctly skip via snapshot hash.
+- **Status:** `DECIDED` — 2026-11-29, executed (7e95693). tsc clean on own files; vitest green.
