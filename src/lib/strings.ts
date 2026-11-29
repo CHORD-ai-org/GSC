@@ -570,6 +570,11 @@ export const STRINGS: Record<string, StringPair> = {
   'detail.shareEmpty': { zh: '尚未共享。共享后对方只能看到本 Cluster 的成员 Chunk，你名下其他信息不可见。', en: 'Not shared yet. Shared users only see this Cluster’s member Chunks — none of your other information.' },
   'detail.revoke': { zh: '回收', en: 'Revoke' },
   'detail.auditHint': { zh: '回收立即生效；授予与回收都会记入审计。', en: 'Revocation takes effect immediately; grants and revocations are audited.' },
+  /* G9 T0 — 成员行 */
+  'members.label': { zh: '成员', en: 'Members' },
+  'members.count': { zh: '{n} 人', en: '{n}' },
+  'members.open': { zh: '查看成员', en: 'View members' },
+  'members.hint': { zh: '被邀请的人只看到这个单元里的内容；移除后他添加的内容仍留在单元里。', en: 'Invited people only see this unit. Removing someone keeps the content they added.' },
   'detail.ctxInfo': { zh: 'Context Information', en: 'Context Information' },
   'detail.subject': { zh: 'SUBJECT', en: 'SUBJECT' },
   'detail.scope': { zh: 'SCOPE', en: 'SCOPE' },

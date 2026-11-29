@@ -4,6 +4,7 @@ import { listEventsFor } from '../services/api.ts';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../components/ui.tsx';
+import { MemberRow } from '../components/MemberRow.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { SemTag } from '../components/SemTag.tsx';
 import { Glyph } from '../components/Glyph.tsx';
@@ -689,6 +690,13 @@ export function ClusterDetailView({
       kicker={t('nav.clusters')}
       title={detail.title}
       onBack={onBack}
+      /* G9 T0：成员行只在这个单元被共享过之后出现——私有单元挂一排空头像只是噪音。 */
+      footprint={(shares?.length ?? 0) > 0 ? (
+        <MemberRow
+          members={(shares ?? []).map((s) => ({ user_id: s.user_id, name: s.name, role: s.role }))}
+          onRevoke={(userId) => void onRevoke(userId)}
+        />
+      ) : undefined}
       actions={<><Button small onClick={onEdit}>{t('common.edit')}</Button><Button small onClick={onDelete}>{t('common.delete')}</Button></>}
     >
       {nameProposals.map((pr) => (
@@ -800,15 +808,10 @@ export function ClusterDetailView({
           </select>
           <Button small onClick={() => { if (shareName) { void onShare(shareName, shareRole); setShareName(''); } }}>{t('detail.share')}</Button>
         </div>
-        {(shares ?? []).length === 0 ? (
-          <div className={styles.hint}>{t('detail.shareEmpty')}</div>
-        ) : (shares ?? []).map((s) => (
-          <div className={styles.refRow} key={s.user_id}>
-            <span className={styles.refKind}>{s.role}</span>
-            <span className={styles.kvValue}>{s.name}</span>
-            <button type="button" className={styles.removeButton} onClick={() => void onRevoke(s.user_id)}>{t('detail.revoke')}</button>
-          </div>
-        ))}
+        {/* 成员名单已由标题下的成员行承担（含回收），这里只说规则，不再重复一遍人。 */}
+        <div className={styles.hint}>
+          {(shares ?? []).length === 0 ? t('detail.shareEmpty') : t('detail.auditHint')}
+        </div>
       </Block>
     </DetailShell>
   );

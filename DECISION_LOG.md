@@ -1487,3 +1487,20 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status:** `DECIDED` — 2026-11-28, executed. Verified: 8 CDP shots (hero/ease/states/proof/
   product/tablet/mobile/reduced-motion), Geist loaded, images loaded, 0 JS errors. The comparison
   reference is preserved in `site/shots/antigravity-*.png` and `scripts/shot-antigravity.mjs`.
+
+## D-119 — 检测管线的信号一致性（2026-11-28，实测驱动）
+
+- **证据**：20 条真实项目文档导入后报告 0 提案，但同一批数据全对比较有 19 对相似度 ≥0.4。
+  说明不是"数据没问题"，是门与分的口径不一致。
+- **三个断点**（均在 `server/agent/detector.ts`）：
+  1. 中文按整句 token —— `split(/[^\p{L}\p{N}]+/u)` 不切 CJK，一篇中文的整句是一个 token，
+     任意两篇中文文档相似度结构性为 0。改：CJK bigram（≤3 字的短段保留原样）。
+  2. 候选枚举与 LLM 命名共用一个 try —— key 401 时 `discoverTagCandidates` 也被跳过，
+     报告恒为 `candidates: 0`。改：规则步独立 try，只诚实计数，不产出未命名的提案。
+  3. 剪枝与打分不同源 —— 门按 `df > 0.5n` 剪 pair，打分却用含通用词的原始集合，
+     通用 bigram 把分数抬高而门又看不见它们。改：先 `stripUbiquitous`，两侧统一 `similarityOfSets`。
+- **决策**：停止词阈值统一为 `df >= ceil(0.7n)`；不再另设一套按 0.5 的剪枝标准。
+- **结果**：24 条真实文档 → 19 条 pending（17 association + 1 dedupe + 1 semantic_name），
+  dedupe 正确命中 `foragents` 与 `foragents · Agent 接入教程` 的重复导入。
+- **状态**：`DECIDED`，测试 13/13（新增中文 bigram 回归 1 条）。
+- **未覆盖**：跨语言（中英混排）比较仍会掉分；批量导入 64KB 上限未动。

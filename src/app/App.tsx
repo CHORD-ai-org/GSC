@@ -752,6 +752,18 @@ export default function App() {
     } finally {
       setLightupBusy(false);
     }
+    /* P0 闭环：LightUp 是主写入入口，建完条目必须跑一轮检测，否则从这里
+       进来的内容永远不会被「理解」（旧实现只 createItem，绕开了整条管线：
+       没有检测、没有归块提案、提案队列永远不增长）。检测失败不阻塞写入，
+       与 /api/ingest/batch 的收尾钩子同语义。 */
+    if (created.length > 0) {
+      try {
+        await api.runDetect();
+        await loadProposals();
+      } catch {
+        /* 非阻塞：条目已写入，检测下一轮再补 */
+      }
+    }
     return { created, failed };
   }
 
@@ -780,6 +792,7 @@ export default function App() {
     try {
       await run('proposal.detect', async () => {
         await api.runDetect();
+        await loadProposals(); // 检测产物必须立刻出现在待审队列，否则点了像没反应
         return true;
       });
     } finally {
