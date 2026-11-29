@@ -1578,3 +1578,26 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   checks; 0 JS errors; guard tests (capture imports and degrades without an LLM key, source
   secret never echoed) pass. Duplicate-content captures correctly skip via snapshot hash.
 - **Status:** `DECIDED` — 2026-11-29, executed (7e95693). tsc clean on own files; vitest green.
+
+## D-122 — Memory hooks v1: frictionless capture + session recap (DECIDED)
+
+- **Decision (2026-11-29):** Execute AGENT_MEMORY_HOOK_PLAN (founder picked the memory-hook direction
+  from the brainstorm). Defaults: per-turn capture with content-hash idempotency, recap limited to hook
+  captures (signal purity), AGENTS.md fragment auto-appended with idempotent markers.
+- **Landed:** gsc-push now filters automatic pushes to the LAST user turn onward with rule-based
+  worth-saving signals (corrections/preferences, decisions, file+action outputs; code dumps and
+  greetings dropped; explicit pushes never filtered); GET /api/memory/recap returns recent hook
+  captures + pending proposal count; Claude Code SessionStart hook prints the recap (verified live);
+  append-rules writes an idempotent gsc:start/end fragment; gsc-connect wizard detects codex,
+  verified the notify hook wiring, appended the real ~/.codex/AGENTS.md fragment, and prints
+  Claude Code/opencode install steps.
+- **Bugs found by doing:** ingestBatch labels items sync:agent:... not agent:... (recap filter
+  missed them — integration test caught it); the 20-char worth-saving floor killed the shortest real
+  preference sentences (signal rules now win at any length); fixture rollouts needed the
+  response_item wrapper the real format has.
+- **Acceptance:** end-to-end on the live API — preference sentence ingested via ingest/batch,
+  recap returns it, session-start hook emits it into session context; vitest 296 passed + 1 skipped
+  (serial; 4 files flake on PGlite hooks under parallel load), tsc clean on own files.
+- **Status:** `DECIDED` — 2026-11-29, executed (cc3efb0 / 0961825).
+- **Residual:** codex restore stays rules-guided (G3: no context injection in codex); x402 agent
+  self-onboarding and remote MCP remain later phases per the brainstorm triage.

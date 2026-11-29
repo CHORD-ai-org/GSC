@@ -1,6 +1,6 @@
 # AGENT_MEMORY_HOOK_PLAN.md — 记忆钩子 v1：无感沉淀 + 开场恢复
 
-Status: `PROPOSED` — 2026-11-29。依据：创始人头脑风暴选定方向「记忆钩子 v1」
+Status: `EXECUTED` — 2026-11-29「可以，开始执行」（三待决策取默认：每 turn 幂等 / recap 只含 hook 沉淀 / AGENTS.md 自动追加）。批次 A/B/C 完成（cc3efb0…），实测全链：偏好句 → ingest/batch 沉淀 → recap 命中 → session-start hook 注入文本输出。依据：创始人头脑风暴选定方向「记忆钩子 v1」
 （开场自动恢复 #5 + 无感沉淀 #6 合并）。配套：G2 capture 三端集成、`integrations/codex/notify-dispatcher.mjs`。
 
 ## 0. 现状（审计钉住）
