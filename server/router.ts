@@ -147,6 +147,7 @@ import { PayPalProvider } from './payments/paypal.ts';
 import { configuredChannels, providerFor, registerProvider } from './payments/provider.ts';
 import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
+import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
 import { createOrder, getEntitlement, isPlan, PLANS, usageSince } from './repo/payments.ts';
 
 const rateLimiter = new RateLimiter(); // O1-5: single-process bucket store
@@ -2001,6 +2002,31 @@ export function createApiRouter(config: Config, db: Database) {
         sendJson(res, 429, apiError('rate_limited', `Too many requests; retry in ${wait}s`));
         return;
       }
+    }
+
+    // PAYMENT_SYSTEM_PLAN batch C: metered quota hard-stop for authenticated agents.
+    // Browser (DEFAULT_USER_ID) browsing stays free; billing/webhook paths are exempt.
+    if (viewerId !== DEFAULT_USER_ID && !path.startsWith('/api/billing/')) {
+      const ent = await getEntitlement(db, viewerId);
+      if (ent) {
+        const since = (ent as unknown as Record<string, unknown>).period_start as Date;
+        const usedBt = await usageSince(db, viewerId, since, 'bt');
+        const usedAc = await usageSince(db, viewerId, since, 'ac');
+        const limit = usedAc >= ent.ac_allowance ? 'ac' : usedBt >= ent.bt_allowance_bytes ? 'bt' : null;
+        if (limit) {
+          res.setHeader('x-gsc-limit', limit);
+          sendJson(res, 429, apiError('rate_limited', `Quota exhausted (${limit}); upgrade or add credit`));
+          return;
+        }
+      }
+    }
+
+    // PAYMENT_SYSTEM_PLAN batch C: record agent-facing transfer bytes on response finish.
+    if (shouldMeter(path, req.method ?? 'GET', viewerId !== DEFAULT_USER_ID)) {
+      meterResponse(res, {
+        db, userId: viewerId, requestId: newRequestId(),
+        requestBytes: requestBytes(req),
+      });
     }
 
     // PLAN-7 (D-062/D-063): shared-cluster visibility over items and clusters (B2: one decision point).

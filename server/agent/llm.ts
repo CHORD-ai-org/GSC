@@ -163,6 +163,8 @@ export async function chatComplete(
   config: Config,
   messages: ChatMessage[],
   fetchImpl: FetchLike = fetch,
+  /** PAYMENT_SYSTEM_PLAN: optional AC observer; callers pass it for billable agent work. */
+  onUsage?: (result: LlmResult) => void,
 ): Promise<LlmResult> {
   const maxRetries = config.llmMaxRetries ?? 2;
   let lastErr: LlmError | undefined;
@@ -184,6 +186,7 @@ export async function chatComplete(
         prompt_tokens: usage?.prompt_tokens,
         completion_tokens: usage?.completion_tokens,
       });
+      onUsage?.(result);
       return result;
     } catch (e) {
       const err = e instanceof LlmError ? e : new LlmError('provider', e instanceof Error ? e.message : String(e), true);
