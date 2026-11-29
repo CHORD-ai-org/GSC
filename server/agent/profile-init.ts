@@ -12,10 +12,7 @@ import type { Config } from '../config.ts';
 import type { Database } from '../persistence/client.ts';
 import { createItem, listItems } from '../repo/items.ts';
 import { createProposal, listProposals } from '../repo/proposals.ts';
-import { listTagDefinitions } from '../repo/tags.ts';
 import { PROFILE_DEFINITION_ID } from '../../src/lib/tags.ts';
-import { metaGroups, metaTagGroups } from '../persistence/schema.ts';
-import { inArray } from 'drizzle-orm';
 import { suggestMetaTags } from './proposer.ts';
 import { setCompanionName } from '../repo/users.ts';
 
@@ -23,7 +20,6 @@ const PROFILE_MARKER = 'user_profile';
 export const DEFAULT_COMPANION = 'Tau';
 
 /** 用户画像相关组（META_TAG_SYSTEM_V1 §2 种子组；渐进披露甜点区）。 */
-const PROFILE_GROUP_KEYS = ['用户画像', '个人经历'];
 
 /** 查找或创建 Meta User Profile 锚点条目（raw.document + fields.profile 标记；幂等）。 */
 export async function ensureProfileAnchor(db: Database, userName: string): Promise<string> {
@@ -39,25 +35,6 @@ export async function ensureProfileAnchor(db: Database, userName: string): Promi
     fields: { content_text: 'Meta User Profile — 由初始画像管线构建，条目经用户裁决后聚合于此' },
   });
   return anchor.id;
-}
-
-/** 用户画像/个人经历两组下的定义（渐进去噪：只建议这两组）。 */
-async function profileDefinitions(db: Database): Promise<{ id: string; name: string }[]> {
-  const groups = await db
-    .select({ groupId: metaGroups.id })
-    .from(metaGroups)
-    .where(inArray(metaGroups.key, PROFILE_GROUP_KEYS));
-  const ids = groups.map((g) => g.groupId);
-  const edges = await db
-    .select({ definitionId: metaTagGroups.tag_id })
-    .from(metaTagGroups)
-    .where(inArray(metaTagGroups.group_id, ids));
-  if (ids.length === 0 || edges.length === 0) {
-    // 兜底锚定：组边未 seed 时至少锚到 User Profile 定义（D-066 画像输出读它）
-    return [{ id: PROFILE_DEFINITION_ID, name: 'User Profile' }];
-  }
-  const wanted = new Set(edges.map((e) => e.definitionId));
-  return (await listTagDefinitions(db)).filter((d) => wanted.has(d.id)).map((d) => ({ id: d.id, name: d.name }));
 }
 
 export type ProfileInitReport = {
@@ -83,7 +60,10 @@ export async function buildInitialProfile(
   if (!config) return report;
   report.llm = 'ok';
   try {
-    const profileDefs = await profileDefinitions(db);
+    /* E4: force all suggestions into the definition /api/profile actually reads.
+       The metaGroups branch was producing tag_background proposals that could
+       never surface in the user profile even after acceptance (confirmed=0). */
+    const profileDefs = [{ id: PROFILE_DEFINITION_ID, name: 'User Profile' }];
     if (profileDefs.length === 0) return report;
     const all = await listItems(db);
     const sources = opts.sourceItemIds?.length
