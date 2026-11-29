@@ -217,3 +217,6 @@ main, .nav, .footer { position: relative; z-index: 1; }
   .agent-logo img { max-width: 78px; max-height: 20px; }
   .agent-logo--codex img { width: 22px; max-height: 22px; }
 }
+
+/* Agent prompt block: wrap long instruction lines instead of clipping them. */
+.agent-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }

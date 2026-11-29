@@ -172,14 +172,34 @@
     mx = event.clientX / w - 0.5;
     my = event.clientY / h - 0.5;
   }, { passive: true });
-  for (const button of document.querySelectorAll('[data-copy]')) {
+  for (const button of document.querySelectorAll('[data-copy], [data-copy-target]')) {
     button.addEventListener('click', () => {
-      const text = button.getAttribute('data-copy') || '';
-      navigator.clipboard?.writeText(text).then(() => {
+      const target = button.getAttribute('data-copy-target');
+      const source = target ? document.querySelector(target) : null;
+      const text = source ? (source.textContent || '') : (button.getAttribute('data-copy') || '');
+      const copied = () => {
         const original = button.textContent;
         button.textContent = 'Copied';
         setTimeout(() => { button.textContent = original; }, 1400);
-      });
+      };
+      // fallback: clipboard API needs a secure context + permission; file:// and
+      // locked-down browsers silently reject it. execCommand still works there.
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) copied();
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(copied).catch(fallback);
+      } else {
+        fallback();
+      }
     });
   }
 
