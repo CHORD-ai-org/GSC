@@ -5,11 +5,14 @@ type Step = 1 | 2 | 3;
 
 
 const SOURCE_LOGOS = [
-  { id: 'x', label: 'X' },
+  { id: 'x', label: 'X', live: true },
+  { id: 'github', label: 'GitHub', live: true },
   { id: 'bookmarks', label: '书签' },
   { id: 'ideas', label: '灵感' },
   { id: 'omega', label: '知识库' },
 ];
+
+const MAX_ONBOARDING_CAPTURES = 10;
 
 const NOTE_STEPS = [
   { at: 0, text: '正在构建你的初始用户画像', spin: true },
@@ -27,9 +30,15 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     return s === 2 || s === 3 ? (s as Step) : 1;
   });
   const [, setUserName] = useState('');
-  const [connected, setConnected] = useState<Set<string>>(new Set(['x']));
+  const [connected, setConnected] = useState<Set<string>>(new Set());
   const [url, setUrl] = useState('');
   const [collected, setCollected] = useState<{ id: string; title: string }[]>([]);
+  const [proposalTotal, setProposalTotal] = useState(0);
+  const [showGh, setShowGh] = useState(false);
+  const [ghRepo, setGhRepo] = useState('');
+  const [ghToken, setGhToken] = useState('');
+  const [ghBusy, setGhBusy] = useState(false);
+  const [ghCount, setGhCount] = useState<number | null>(null);
   const [notes, setNotes] = useState<number>(-1); // 屏 2 依次展示到第几条
   const [companion, setCompanion] = useState('Tau');
   const [nameDraft, setNameDraft] = useState('');
@@ -75,25 +84,22 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   async function submitUrl() {
     const u = url.trim();
     if (!u) return;
+    if (collectedRef.current.length >= MAX_ONBOARDING_CAPTURES) { setErr(`首次最多采集 ${MAX_ONBOARDING_CAPTURES} 条`); return; }
+    if (!/^https?:\/\//i.test(u)) { setErr('请输入 http(s) 网址'); return; }
     setBusy(true);
+    setErr('');
     try {
-      let title = u;
-      let content = u;
-      if (/^https?:\/\//i.test(u)) {
-        const fr = await fetch('/api/ingest/url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: u }) });
-        const fd = await fr.json();
-        if (fd.ok && fd.contentText) { title = fd.title || u; content = fd.contentText; }
-      }
-      const ir = await fetch('/api/items', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type: 'raw.document', title: title.slice(0, 120), domain: 'user', origin: 'user', source_label: 'onboarding', fields: { content_text: content } }),
-      });
-      const idr = await ir.json();
-      if (idr.ok && idr.item?.id) {
-        setCollected((c) => [...c, { id: idr.item.id, title: title.slice(0, 60) }]);
+      // ONBOARDING_PIPELINE_PLAN A: capture 全链（fetch → import → intel → 语义提案），
+      // 与产品内 capture 同一条质量标准；不再走轻量路径建裸条目。
+      const r = await fetch('/api/capture', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: u }) });
+      const d = await r.json();
+      if (d.ok) {
+        const ids: string[] = d.item_ids ?? [];
+        setCollected((c) => [...c, ...ids.map((id) => ({ id, title: u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60) }))]);
+        setProposalTotal((n) => n + (d.proposals ?? 0));
         setUrl('');
       } else {
-        setErr(idr.message || '采集失败');
+        setErr(d.message || '采集失败');
       }
     } catch {
       setErr('采集失败：API 不可达');
@@ -102,13 +108,31 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     }
   }
 
-  function toggleSource(id: string) {
-    // U4 前为形态占位：点击标记「已添加」（绿勾），真实 OAuth 接入后置
-    setConnected((c) => {
-      const next = new Set(c);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
+  async function connectGithub() {
+    const repo = ghRepo.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setErr('仓库格式应为 owner/repo'); return; }
+    setGhBusy(true); setErr('');
+    try {
+      const sr = await fetch('/api/sources', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'github', label: repo, token: ghToken.trim() || undefined, frequency: 'daily' }),
+      });
+      const sd = await sr.json();
+      if (!sd.ok) { setErr(sd.message || 'GitHub 连接失败'); return; }
+      const tr = await fetch(`/api/sources/${sd.source.id}/sync`, { method: 'POST' });
+      const td = await tr.json();
+      if (td.ok && td.result) {
+        setGhCount(td.result.imported ?? 0);
+        setConnected((c) => new Set(c).add('github'));
+        setShowGh(false);
+      } else {
+        setErr(td.message || 'GitHub 同步失败');
+      }
+    } catch {
+      setErr('GitHub 连接失败：API 不可达');
+    } finally {
+      setGhBusy(false);
+    }
   }
 
   function saveCompanion(next: Step) {
@@ -125,31 +149,47 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
         <div className={styles.center}>
           <h1 className={styles.hello}>Ceaser,<br />我们从哪里开始认识你？</h1>
           <div className={styles.logoGrid}>
-            {SOURCE_LOGOS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={styles.sourceBtn}
-                title={s.id === 'x' && xState.configured ? '授权连接 X' : s.label}
-                onClick={() => {
-                  if (s.id === 'x' && xState.configured && !xState.connected) {
-                    window.location.href = '/api/auth/x/start';
-                    return;
-                  }
-                  toggleSource(s.id);
-                }}
-              >
-                {s.id === 'x' ? (
-                  <svg className={styles.sourceGlyph} width="26" height="26" viewBox="0 0 24 24" fill="#171717" aria-hidden="true">
-                    <path d="M17.5 3h3.1l-6.8 7.8L21.9 21h-6.3l-4.9-6.4L5.1 21H2l7.3-8.4L2.4 3h6.4l4.4 5.9L17.5 3zm-1.1 16.2h1.7L7.6 4.7H5.8l10.6 14.5z" />
-                  </svg>
-                ) : (
-                  <span className={styles.sourceGlyph}>{s.label.slice(0, 1)}</span>
-                )}
-                {connected.has(s.id) ? <span className={styles.greenCheck} aria-label="已添加">✓</span> : null}
-              </button>
-            ))}
+            {SOURCE_LOGOS.map((s) => {
+              const isX = s.id === 'x';
+              const live = Boolean(isX || s.id === 'github');
+              const isOn = isX ? xState.connected : connected.has(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`${styles.sourceBtn} ${live ? '' : styles.sourceOff}`}
+                  title={isX
+                    ? (xState.configured ? '授权连接 X' : 'X 接入未配置（需要 OAuth 凭证）')
+                    : live ? '连接 GitHub 仓库' : `${s.label} — 即将支持`}
+                  onClick={() => {
+                    if (isX && xState.configured && !xState.connected) { window.location.href = '/api/auth/x/start'; return; }
+                    if (s.id === 'github') { setShowGh(!showGh); return; }
+                    // 非 live 源不响应点击（诚实占位，不装绿勾）
+                  }}
+                >
+                  {s.id === 'x' ? (
+                    <svg className={styles.sourceGlyph} width="26" height="26" viewBox="0 0 24 24" fill="#171717" aria-hidden="true">
+                      <path d="M17.5 3h3.1l-6.8 7.8L21.9 21h-6.3l-4.9-6.4L5.1 21H2l7.3-8.4L2.4 3h6.4l4.4 5.9L17.5 3zm-1.1 16.2h1.7L7.6 4.7H5.8l10.6 14.5z" />
+                    </svg>
+                  ) : (
+                    <span className={styles.sourceGlyph}>{s.label.slice(0, 1)}</span>
+                  )}
+                  {isOn ? <span className={styles.greenCheck} aria-label="已连接">✓</span> : null}
+                  {!live ? <span className={styles.soonTag}>即将支持</span> : null}
+                </button>
+              );
+            })}
           </div>
+          {showGh ? (
+            <div className={styles.ghForm}>
+              <input className={styles.composerInput} placeholder="owner/repo" value={ghRepo} onChange={(e) => setGhRepo(e.target.value)} />
+              <input className={styles.composerInput} placeholder="Personal Access Token（公开仓库可不填）" type="password" value={ghToken} onChange={(e) => setGhToken(e.target.value)} />
+              <button type="button" className={styles.greyPill} disabled={ghBusy} onClick={() => void connectGithub()}>
+                {ghBusy ? '同步中…' : '连接并同步'}
+              </button>
+            </div>
+          ) : null}
+          {ghCount !== null ? <div className={styles.collected}><span className={styles.collectedLabel}>GitHub 已同步 {ghCount} 条 issues</span></div> : null}
           {collected.length > 0 ? (
             <div className={styles.collected}>
               <span className={styles.collectedLabel}>已收入 {collected.length}</span>
@@ -197,6 +237,9 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
               </div>
             ))}
           </div>
+          {notes >= 2 && proposalTotal > 0 ? (
+            <div className={styles.notePill}><span className={styles.doneCheck}>✓</span>已为 {collected.length} 篇内容生成 {proposalTotal} 条理解提案</div>
+          ) : null}
           {notes >= 2 ? (
             <div className={styles.introBlock}>
               <img src="/brand/tau.jpg" alt="Tau" style={{ width: 170, height: 170, objectFit: 'contain' }} />

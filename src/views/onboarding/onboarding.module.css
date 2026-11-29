@@ -39,3 +39,9 @@
 .collectedLabel { font-size: 11px; color: #2fae55; }
 .collectedChip { border: 1px solid #d8d5ca; border-radius: 999px; padding: 4px 12px; font-size: 12px; color: #252522; background: #fff; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .errLine { font-size: 12px; color: #e2591f; }
+
+/* ONBOARDING_PIPELINE_PLAN — honest placeholders + GitHub connect form */
+.sourceOff { cursor: default; opacity: .45; }
+.soonTag { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 9px; color: #9c9a90; }
+.ghForm { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; margin-top: 4px; }
+.ghForm .composerInput { background: #fff; }

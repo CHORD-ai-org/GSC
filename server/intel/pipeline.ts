@@ -142,7 +142,7 @@ export async function processSnapshot(
   return { itemId: item.id, proposals };
 }
 
-export type CaptureOutcome = { fetched: number; imported: number; proposals: number };
+export type CaptureOutcome = { fetched: number; imported: number; proposals: number; item_ids: string[] };
 
 /**
  * Worker step for one capture task: adapter fetch → extraction → snapshot →
@@ -161,14 +161,17 @@ export async function processCaptureTask(
   const docs = await adapter.fetch(cfg, undefined, fetchImpl);
   let imported = 0;
   let proposals = 0;
+  const itemIds: string[] = [];
   for (const doc of docs) {
-    const { created } = await upsertSnapshot(db, task.source_id, doc);
+    const { created, id: snapshotId } = await upsertSnapshot(db, task.source_id, doc);
+    void snapshotId;
     if (!created) continue; // unchanged content already captured
     const result = await processSnapshot(db, config, doc, { kind: task.kind, ownerId });
+    itemIds.push(result.itemId);
     imported += 1;
     proposals += result.proposals;
   }
-  return { fetched: docs.length, imported, proposals };
+  return { fetched: docs.length, imported, proposals, item_ids: itemIds };
 }
 
 export type SourceLike = { id: string; kind: string; label: string; scope: string };
