@@ -156,6 +156,14 @@ const PROPOSAL_KIND_LABEL: Record<string, string> = {
 };
 
 export function humanizeProposalValue(kind: string, value: string): string {
+  if (kind === 'project_brief' && value.startsWith('{')) {
+    try {
+      const o = JSON.parse(value) as { summary?: unknown; questions?: unknown };
+      const n = Array.isArray(o.questions) ? o.questions.length : 0;
+      const summary = typeof o.summary === 'string' ? o.summary : '';
+      return `${summary}${n ? ` · ${n} 条能力问题` : ''}`.slice(0, 90) || '项目定义草稿';
+    } catch { /* 保留原文 */ }
+  }
   if (kind === 'metadata' && value.startsWith('{')) {
     try {
       const o = JSON.parse(value) as { name?: unknown; value?: unknown };
@@ -850,7 +858,7 @@ function BillingSection() {
                 {recommended ? <span className={bill.recommended}>{t('billing.recommended')}</span> : null}
               </div>
               <div className={bill.planPrice}>
-                ${((p.price_usd_cents * months) / 100).toFixed(2).replace(/\.00$/, '')}
+                ${((p.price_usd_cents * months) / 100).toFixed(2)}
                 <small> {yearly ? `/ ${t('billing.yearly')}` : t('billing.perMonth')}</small>
               </div>
               <p className={bill.planTag}>{t(tagKey[p.id] ?? '')}</p>

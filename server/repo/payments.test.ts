@@ -19,9 +19,9 @@ beforeAll(async () => {
 
 describe('PAYMENT_SYSTEM_PLAN batch A — v4 plans', () => {
   it('matches founder-set price points and quotas', () => {
-    expect(PLANS.pro.priceCents).toBe(99);
-    expect(PLANS.max.priceCents).toBe(399);
-    expect(PLANS.business.priceCents).toBe(299);
+    expect(PLANS.pro.priceCents).toBe(990);
+    expect(PLANS.max.priceCents).toBe(3_990);
+    expect(PLANS.business.priceCents).toBe(2_990);
     expect(PLANS.business.seats).toBe(10);
     expect(isPlan('pro')).toBe(true);
     expect(isPlan('enterprise')).toBe(false);

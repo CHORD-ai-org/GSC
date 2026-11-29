@@ -50,8 +50,14 @@ const chrome = spawn(CHROME, [
 
 try {
   const info = await waitJson(`http://127.0.0.1:${PORT}/json/version`);
-  const { send, ready } = connect(info.webSocketDebuggerUrl);
+  const { ws, send, ready } = connect(info.webSocketDebuggerUrl);
   await ready;
+  const consoleErrs = [];
+  ws.addEventListener('message', (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.method === 'Runtime.exceptionThrown') consoleErrs.push(JSON.stringify(m.params.exceptionDetails).slice(0, 400));
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') consoleErrs.push(m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 300));
+  });
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   await send('Page.enable', {}, sessionId);
@@ -67,7 +73,7 @@ try {
   const probeResult = await send('Runtime.evaluate', {
     expression: `(() => {
       const text = document.body.innerText;
-      const prices = ['$0.99', '$3.99', '$2.99'].map((p) => [p, text.includes(p)]);
+      const prices = ['$9.90', '$39.90', '$29.90'].map((p) => [p, text.includes(p)]);
       const nav = [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '账单');
       const subscribe = [...document.querySelectorAll('button')].filter((b) => b.textContent.includes('订阅')).length;
       return JSON.stringify({ nav, prices, subscribe, bodyLen: document.body.innerHTML.length,
@@ -77,6 +83,7 @@ try {
     returnByValue: true,
   }, sessionId);
   const value = probeResult.result?.value ?? '{}';
+  process.stdout.write(`[console-errs] ${JSON.stringify(consoleErrs.slice(0, 5))}\n`);
   // verify the yearly toggle actually changes prices (10-month pricing)
   const toggleProbe = await send('Runtime.evaluate', {
     expression: `(() => {
