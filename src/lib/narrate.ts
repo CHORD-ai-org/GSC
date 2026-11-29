@@ -5,7 +5,15 @@
  * 真实数据不变，只做动词映射——不改事实、不加事实。
  */
 
-export type FeedLine = { at: string; actor: string; kind: 'event' | 'proposal'; verb: string; target_title: string };
+export type FeedLine = {
+  at: string;
+  actor: string;
+  /** G9：谁做的（团队里显示「李四写下了…」；缺省沿用「你 / Agent」）。 */
+  actor_name?: string;
+  kind: 'event' | 'proposal';
+  verb: string;
+  target_title: string;
+};
 
 const EVENT_VERBS: Record<string, (title: string) => string> = {
   created: (title) => `写下了「${title}」`,
@@ -28,7 +36,7 @@ const PROPOSAL_VERBS: Record<string, (title: string) => string> = {
 };
 
 export function narrate(entry: FeedLine): string {
-  const who = entry.actor === 'user' ? '你' : 'Agent ';
+  const who = entry.actor_name ?? (entry.actor === 'user' ? '你' : 'Agent ');
   const title = titleSafe(entry);
   if (entry.kind === 'proposal') {
     const f = PROPOSAL_VERBS[entry.verb];

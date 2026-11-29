@@ -89,6 +89,8 @@ export async function resolveProposalApplying(
   db: Database,
   id: string,
   status: 'accepted' | 'rejected',
+  /** G9：谁裁决的；写进事件的 actor_id，团队里能看出是张三还是李四批的。 */
+  actorId?: string,
 ): Promise<ProposalDTO | undefined> {
   const existing = await getProposal(db, id);
   if (!existing) return undefined;
@@ -100,6 +102,7 @@ export async function resolveProposalApplying(
     await appendEvent(db as unknown as Database, {
       item_id: existing.target_id,
       actor: 'agent',
+      actor_id: actorId ?? null,
       action: 'updated',
       detail: `meta_tag | blocked: definition pending (${existing.related_definition_id.slice(4)})`,
     });
@@ -138,6 +141,7 @@ export async function resolveProposalApplying(
         await appendEvent(t, {
           item_id: existing.target_id,
           actor: 'agent',
+          actor_id: actorId ?? null,
           action: 'updated',
           detail: `meta_tag | blocked: definition pending (${existing.related_definition_id.slice(4)})`,
         });
@@ -152,6 +156,7 @@ export async function resolveProposalApplying(
         await appendEvent(t, {
           item_id: existing.target_id,
           actor: 'agent',
+          actor_id: actorId ?? null,
           action: 'updated',
           detail: `meta_tag | via proposal ${existing.id}`,
         });
@@ -173,6 +178,7 @@ export async function resolveProposalApplying(
       await appendEvent(t, {
         item_id: existing.target_id,
         actor: 'agent',
+        actor_id: actorId ?? null,
         action: 'updated',
         detail: `pending_definition | tag "${name}" ${found ? 'existed' : 'created'} via proposal ${existing.id}`,
       });
@@ -190,6 +196,7 @@ export async function resolveProposalApplying(
       await appendEvent(t, {
         item_id: existing.target_id,
         actor: 'agent',
+        actor_id: actorId ?? null,
         action: 'updated',
         detail: `cluster | via proposal ${existing.id}`,
       });

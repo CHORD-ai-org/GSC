@@ -475,7 +475,7 @@ async function hItemGet(ctx: RouteCtx): Promise<RouteResult> {
     const lastOpen = openThrottle.get(throttleKey) ?? 0;
     if (Date.now() - lastOpen > 10 * 60_000) {
       openThrottle.set(throttleKey, Date.now());
-      await appendEvent(db, { item_id: item.id, actor: 'user', action: 'opened', detail: '' });
+      await appendEvent(db, { item_id: item.id, actor: 'user', actor_id: viewerId, action: 'opened', detail: '' });
     }
   }
   return ok({ ok: true, item, relations, events: history, attribution: computeAttribution(history) });
@@ -1119,8 +1119,8 @@ async function hProposalsCreate(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hProposalResolve(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, params, body } = ctx;
-  const proposal = await resolveProposalApplying(db, params[0], (body as { status: 'accepted' | 'rejected' }).status);
+  const { db, params, body, viewerId } = ctx;
+  const proposal = await resolveProposalApplying(db, params[0], (body as { status: 'accepted' | 'rejected' }).status, viewerId);
   if (!proposal) return fail('not_found', 'Proposal not found');
   return ok({ ok: true, proposal });
 }

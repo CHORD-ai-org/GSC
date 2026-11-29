@@ -13,6 +13,8 @@ export type EventDTO = {
   item_id: string;
   at: string;
   actor: 'user' | 'agent' | 'system';
+  /** G9：谁做的（0022 迁移）。老事件为 null，展示退化。 */
+  actor_id?: string | null;
   action: EventAction;
   detail: string;
 };

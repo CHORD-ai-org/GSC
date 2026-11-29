@@ -13,6 +13,7 @@ export async function appendEvent(
     item_id: input.item_id,
     at: input.at ?? new Date(),
     actor: input.actor,
+    actor_id: input.actor_id ?? null,
     action: input.action,
     detail: input.detail,
   });
@@ -29,6 +30,7 @@ export async function listEvents(db: Database, itemId: string): Promise<EventDTO
     item_id: row.item_id,
     at: row.at.toISOString(),
     actor: row.actor as EventDTO['actor'],
+    actor_id: row.actor_id ?? null,
     action: row.action as EventAction,
     detail: row.detail,
   }));
@@ -77,6 +79,7 @@ export async function listEventsForItems(
       item_id: row.item_id,
       at: row.at.toISOString(),
       actor: row.actor as EventDTO['actor'],
+      actor_id: row.actor_id ?? null,
       action: row.action as EventAction,
       detail: row.detail,
     }));

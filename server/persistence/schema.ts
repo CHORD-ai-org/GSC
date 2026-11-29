@@ -54,6 +54,8 @@ export const events = pgTable('events', {
   item_id: text('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
   at: timestamp('at', { withTimezone: true }).notNull(),
   actor: text('actor').notNull().default('user'),
+  /* G9: 谁做的（0022）。可空——老事件没有归属，展示时退化为「有人」。 */
+  actor_id: text('actor_id'),
   action: text('action').notNull(),
   detail: text('detail').notNull().default(''),
 });

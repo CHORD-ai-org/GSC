@@ -670,6 +670,10 @@ export function ClusterDetailView({
         const rows: FeedLine[] = r.events.map((e) => ({
           at: e.at,
           actor: e.actor,
+          /* 自己的动作仍说「你」，别人的动作说名字——团队协作里这条区别很重要。 */
+          actor_name: e.actor_id && e.actor_id !== 'usr_local'
+            ? users?.find((u) => u.id === e.actor_id)?.name
+            : undefined,
           kind: 'event' as const,
           verb: e.action,
           target_title: items.find((i) => i.id === e.item_id)?.title ?? '（已删除条目）',
@@ -677,7 +681,7 @@ export function ClusterDetailView({
         setHistory(rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12));
       })
       .catch(() => setHistory([]));
-  }, [detail?.id, detail?.member_ids.join(','), items]);
+  }, [detail?.id, detail?.member_ids.join(','), items, users]);
 
   if (!detail) return <div className={styles.detailPage}><div className={styles.hint}>{t('detail.loading')}</div></div>;
 

@@ -201,6 +201,7 @@ export async function createItem(
       item_id: id,
       at: now,
       actor: body.origin ?? 'user',
+      actor_id: ownerId ?? 'usr_local',
       action: 'created',
       detail: `${body.type} created`,
     });
