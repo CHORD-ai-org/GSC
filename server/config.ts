@@ -34,6 +34,11 @@ export type Config = {
   /** U4: X OAuth——client id 缺省=未配置（状态接口如实上报）。 */
   xClientId: string;
   xClientSecret: string;
+  /** PAYMENT_SYSTEM_PLAN: PayPal REST credentials. Empty = billing endpoints report not configured. */
+  paypalClientId: string;
+  paypalClientSecret: string;
+  paypalWebhookId: string;
+  paypalEnv: 'sandbox' | 'live';
   authRequired: boolean;
 };
 
@@ -86,6 +91,10 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     fishVoice: env.GSC_FISH_VOICE ?? '',
     xClientId: env.GSC_X_CLIENT_ID ?? '',
     xClientSecret: env.GSC_X_CLIENT_SECRET ?? '',
+    paypalClientId: env.GSC_PAYPAL_CLIENT_ID ?? '',
+    paypalClientSecret: env.GSC_PAYPAL_CLIENT_SECRET ?? '',
+    paypalWebhookId: env.GSC_PAYPAL_WEBHOOK_ID ?? '',
+    paypalEnv: env.GSC_PAYPAL_ENV === 'live' ? 'live' : 'sandbox',
     authRequired: env.GSC_AUTH_REQUIRED === '1',
   };
 }
