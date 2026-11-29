@@ -222,3 +222,12 @@ compose 起套后开发/模拟都不再碰 PGlite。
   数据完好。残骸目录按惯例保全未删（`.data/pglite`、各 `postmaster.pid.stale-*`）。
 - **待决**：目录归一（pglite-billing 数据并入正主或弃用）；`.data/pglite` 残骸的最终处置；
   强杀收尾时先停 API 再动库（事故元凶仍是 taskkill/进程树清理）。
+
+
+## 2026-11-29 · LLM 配置源分裂（RESOLVED — D-127 / E1）
+
+- **现象**：设置页存 mimo 坏 key → `/api/llm/check` 401，但 agent 走 env 的 DeepSeek 实际成功；
+  「界面说不能用、系统一半正常跑」。
+- **已修**：`28fe351` —— 请求入口解析一次 effective config 注入 ctx；世代缓存写即失效；
+  `key_set` 与 `key_verified` 分离，UI 显示「已配置」与「已验证」。
+- **状态**：已解决（非现存阻塞）；旧快照保留在 GOALS_2026-11-23.md 作为历史。
