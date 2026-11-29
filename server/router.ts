@@ -142,6 +142,12 @@ import { createAuthz } from './authz.ts';
 import type { RouteCtx, RouteResult, RouteSpec } from './pipeline.ts';
 import { dispatch, fail, knownRoutes, ok } from './pipeline.ts';
 import { MCP_SERVER_INFO, MCP_TOOLS } from './mcp/tools.ts';
+/* PAYMENT_SYSTEM_PLAN batch B — PayPal channel; usdt reserved, not registered. */
+import { PayPalProvider } from './payments/paypal.ts';
+import { configuredChannels, providerFor, registerProvider } from './payments/provider.ts';
+import { handleWebhookEvent } from './payments/handler.ts';
+import { readRawBody } from './payments/rawbody.ts';
+import { createOrder, getEntitlement, isPlan, PLANS, usageSince } from './repo/payments.ts';
 
 const rateLimiter = new RateLimiter(); // O1-5: single-process bucket store
 
@@ -201,6 +207,100 @@ async function hTrashGet(ctx: RouteCtx): Promise<RouteResult> {
 
 /* M-2: MCP onboarding metadata — the Settings page renders the tool list and
    connect command from here (never hardcoded in the UI). Read-only, no secrets. */
+/* PAYMENT_SYSTEM_PLAN batch B — billing handlers. Provider registration is
+   idempotent and happens once at module load; only PayPal is registered. */
+function ensurePaypalProvider(config: Config): void {
+  if (config.paypalClientId && config.paypalClientSecret && !providerFor('paypal')) {
+    registerProvider(new PayPalProvider(config));
+  }
+}
+
+function hBillingPlans(): RouteResult {
+  return ok({
+    ok: true,
+    plans: Object.values(PLANS).map((p) => ({
+      id: p.plan, price_usd_cents: p.priceCents, bt_gb: p.btBytes / 1_000_000_000,
+      ac: p.ac, seats: p.seats, period_days: p.periodDays,
+    })),
+    usage_rates: {
+      standard: { bt_per_gb_cents: 100, ac_per_1000_cents: 300 },
+      subscriber: { bt_per_gb_cents: 50, ac_per_1000_cents: 200 },
+      max_business: { bt_per_gb_cents: 30, ac_per_1000_cents: 150 },
+    },
+    channels: configuredChannels(),
+  });
+}
+
+async function hBillingEntitlement(ctx: RouteCtx): Promise<RouteResult> {
+  const ent = await getEntitlement(ctx.db, ctx.viewerId);
+  if (!ent) return ok({ ok: true, entitlement: null });
+  const entAny = ent as unknown as Record<string, unknown>;
+  const since = entAny.period_start as Date;
+  const bt = await usageSince(ctx.db, ctx.viewerId, since, 'bt');
+  const ac = await usageSince(ctx.db, ctx.viewerId, since, 'ac');
+  return ok({
+    ok: true,
+    entitlement: {
+      plan: ent.plan, status: ent.status,
+      bt_allowance_bytes: ent.bt_allowance_bytes, ac_allowance: ent.ac_allowance,
+      period_end: ent.period_end,
+      used_bt_bytes: bt, used_ac: ac,
+      bt_ratio: ent.bt_allowance_bytes ? bt / ent.bt_allowance_bytes : 0,
+      ac_ratio: ent.ac_allowance ? ac / ent.ac_allowance : 0,
+    },
+  });
+}
+
+async function hBillingCheckout(ctx: RouteCtx): Promise<RouteResult> {
+  const config = ctx.config;
+  ensurePaypalProvider(config);
+  const provider = providerFor('paypal');
+  if (!provider) return fail('internal', 'Billing is not configured (paypal credentials missing)');
+  const body = ctx.body as { plan_id?: string; kind?: 'subscription' | 'credit_pack' } | undefined;
+  const planId = body?.plan_id ?? '';
+  if (!isPlan(planId) || planId === 'free') return fail('contract', 'Unknown or non-billable plan');
+  const kind = body?.kind === 'credit_pack' ? 'credit_pack' : 'subscription';
+  const plan = PLANS[planId];
+  const origin = ctx.url.origin || 'http://localhost:5174';
+  const result = await provider.createCheckout({
+    userId: ctx.viewerId, planId, amountUsdCents: plan.priceCents, kind,
+    returnUrl: `${origin}/settings?section=billing&checkout=return`,
+    cancelUrl: `${origin}/settings?section=billing&checkout=cancel`,
+  });
+  await createOrder(ctx.db, {
+    userId: ctx.viewerId, channel: 'paypal', kind, planId,
+    amountUsdCents: plan.priceCents, externalOrderId: result.orderId,
+  });
+  return ok({ ok: true, approve_url: result.approveUrl, order_id: result.orderId });
+}
+
+async function hBillingWebhook(ctx: RouteCtx): Promise<RouteResult> {
+  const config = ctx.config;
+  ensurePaypalProvider(config);
+  const provider = providerFor('paypal');
+  if (!provider) return fail('internal', 'Billing is not configured');
+  let raw: string;
+  try {
+    raw = await readRawBody(ctx.req);
+  } catch {
+    return fail('payload_too_large', 'Webhook payload too large');
+  }
+  let events;
+  try {
+    events = await provider.verifyWebhook({ headers: ctx.req.headers as Record<string, string | string[] | undefined>, rawBody: raw });
+  } catch (e) {
+    // Unverified signatures are rejected so PayPal retries; no business effect.
+    return fail('forbidden', `Webhook verification failed: ${e instanceof Error ? e.message : e}`);
+  }
+  for (const event of events) {
+    await handleWebhookEvent(ctx.db, {
+      channel: 'paypal', event,
+      payloadHash: PayPalProvider.payloadHash(raw),
+    });
+  }
+  return ok({ ok: true, received: events.length });
+}
+
 function hMetaMcpGet(): RouteResult {
   return ok({
     ok: true,
@@ -1515,6 +1615,10 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/items\/([^/]+)\/restore$/, ops: [{ method: 'POST', handler: hItemRestore, idem: true }] },
   { pattern: /^\/api\/items\/([^/]+)\/purge$/, ops: [{ method: 'POST', handler: hItemPurge, idem: true }] },
   { pattern: /^\/api\/search$/, ops: [{ method: 'GET', handler: hSearchGet }] },
+  { pattern: /^\/api\/billing\/plans$/, ops: [{ method: 'GET', handler: hBillingPlans }] },
+  { pattern: /^\/api\/billing\/entitlement$/, ops: [{ method: 'GET', handler: hBillingEntitlement }] },
+  { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, body: true, idem: true }] },
+  { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook }] },
   { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet }] },
   { pattern: /^\/api\/items\/([^/]+)\/outline$/, ops: [{ method: 'GET', handler: hOutlineGet }] },
   { pattern: /^\/api\/items\/([^/]+)\/outline\/ensure-titles$/, ops: [{ method: 'POST', handler: hOutlineEnsureTitles, body: true, idem: true }] },

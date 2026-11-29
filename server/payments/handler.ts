@@ -14,8 +14,9 @@ import type { WebhookEvent } from './provider.ts';
 export type WebhookOutcome = { duplicated: boolean; effect: string; userId?: string };
 
 const COMPLETED = new Set([
+  // Only money actually captured grants access. ORDER.APPROVED means the buyer
+  // clicked "agree" but no payment has happened yet — never grant on it.
   'PAYMENT.CAPTURE.COMPLETED',
-  'CHECKOUT.ORDER.APPROVED',
   'BILLING.SUBSCRIPTION.ACTIVATED',
   'BILLING.SUBSCRIPTION.RENEWED',
 ]);
