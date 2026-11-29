@@ -14,6 +14,11 @@ import { listTagDefinitions, listTagValues } from '../repo/tags.ts';
 import { suggestMetaTags } from './proposer.ts';
 
 const DEDUPE_THRESHOLD = 0.8;
+/** E2: only propose associations on strong similarity; env override for tuning. */
+function associationThreshold(): number {
+  const n = Number(process.env.GSC_ASSOCIATION_THRESHOLD);
+  return Number.isFinite(n) && n > 0 && n < DEDUPE_THRESHOLD ? n : 0.55;
+}
 
 /** Compare title + content only — ids and labels must not dilute similarity. */
 function comparableText(item: ItemDTO): string {
@@ -179,7 +184,9 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
       });
       seen.add(key('dedupe'));
       report.dedupe += 1;
-    } else if (score >= 0.4 && score < DEDUPE_THRESHOLD && !seen.has(key('association')) && !seen.has(relKey('association', b.id, a.id)) && underCap('association', a.id)) {
+    /* E2: raise association gate 0.4 → 0.55 (env override for tuning). Shared
+       vocabulary at 0.4 produced 17 low-signal proposals in the 2026-11-29 audit. */
+    } else if (score >= associationThreshold() && score < DEDUPE_THRESHOLD && !seen.has(key('association')) && !seen.has(relKey('association', b.id, a.id)) && underCap('association', a.id)) {
       await createProposal(db, {
         kind: 'association',
         target_id: a.id,

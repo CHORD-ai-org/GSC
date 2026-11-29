@@ -881,6 +881,56 @@ export default function App() {
     });
   }
 
+  /** G10 M1：项目里加一条能力问题（CQ）。CQ 是 item，因此可直接点开详情页编辑。 */
+  async function createCqEntry(clusterId: string, input: { question: string; axis: string; done: string }) {
+    await run('cq.create', async () => {
+      const created = await api.createItem({
+        type: 'object.competency_question',
+        title: input.question.trim().slice(0, 40) || '能力问题',
+        domain: 'knowledge',
+        origin: 'user',
+        fields: {
+          question: input.question,
+          axis: input.axis,
+          done_looks_like: input.done,
+        },
+      });
+      if (!created.item) throw new Error('Unexpected create response');
+      await api.addClusterMember(clusterId, created.item.id);
+      return true;
+    });
+  }
+
+  /** G10 M3：用材料起草项目定义，产出提案（人裁决后才建 CQ）。 */
+  async function draftBriefEntry(clusterId: string) {
+    await run('cq.brief', async () => {
+      await api.draftProjectBrief(clusterId);
+      return true;
+    });
+  }
+
+  /** G10 M2：材料回答能力问题（answers 边）；撤下与删问题都走同一套刷新。 */
+  async function linkAnswerEntry(cqId: string, itemId: string) {
+    await run('cq.link', async () => {
+      await api.createRelation({ kind: 'answers', from_id: cqId, to_id: itemId, created_by: 'user' });
+      return true;
+    });
+  }
+
+  async function unlinkAnswerEntry(relationId: string) {
+    await run('cq.unlink', async () => {
+      await api.deleteRelation(relationId);
+      return true;
+    });
+  }
+
+  async function deleteCqEntry(cqId: string) {
+    await run('cq.delete', async () => {
+      await api.deleteItem(cqId);
+      return true;
+    });
+  }
+
   async function shareClusterEntry(name: string, role: api.ShareRole) {
     if (!clusterId) return;
     await run('share.create', async () => {
@@ -1187,6 +1237,13 @@ export default function App() {
             onPropose={proposeForSegments}
             proposals={proposals}
             onResolve={resolveProposalEntry}
+            onBulkReject={async (kind) => {
+              await run('proposal.bulkReject', async () => {
+                const result = await api.rejectProposalsBulk({ kind });
+                await loadProposals();
+                return result;
+              });
+            }}
             onDetect={detectNow}
             tagDefinitions={tagDefinitions}
             onNavigate={(v) => go(v)}
@@ -1222,6 +1279,11 @@ export default function App() {
               onOpenItem={openItemInPage}
               onShare={shareClusterEntry}
               onRevoke={revokeShareEntry}
+              onCreateCq={(input) => createCqEntry(selectedCluster?.id ?? clusterId, input)}
+              onLinkAnswer={linkAnswerEntry}
+              onUnlinkAnswer={unlinkAnswerEntry}
+              onDeleteCq={deleteCqEntry}
+              onDraftBrief={() => draftBriefEntry(selectedCluster?.id ?? clusterId)}
               pendingProposals={proposals}
               onResolve={async (id, status) => {
                 await resolveProposalEntry({ id } as ProposalDTO, status);

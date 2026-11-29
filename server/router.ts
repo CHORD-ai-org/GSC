@@ -57,7 +57,7 @@ import {
   removeClusterMember,
   updateCluster,
 } from './repo/clusters.ts';
-import { createProposal, listProposals, resolveProposalApplying } from './repo/proposals.ts';
+import { createProposal, listProposals, rejectProposalsBulk, resolveProposalApplying } from './repo/proposals.ts';
 import { proposeProjectBrief } from './agent/project-brief.ts';
 import { ensureOutlineNodes, listOutline } from './repo/outline.ts';
 import { suggestTitles } from './agent/titler.ts';
@@ -1170,6 +1170,23 @@ async function hProposalResolve(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, proposal });
 }
 
+/* E2 — bulk reject only. Acceptance stays per-proposal: a bulk accept would
+   write dozens of tags/relations at once with no review. */
+async function hProposalsBatchReject(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, body, viewerId } = ctx;
+  const b = (body ?? {}) as { kind?: unknown; ids?: unknown };
+  if (b.kind !== undefined && typeof b.kind !== 'string') return fail('contract', 'kind must be a string');
+  if (b.ids !== undefined && (!Array.isArray(b.ids) || b.ids.length > 200 || b.ids.some((id) => typeof id !== 'string'))) {
+    return fail('contract', 'ids must be an array of at most 200 strings');
+  }
+  const result = await rejectProposalsBulk(db, {
+    kind: typeof b.kind === 'string' ? b.kind : undefined,
+    ids: Array.isArray(b.ids) ? b.ids as string[] : undefined,
+    actorId: viewerId,
+  });
+  return ok({ ok: true, ...result });
+}
+
 async function hAgentPropose(ctx: RouteCtx): Promise<RouteResult> {
   const { config, secretsDir, body } = ctx;
   const chunks = (body as Record<string, unknown>)?.chunks;
@@ -1836,6 +1853,7 @@ export const ROUTES: RouteSpec[] = [
       { method: 'POST', handler: hProposalsCreate, validate: validateCreateProposalBody, validateMessage: 'Invalid create proposal body', idem: true },
     ],
   },
+  { pattern: /^\/api\/proposals\/batch-reject$/, ops: [{ method: 'POST', handler: hProposalsBatchReject, body: true }] },
   { pattern: /^\/api\/proposals\/([^/]+)\/resolve$/, ops: [{ method: 'POST', handler: hProposalResolve, validate: validateResolveProposalBody, validateMessage: 'Invalid resolve proposal body', idem: true }] },
   {
     pattern: /^\/api\/sources$/,

@@ -785,6 +785,7 @@ export const STRINGS: Record<string, StringPair> = {
   'lu.runDetector': { zh: '运行 Detector', en: 'Run Detector' },
   'lu.detectorHint': { zh: '查重 · 关联候选 · 缺来源检查（增量）', en: 'Dedupe · association candidates · missing-source checks (incremental)' },
   'lu.queueEmpty': { zh: '队列为空。', en: 'Queue is empty.' },
+  'lu.rejectAll': { zh: '全部拒绝', en: 'Reject all' },
   'lu.resolveOnly': { zh: '接受=标记已审', en: 'Accept = mark reviewed' },
   'lu.agentUnavailable': { zh: 'Agent 不可用（需配置模型）。其余流程不受影响。', en: 'Agent unavailable (model not configured). The rest of the flow is unaffected.' },
 

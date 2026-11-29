@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { proposals } from '../persistence/schema.ts';
-import { updateItem } from './items.ts';
+import { createItem, updateItem } from './items.ts';
 import { appendEvent } from './events.ts';
 import { createRelation } from './relations.ts';
 import { applyOutlineTitle } from './outline.ts';
@@ -200,7 +200,116 @@ export async function resolveProposalApplying(
         action: 'updated',
         detail: `cluster | via proposal ${existing.id}`,
       });
+    } else if (existing.kind === 'project_brief') {
+      /* G10 M3：把起草的定义落成真东西——3 条 CQ + 每条的材料来源边 + 定义卡内容。
+         target_id 是「项目定义」锚点条目（事件外键必须指向 item），cluster 在 payload 里。 */
+      const payload = parseBriefPayload(existing.proposed_value);
+      const clusterId = payload?.cluster_id || existing.related_id || '';
+      if (payload && clusterId) {
+        for (const q of payload.questions) {
+          const cq = await createItem(t, {
+            type: 'object.competency_question',
+            title: q.question.slice(0, 60),
+            domain: 'knowledge',
+            origin: 'agent',
+            fields: { question: q.question, axis: q.axis, done_looks_like: q.done_looks_like },
+          });
+          await addClusterMember(t, clusterId, cq.id);
+          for (const sourceId of q.source_ids) {
+            /* 来源条目可能已被删；单条失败不该让整份定义落不下来。 */
+            try {
+              await createRelation(t, {
+                kind: 'derived_from',
+                from_id: cq.id,
+                to_id: sourceId,
+                note: 'from project brief',
+                created_by: 'agent',
+              }, actorId);
+            } catch { /* 跳过失效来源 */ }
+          }
+        }
+        /* 锚点条目存「一句话目标 + 不做什么」，成为项目的可读定义卡。 */
+        const text = [payload.summary, ...payload.boundaries.map((b) => `不做：${b}`)]
+          .filter(Boolean)
+          .join('\n');
+        if (text) await updateItem(t, existing.target_id, { fields: { content_text: text } });
+      }
+      await appendEvent(t, {
+        item_id: existing.target_id,
+        actor: 'agent',
+        actor_id: actorId ?? null,
+        action: 'updated',
+        detail: `project_brief | ${payload ? payload.questions.length : 0} questions`,
+      });
     }
     return resolved;
   }) as Promise<ProposalDTO | undefined>;
+}
+
+/** G10 M3：brief 提案的载荷（ProjectBrief JSON）。结构不对就整体放弃，不做半套。 */
+type BriefPayload = {
+  cluster_id: string;
+  summary: string;
+  boundaries: string[];
+  questions: {
+    question: string;
+    axis: 'info' | 'trajectory' | 'vision' | 'position';
+    done_looks_like: string;
+    source_ids: string[];
+  }[];
+};
+
+function parseBriefPayload(value: string): BriefPayload | null {
+  try {
+    const b = JSON.parse(value) as Record<string, unknown>;
+    const rows = Array.isArray(b.questions) ? b.questions : [];
+    const questions: BriefPayload['questions'] = [];
+    for (const raw of rows) {
+      if (typeof raw !== 'object' || raw === null) continue;
+      const q = raw as Record<string, unknown>;
+      if (typeof q.question !== 'string' || !q.question.trim()) continue;
+      const axis = ['info', 'trajectory', 'vision', 'position'].includes(String(q.axis))
+        ? (q.axis as BriefPayload['questions'][number]['axis'])
+        : 'info';
+      questions.push({
+        question: q.question.trim(),
+        axis,
+        done_looks_like: typeof q.done_looks_like === 'string' ? q.done_looks_like.trim() : '',
+        source_ids: Array.isArray(q.source_ids) ? q.source_ids.filter((x): x is string => typeof x === 'string') : [],
+      });
+      if (questions.length >= 3) break;
+    }
+    if (questions.length === 0) return null;
+    return {
+      cluster_id: typeof b.cluster_id === 'string' ? b.cluster_id : '',
+      summary: typeof b.summary === 'string' ? b.summary.trim() : '',
+      boundaries: Array.isArray(b.boundaries)
+        ? b.boundaries.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        : [],
+      questions,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * E2 — bulk rejection. Rejection has no side effects (unlike acceptance), so it
+ * is safe to apply across a whole kind. Each row keeps its own event trace.
+ */
+export async function rejectProposalsBulk(
+  db: Database,
+  input: { kind?: string; ids?: string[]; actorId?: string },
+): Promise<{ rejected: number; ids: string[] }> {
+  const pending = await listProposals(db, 'pending');
+  const selected = pending.filter((p) => {
+    if (input.ids?.length) return input.ids.includes(p.id);
+    return input.kind ? p.kind === input.kind : true;
+  });
+  const ids: string[] = [];
+  for (const p of selected) {
+    const result = await resolveProposalApplying(db, p.id, 'rejected', input.actorId);
+    if (result) ids.push(p.id);
+  }
+  return { rejected: ids.length, ids };
 }

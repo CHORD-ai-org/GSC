@@ -59,6 +59,7 @@ export function LightUpStudio({
   onPropose,
   proposals,
   onResolve,
+  onBulkReject,
   onDetect,
   tagDefinitions,
   onNavigate,
@@ -71,6 +72,7 @@ export function LightUpStudio({
   onPropose: (rows: { title: string; content: string }[]) => Promise<{ index: number; semantic_name: string }[]>;
   proposals: ProposalDTO[];
   onResolve: (proposal: ProposalDTO, status: 'accepted' | 'rejected') => Promise<void>;
+  onBulkReject: (kind: string) => Promise<void>;
   onDetect: () => Promise<void>;
   tagDefinitions: TagDefinitionDTO[];
   onNavigate: (view: 'raw' | 'overview') => void;
@@ -632,8 +634,21 @@ export function LightUpStudio({
                 </div>
                 {proposals.length === 0 ? (
                   <div className={styles.sourceNote}>{t('lu.queueEmpty')}</div>
-                ) : proposals.map((p) => (
-                  <div key={p.id} className={styles.createdRow}>
+                ) : Object.entries(proposals.reduce<Record<string, ProposalDTO[]>>((acc, p) => {
+                  (acc[p.kind] ??= []).push(p);
+                  return acc;
+                }, {})).map(([kind, group]) => (
+                  <div key={kind} className={styles.reviewGroup}>
+                    <div className={styles.bulkBar}>
+                      <span className={styles.cName}>{kind}</span>
+                      <span className={styles.stateNote}>{group.length}</span>
+                      <span className={styles.spacer} />
+                      <button type="button" className={styles.ghost} disabled={busy} onClick={() => void onBulkReject(kind)}>
+                        {t('lu.rejectAll')}
+                      </button>
+                    </div>
+                    {group.map((p) => (
+                      <div key={p.id} className={styles.createdRow}>
                     <span className={styles.cName} style={{ fontSize: 13 }}>{p.kind}</span>
                     <span className={styles.cType}>{humanizeProposalValue(p.kind, p.proposed_value)}</span>
                     <span className={styles.cSrc}>{p.source} · {p.rationale}</span>
@@ -648,6 +663,8 @@ export function LightUpStudio({
                     ) : (
                       <span className={styles.stateNote}>{p.status}</span>
                     )}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </>

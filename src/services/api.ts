@@ -209,6 +209,7 @@ export type ApiResponse =
   | McpMetaResponse
   | OutlineResponse
   | OutlineEnsureResponse
+  | { ok: true; rejected: number; ids: string[] }
   | BillingPlansResponse
   | BillingEntitlementResponse
   | BillingCheckoutResponse
@@ -529,6 +530,13 @@ export function listProposals(status?: string): Promise<ProposalListResponse> {
 
 export function createProposal(body: unknown): Promise<ProposalDetailResponse> {
   return request<ProposalDetailResponse>('/api/proposals', { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** E2 — reject only. Acceptance stays per-proposal by design. */
+export function rejectProposalsBulk(input: { kind?: string; ids?: string[] }): Promise<{ ok: true; rejected: number; ids: string[] }> {
+  return request<{ ok: true; rejected: number; ids: string[] }>('/api/proposals/batch-reject', {
+    method: 'POST', body: JSON.stringify(input),
+  });
 }
 
 export function resolveProposal(id: string, status: 'accepted' | 'rejected'): Promise<ProposalDetailResponse> {
