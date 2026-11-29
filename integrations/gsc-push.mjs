@@ -5,6 +5,10 @@
  * as a grouped batch (client × project × session). No semantics — naming,
  * classification and block assignment stay with the GSC pipeline (D-042).
  *
+ * AGENT_MEMORY_HOOK_PLAN batch A: automatic hook pushes (--codex-event) pass
+ * a worth-saving filter and only send the LAST user turn onward (incremental,
+ * not the whole rollout). Explicit pushes (--file / --stdin) are never filtered.
+ *
  * Usage:
  *   node gsc-push.mjs --client codex --project GSC --session abc123 --file excerpt.txt
  *   node gsc-push.mjs --client opencode --project GSC --session s1 --stdin --title "round"
@@ -28,9 +32,54 @@ function fail(msg) {
   process.exit(1);
 }
 
-/** Extract text from a codex rollout JSONL (best-effort: format is not a stable API). */
-function harvestCodexRollout(text) {
-  const docs = [];
+/* ── AGENT_MEMORY_HOOK_PLAN batch A — worth-saving heuristic (rule-based, no LLM) ── */
+
+/** Signals worth remembering: corrections/preferences, decisions, key outputs. */
+const SIGNAL_RULES = [
+  /不用|别用|不要用|改用|换成|以后(都|就)|实际上|其实(我们|应该)/,
+  /prefer\b|instead|rather than|no longer|switch(ed)? to|use \S+ instead/i,
+  /决定|拍板|定下来|方案定为|定了[：，,]|go with|decided to|we'?ll (use|go)/i,
+];
+/** Key output: a file path near an action verb (either order). */
+const ACTION_PATH_RULES = [
+  /(?:修|改|加|删|重构|更新)[^\n]{0,40}[\w./\\-]+\.[A-Za-z]{1,4}\b/,
+  /[\w./\\-]+\.[A-Za-z]{1,4}\b[^\n]{0,40}(?:修|改|加|删|重构|更新)/,
+  /(?:fix|add|remove|refactor|update|clean)[^\n]{0,40}[\w./\\-]+\.[A-Za-z]{1,4}\b/i,
+  /[\w./\\-]+\.[A-Za-z]{1,4}\b[^\n]{0,40}(?:fix|add|remove|refactor|update)/i,
+];
+
+/** Ratio of fenced/indented code vs prose — pure code dumps are noise. */
+export function codeRatio(text) {
+  const lines = text.split('\n').filter((l) => l.trim().length > 0);
+  if (lines.length === 0) return 1;
+  let code = 0;
+  let inFence = false;
+  for (const l of lines) {
+    if (/^\s*```/.test(l)) { inFence = !inFence; code += 1; continue; }
+    if (inFence || (/^\s{4,}\S/.test(l) && !/[。，；！？.!?]\s*$/.test(l))) code += 1;
+  }
+  return code / lines.length;
+}
+
+/** Rule-based worth-saving decision. Deliberately forgiving: parse/format drift = push. */
+export function worthSaving(text) {
+  const t = (text ?? '').trim();
+  if (t.length < 6) return false; // noise ("好的", "ok")
+  if (codeRatio(t) > 0.8) return false; // pure code dump
+  if (SIGNAL_RULES.some((r) => r.test(t))) return true; // strong signal beats any length
+  if (t.length >= 20 && ACTION_PATH_RULES.some((r) => r.test(t))) return true; // file+action output
+  return false;
+}
+
+/** Keep only messages from the LAST user turn onward (incremental, not whole rollout). */
+export function lastTurnMessages(messages) {
+  const lastUser = messages.map((m) => m.role).lastIndexOf('user');
+  return lastUser < 0 ? messages : messages.slice(lastUser);
+}
+
+/** Extract messages from a codex rollout JSONL (best-effort: format is not a stable API). */
+export function harvestCodexRollout(text) {
+  const messages = [];
   for (const line of text.split('\n')) {
     if (!line.includes('"response_item"')) continue;
     let rec;
@@ -46,10 +95,10 @@ function harvestCodexRollout(text) {
       .filter(Boolean)
       .join('\n');
     if (body.trim()) {
-      docs.push({ title: `${p.role ?? 'turn'} · ${body.trim().slice(0, 24)}`, content_text: body.trim() });
+      messages.push({ role: String(p.role ?? 'assistant'), body: body.trim() });
     }
   }
-  return docs;
+  return messages;
 }
 
 async function main() {
@@ -61,7 +110,8 @@ async function main() {
   let text = '';
 
   const eventIdx = args.indexOf('--codex-event');
-  if (eventIdx >= 0) {
+  const isAutoHook = eventIdx >= 0;
+  if (isAutoHook) {
     const raw = args[eventIdx + 1] ?? '{}';
     let ev = {};
     try {
@@ -71,7 +121,9 @@ async function main() {
     }
     client = 'codex';
     project = opt('--project', path.basename(process.cwd()));
-    sessionId = opt('--session', ev['thread-id'] ?? ev.thread_id ?? process.env.CODEX_THREAD_ID ?? ev['turn-id'] ?? String(Date.now()));
+    // Session-stable id: repeated notifies of the same turn dedupe by content hash;
+    // the group stays one conversation instead of one group per turn.
+    sessionId = opt('--session', ev['thread-id'] ?? ev.thread_id ?? process.env.CODEX_THREAD_ID ?? `codex-${Date.now()}`);
     title = title || `codex turn ${ev['turn-id'] ?? ''}`.trim();
     // locate the session rollout (format not stable — harvest best-effort)
     const root = path.join(os.homedir(), '.codex', 'sessions');
@@ -102,11 +154,17 @@ async function main() {
   if (!sessionId) sessionId = `s-${Date.now()}`;
 
   const isRollout = text.includes('"response_item"');
-  const docs = isRollout
-    ? harvestCodexRollout(text)
-    : [{ title: title || `${client} session ${sessionId}`, content_text: text.trim() }];
+  let docs;
+  if (isRollout) {
+    const messages = harvestCodexRollout(text);
+    const turn = lastTurnMessages(messages); // incremental: last user turn onward
+    const kept = (isAutoHook ? turn : messages).filter((m) => (isAutoHook ? worthSaving(m.body) : true));
+    docs = kept.map((m) => ({ title: `${m.role} · ${m.body.slice(0, 24)}`, content_text: m.body }));
+  } else {
+    docs = [{ title: title || `${client} session ${sessionId}`, content_text: text.trim() }];
+  }
   if (docs.length === 0) {
-    process.stdout.write('[gsc-push] nothing to push (0 docs)\n');
+    process.stdout.write('[gsc-push] nothing worth saving (filtered)\n');
     return;
   }
 
@@ -125,4 +183,6 @@ async function main() {
   process.stdout.write(`[gsc-push] ok — imported ${out.imported}, skipped ${out.skipped}, block_proposals ${out.block_proposals}\n`);
 }
 
-main().catch((e) => fail(e instanceof Error ? e.message : String(e)));
+/* Run as CLI only; importable for tests (AGENT_MEMORY_HOOK_PLAN batch A). */
+const isCli = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('gsc-push.mjs');
+if (isCli) main().catch((e) => fail(e instanceof Error ? e.message : String(e)));
