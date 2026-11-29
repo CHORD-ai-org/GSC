@@ -163,6 +163,9 @@ PayPal 官方口径（以欧洲商户页为例，2026-02/11 更新）：
 
 **战略契合点（值得记住）**：Coinbase Business 已支持通过 **x402**（机器对机器支付开放标准）让 AI agent 直接付款，USDC 即时结算、无拒付。这对 GSC「给 agent 用的上下文基础设施」是天然契合——但**应评估 x402 + USDC，而不是 USDT**，且前提是有合规的境外主体。
 
+**落地计划**：见 `PAYMENT_SYSTEM_PLAN.md`——渠道抽象层预留 USDT（表字段允许 `usdt`、webhook 验签接口、金额统一 USD cents、
+entitlement 不绑渠道），但不写 USDT 适配器、价格源与 UI 入口。一期只实现 PayPal。
+
 **建议分期**：
 1. **P0（当前）**：只做 PayPal 企业账户 + 托管 Checkout；USDT 不进财务模型。
 2. **P1（有境外主体后）**：接入合规网关（Coinbase Business 或同类）作为第二通道，订单层加 `channel` 字段，复用同一 entitlement 状态机。
