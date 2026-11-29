@@ -153,6 +153,8 @@ import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
 import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
 import { createOrder, getEntitlement, isPlan, PLANS, usageSince } from './repo/payments.ts';
+/* E7 — local invite codes. */
+import { createInviteCode, redeemInviteCode } from './repo/invites.ts';
 /* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
 import { recentAgentMemories, pendingProposalCount } from './repo/memory.ts';
 
@@ -990,6 +992,27 @@ async function hClusterEntities(ctx: RouteCtx): Promise<RouteResult> {
   if (role === 'view') return fail('forbidden', 'View-only share cannot propose entities');
   const result = await proposeEntityMap(ctx.db, ctx.params[0]);
   return ok({ ok: true, ...result }, 201);
+}
+
+/* E7 — local invite link: owner mints a signed code, nobody needs CHORD login. */
+async function hClusterInviteCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params, secretsDir } = ctx;
+  const denied = await clusterOwnerOnly(ctx, params[0], 'Only the owner can invite');
+  if (denied) return denied;
+  const b = (ctx.body ?? {}) as { role?: string; ttl_hours?: number };
+  const role = b.role === 'edit' || b.role === 'manage' ? b.role : 'view';
+  const ttl = typeof b.ttl_hours === 'number' && Number.isFinite(b.ttl_hours) ? b.ttl_hours : 72;
+  const invite = createInviteCode(secretsDir, { clusterId: params[0], role, ttlHours: ttl });
+  return ok({ ok: true, ...invite }, 201);
+}
+
+async function hClusterInviteRedeem(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, secretsDir, body } = ctx;
+  const b = (body ?? {}) as { code?: string; name?: string };
+  if (typeof b.code !== 'string' || !b.code) return fail('contract', 'code is required');
+  const result = await redeemInviteCode(db, secretsDir, b.code, b.name ?? '');
+  if (!result.ok) return fail(result.reason === 'invalid' ? 'contract' : result.reason === 'expired' ? 'conflict' : 'internal', result.reason);
+  return ok({ ok: true, userId: result.userId, role: result.role, expiresAt: result.expiresAt });
 }
 
 async function hClusterShareCreate(ctx: RouteCtx): Promise<RouteResult> {
@@ -1875,6 +1898,8 @@ export const ROUTES: RouteSpec[] = [
     ],
   },
   { pattern: /^\/api\/clusters\/([^/]+)\/shares\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hClusterShareRevoke, idem: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/invite$/, ops: [{ method: 'POST', handler: hClusterInviteCreate, body: true }] },
+  { pattern: /^\/api\/invites\/redeem$/, ops: [{ method: 'POST', handler: hClusterInviteRedeem, body: true }] },
   {
     pattern: /^\/api\/proposals$/,
     ops: [
