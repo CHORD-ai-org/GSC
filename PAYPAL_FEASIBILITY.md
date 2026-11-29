@@ -53,6 +53,18 @@ Status: `PROPOSED` — 2026-11-28。事实来自 PayPal 官方页面/开发者�
 
 **对 GSC 的影响**：按 §2 走中国企业账户时，财务模型要按「收款 → 跨境收款结汇 → 人民币入账」设计，不能假设美元余额可长期停留。若想留美元余额，需用个人 PayPal 账户或美国主体账户，但个人卖家账户不适合 API 化订阅。
 
+**个人 PayPal 账户能否用于 GSC？——不能作为正式方案**（2026-11-29 补，官方开发者文档）：
+
+| 能力 | 个人卖家账户 | 依据 |
+|---|---|---|
+| 生产 REST API（Orders v2 + webhook + entitlement 自动开通） | ❌ | PayPal 开发者文档：上线集成必须 **PayPal Business account in good standing** |
+| Subscriptions 订阅自动续费 | ❌ | 集成前置条件：需 enabled for Subscriptions 的 Business account；中国官网：订阅收费在企业账户后台开启 |
+| Usage-based Billing（按量计费） | ❌ | 需 Business account + **Expanded Checkout 批准** |
+| 付款链接 / 二维码 / 复制粘贴付款按钮 | ✅ | 个人卖家账户支持「无编程全球收单」，适合一次性买断 + 人工开通 |
+| 跨境收款到境内个人银行卡 | ✅ | 个人卖家账户支持 |
+
+**结论**：GSC 的订阅 + 按量计费 + webhook 自动授权链路**必须企业账户**。个人卖家账户只能在 MVP 阶段用来验证付费意愿（付款链接收买断、人工开 entitlement），是临时方案，不能作为正式收款架构。
+
 ## 3. 技术链路（Orders v2 + webhook）
 
 ```
