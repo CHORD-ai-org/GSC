@@ -67,7 +67,7 @@ try {
   const probeResult = await send('Runtime.evaluate', {
     expression: `(() => {
       const text = document.body.innerText;
-      const prices = ['$9.90', '$39.90', '$29.90'].map((p) => [p, text.includes(p)]);
+      const prices = ['$0.99', '$3.99', '$2.99'].map((p) => [p, text.includes(p)]);
       const nav = [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '账单');
       const subscribe = [...document.querySelectorAll('button')].filter((b) => b.textContent.includes('订阅')).length;
       return JSON.stringify({ nav, prices, subscribe, bodyLen: document.body.innerHTML.length,

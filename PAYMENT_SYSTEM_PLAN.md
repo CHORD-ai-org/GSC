@@ -94,7 +94,7 @@ Status: `EXECUTED` — 2026-11-29（D-120）。四批 A/B/C/D 全部落地（bb9
 
 ## 6. 待决策（P0，不拍不能进批次 B）
 
-1. ~~**价格点定稿**~~ — **已定**（2026-11-29）：Pro $9.9 / Max $39.9 / Business $29.9（团队领导人）/ 按量且订阅用户享优惠价。见 `PRICING_PLAN.md` v4。
+1. ~~**价格点定稿**~~ — **已定**（2026-11-29）：Pro $0.99 / Max $3.99 / Business $2.99（团队领导人；同日 ×1/10，内含额度未减——开收款前须重调，见 PRICING_PLAN §5）。见 `PRICING_PLAN.md` v4。
 2. **先做哪种**：建议先 credit pack 买断（Orders v2 单笔最简单）跑通闭环，订阅（Subscriptions）紧随；还是两个一起？
 3. **Sandbox 凭证**：谁提供 PayPal 企业账户开发者凭证？无凭证时 B/C/D 只能用桩验收。
 4. **事务邮件服务**：Railway Pro 以下阻断出站 SMTP——80%/100% 提醒用 SendGrid/Postmark 还是先只做 UI 红条？

@@ -24,9 +24,9 @@ export type PlanQuota = { plan: string; btBytes: number; ac: number; seats: numb
 /** v4 plans (PRICING_PLAN.md). BT GB = 10^9 bytes. */
 export const PLANS: Record<string, PlanQuota> = {
   free: { plan: 'free', btBytes: 1_000_000_000, ac: 500, seats: 1, priceCents: 0, periodDays: 30 },
-  pro: { plan: 'pro', btBytes: 15_000_000_000, ac: 1_500, seats: 1, priceCents: 990, periodDays: 30 },
-  max: { plan: 'max', btBytes: 80_000_000_000, ac: 8_000, seats: 3, priceCents: 3_990, periodDays: 30 },
-  business: { plan: 'business', btBytes: 60_000_000_000, ac: 6_000, seats: 10, priceCents: 2_990, periodDays: 30 },
+  pro: { plan: 'pro', btBytes: 15_000_000_000, ac: 1_500, seats: 1, priceCents: 99, periodDays: 30 },
+  max: { plan: 'max', btBytes: 80_000_000_000, ac: 8_000, seats: 3, priceCents: 399, periodDays: 30 },
+  business: { plan: 'business', btBytes: 60_000_000_000, ac: 6_000, seats: 10, priceCents: 299, periodDays: 30 },
 };
 
 export function isPlan(id: string): id is keyof typeof PLANS {
