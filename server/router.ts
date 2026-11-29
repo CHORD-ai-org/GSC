@@ -59,6 +59,9 @@ import {
 } from './repo/clusters.ts';
 import { createProposal, listProposals, rejectProposalsBulk, resolveProposalApplying } from './repo/proposals.ts';
 import { proposeProjectBrief } from './agent/project-brief.ts';
+/* G10 M4/M5 — entity map + export self-check. */
+import { buildProjectExport } from './agent/export.ts';
+import { proposeEntityMap } from './agent/entities.ts';
 import { ensureOutlineNodes, listOutline } from './repo/outline.ts';
 import { suggestTitles } from './agent/titler.ts';
 import {
@@ -973,6 +976,22 @@ async function hClusterBriefCreate(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, proposal_id: result.proposal_id, brief: result.brief }, 201);
 }
 
+/* G10 M5 — export only after the three self-checks are computed. */
+async function hClusterExport(ctx: RouteCtx): Promise<RouteResult> {
+  const result = await buildProjectExport(ctx.db, ctx.params[0] ?? '');
+  if (!result) return fail('not_found', 'Cluster not found');
+  return ok({ ok: true, export: result });
+}
+
+/* G10 M4 — entity map. Proposals only; never writes object.* directly. */
+async function hClusterEntities(ctx: RouteCtx): Promise<RouteResult> {
+  const role = await ctx.authz.clusterRole(ctx.params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role === 'view') return fail('forbidden', 'View-only share cannot propose entities');
+  const result = await proposeEntityMap(ctx.db, ctx.params[0]);
+  return ok({ ok: true, ...result }, 201);
+}
+
 async function hClusterShareCreate(ctx: RouteCtx): Promise<RouteResult> {
   const { db, params } = ctx;
   const denied = await clusterOwnerOnly(ctx, params[0], 'Only the owner can manage shares');
@@ -1846,6 +1865,8 @@ export const ROUTES: RouteSpec[] = [
       { method: 'POST', handler: hClusterBriefCreate, idem: true },
     ],
   },
+  { pattern: /^\/api\/clusters\/([^/]+)\/export$/, ops: [{ method: 'GET', handler: hClusterExport }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/entities$/, ops: [{ method: 'POST', handler: hClusterEntities, idem: true }] },
   {
     pattern: /^\/api\/clusters\/([^/]+)\/shares$/,
     ops: [
