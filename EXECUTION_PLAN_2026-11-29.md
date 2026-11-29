@@ -1,6 +1,6 @@
 # EXECUTION_PLAN_2026-11-29.md — 收口计划（对照 GOALS 实测缺口）
 
-Status: `PROPOSED` — 2026-11-29
+Status: `EXECUTED` — 2026-11-29。E1/E2/E3/E4/E5/E6/E7/E8/E9 全部完成；全量测试 308 passed + 1 skipped（71 文件，串行）。三决策：E1 现代化方案（单一有效配置+世代缓存+验证状态）、E2 只批量拒绝、E7 本地邀请码。
 来源：GOALS_2026-11-23.md 十目标 + 2026-11-29 实测（items 31 / sources 2 / schedules 0 / profile 0 /
 pending 提案 40 / LLM 探针 401 而 agent 调用成功）。
 原则：**先修「让人误判的系统」，再修「让人没事干的功能」**。每项都有可跑的验收。

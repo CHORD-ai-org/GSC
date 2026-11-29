@@ -1615,3 +1615,38 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   发送失败可见提示（chat.sendFailed）；`gsc-chat-refresh` 事件接 App 侧首条消息落库后的刷新。
 - **Status:** `DECIDED`。CDP 两轮消息复演通过（开始页→/chat/:id→二轮吸底，截图 fix-chat1/2.png）；
   vitest 296+1skip 全绿。LLM key 401 依旧只出 fallback 计划（外部阻塞不变）。
+
+## D-126 — 项目定义（brief）生成：锚点条目 + derived_from 血统（2026-11-29，G10 M3）
+
+- **Decision:** 起草项目定义产出的是一份 `project_brief` 提案，不是直接写入。载荷 JSON 存在
+  `proposals.proposed_value`（临时载体，≤3 条问题），接受后才拆成真条目。
+- **锚点：** `proposals.target_id` 是 items 外键，项目本身不是 item，所以每个项目有一张
+  `source_label = project_def:<cluster_id>` 的定义卡条目当锚点；接受时把「一句话目标 + 不做什么」
+  写进它的 `content_text`，成为可读可改的项目定义。
+- **血统 vs 答案：** 每条 CQ 与它依据的材料建 `derived_from`（问题来自这份材料），**不建 `answers`**
+  ——材料里有线索不等于问题已被回答，覆盖率仍从 0 开始。口径不自己放宽。
+- **降级：** 无 key 或调用失败 → 模板草稿，`generated_by='template'`，UI 明写「模板草稿（模型未参与）」。
+- **附带修：** `onboarding.test.ts` 原先依赖真实 DNS 解析 example.com（离网必红），改为 mock
+  `node:dns/promises` 返回公网地址，SSRF 语义仍被验证。
+- **Status:** `DECIDED`，298 passed / 1 skipped。
+
+## D-123 — Execution plan 2026-11-29: nine items closed (DECIDED)
+
+- **Decision (2026-11-29):** Execute EXECUTION_PLAN_2026-11-29.md. Founder decisions: E1 must use a
+  modern unified-config design (not "settings vs env, pick one"); E2 bulk reject only (accept stays
+  per-proposal); E7 local invite codes (not waiting for CHORD).
+- **Landed:** E1 single effective config at router entry + generation cache + key_verified;
+  E2 batch-reject API + grouped LightUp UI + association gate 0.55; E3 one real web schedule cycle;
+  E4 profile proposals now anchor tag_user_profile (confirmed values appear); E5 one projection for
+  cluster+context with MCP same shape; E6 G7 3/3 model-generated uiflows; E7 HMAC invite codes via
+  existing encrypted secret store + shareCluster; E8 entity map (proposals only) + export self-check;
+  E9 stale GOALS snapshot corrected.
+- **Bugs found by doing:** E1 cache keyed only by dataDir/generation leaked allowPrivateIngest across
+  routers (SSRF 502) — base key added; provider inference ignored env base URL (UI showed mimo while
+  env was DeepSeek); E4 proposals landed in tag_background which /api/profile never reads; E7
+  shareCluster lives in users.ts not clusters.ts. All caught by tests/live probes and fixed.
+- **Status:** `DECIDED` — 2026-11-29, executed (28fe351 / b916ad7 / b098408 / 51bea20 / 320f063 /
+  0f24e25 / 6cec9d7). Verified: full suite 308 passed + 1 skipped (71 files, serial); live end-to-end
+  probes for each item against the billing DB.
+- **Residual:** x402 agent self-onboarding and remote MCP remain later phases per the earlier
+  brainstorm triage; E7 redeem is local-only until CHORD sign-in replaces the identity step.
