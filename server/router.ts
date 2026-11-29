@@ -1898,8 +1898,8 @@ export const ROUTES: RouteSpec[] = [
     ],
   },
   { pattern: /^\/api\/clusters\/([^/]+)\/shares\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hClusterShareRevoke, idem: true }] },
-  { pattern: /^\/api\/clusters\/([^/]+)\/invite$/, ops: [{ method: 'POST', handler: hClusterInviteCreate, body: true }] },
-  { pattern: /^\/api\/invites\/redeem$/, ops: [{ method: 'POST', handler: hClusterInviteRedeem, body: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/invite$/, ops: [{ method: 'POST', handler: hClusterInviteCreate, body: true, idem: true }] },
+  { pattern: /^\/api\/invites\/redeem$/, ops: [{ method: 'POST', handler: hClusterInviteRedeem, body: true, idem: true }] },
   {
     pattern: /^\/api\/proposals$/,
     ops: [
@@ -1907,7 +1907,7 @@ export const ROUTES: RouteSpec[] = [
       { method: 'POST', handler: hProposalsCreate, validate: validateCreateProposalBody, validateMessage: 'Invalid create proposal body', idem: true },
     ],
   },
-  { pattern: /^\/api\/proposals\/batch-reject$/, ops: [{ method: 'POST', handler: hProposalsBatchReject, body: true }] },
+  { pattern: /^\/api\/proposals\/batch-reject$/, ops: [{ method: 'POST', handler: hProposalsBatchReject, body: true, idem: true }] },
   { pattern: /^\/api\/proposals\/([^/]+)\/resolve$/, ops: [{ method: 'POST', handler: hProposalResolve, validate: validateResolveProposalBody, validateMessage: 'Invalid resolve proposal body', idem: true }] },
   {
     pattern: /^\/api\/sources$/,

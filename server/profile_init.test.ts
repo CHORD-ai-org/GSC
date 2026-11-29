@@ -74,7 +74,7 @@ describe('USER_PROFILE_INIT（U1）：初始画像构建管线', () => {
       // 正常 LLM：建议命中 → meta_tag 提案（target=来源 chunk）
       const items = await (await import('./repo/items.ts')).listItems(handle.db);
       const src = items.find((i) => i.id !== r1.anchor_id)!;
-      const defId = (await (await import('./repo/tags.ts')).listTagDefinitions(handle.db)).find((d) => d.name === '工具链偏好')!.id;
+      const defId = (await import('../src/lib/tags.ts')).PROFILE_DEFINITION_ID;
       const okFetch = (async (_u: unknown, init?: RequestInit) => {
         const body = JSON.parse(String(init?.body ?? '{}')) as { messages?: { role: string; content: string }[] };
         const sys = (body.messages ?? []).find((m) => m.role === 'system')?.content ?? '';
@@ -90,6 +90,7 @@ describe('USER_PROFILE_INIT（U1）：初始画像构建管线', () => {
       const mt = props.find((p) => p.kind === 'meta_tag');
       expect(mt?.target_id).toBe(src.id);
       expect(mt?.rationale).toContain('profile-init');
+      expect(mt?.related_definition_id).toBe(defId); // E4: profile API reads this definition
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

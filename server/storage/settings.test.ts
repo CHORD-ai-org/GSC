@@ -94,3 +94,14 @@ describe('E1 — provider inference includes env fallback', () => {
     expect(llmPublicConfig(base, dir).provider).toBe('deepseek');
   });
 });
+
+describe('E1 — cache isolation across base configs', () => {
+  it('does not leak allowPrivateIngest between two routers on the same dataDir', () => {
+    const dir = tmpDir();
+    const strict = readConfig({});
+    const loose = readConfig({ GSC_INGEST_ALLOW_PRIVATE: '1' });
+    expect(resolveLlmConfig(strict, dir).allowPrivateIngest).toBe(false);
+    expect(resolveLlmConfig(loose, dir).allowPrivateIngest).toBe(true);
+    expect(resolveLlmConfig(strict, dir).allowPrivateIngest).toBe(false);
+  });
+});

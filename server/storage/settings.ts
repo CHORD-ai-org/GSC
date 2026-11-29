@@ -90,8 +90,15 @@ export function writeLlmApiKey(dataDir: string, key: string, provider?: string):
 
 /* E1 modern config: one effective config per request, generation-based cache.
    Writes bump the generation, so no TTL staleness and no stale-key race. */
-type CacheEntry = { generation: number; dir: string; config: Config };
+type CacheEntry = { generation: number; dir: string; baseKey: string; config: Config };
 let configCache: CacheEntry | null = null;
+
+/** E1: cache must be keyed by the base config too — two routers with different
+    env (e.g. allowPrivateIngest) over the same dataDir must never share the
+    resolved object. */
+function baseKeyOf(base: Config): string {
+  return [base.llmBaseUrl, base.llmModel, base.llmApiKey, base.allowPrivateIngest ? '1' : '0'].join('|');
+}
 let generation = 0;
 /** Per-provider verification state from the last LLM check (never a key). */
 const verification = new Map<string, { verified: boolean; at: string | null }>();
@@ -107,7 +114,8 @@ export function markLlmVerified(provider: string, ok: boolean): void {
 
 /** Effective provider config: env defaults overlaid with Settings-UI values. */
 export function resolveLlmConfig(base: Config, dataDir: string): Config {
-  if (configCache && configCache.dir === dataDir && configCache.generation === generation) {
+  const baseKey = baseKeyOf(base);
+  if (configCache && configCache.dir === dataDir && configCache.generation === generation && configCache.baseKey === baseKey) {
     return configCache.config;
   }
   const settings = readLlmSettings(dataDir);
@@ -118,7 +126,7 @@ export function resolveLlmConfig(base: Config, dataDir: string): Config {
     llmModel: settings.model ?? base.llmModel,
     llmApiKey: readSecret(dataDir, keySecretId(provider)) || base.llmApiKey,
   };
-  configCache = { generation, dir: dataDir, config: effective };
+  configCache = { generation, dir: dataDir, baseKey, config: effective };
   return effective;
 }
 
