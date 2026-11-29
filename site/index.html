@@ -27,11 +27,31 @@
 
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
+    <div class="agent-copy-bar">
+      <span class="mono">For agents → copy this prompt, let the agent wire itself in</span>
+      <button type="button" class="copy-btn" data-copy-target="#agent-prompt-text">Copy prompt for agent</button>
+    </div>
     <p class="eyebrow">Context infrastructure / 01</p>
     <h1 id="hero-title">Context is the<br>layer beneath.</h1>
     <p class="lede">Connect an agent with one snippet. Everything it learns lands in one shared field — so your work never starts from zero.</p>
-    <a class="cta" href="#start">Start in two minutes <span aria-hidden="true">↓</span></a>
-    <p class="micro">No migration. No prompt engineering. One config copy.</p>
+    <a class="cta" href="#agent-prompt-text">Get the agent prompt <span aria-hidden="true">↓</span></a>
+    <div class="quickstart agent-prompt" id="agent-prompt">
+      <p class="mono">Quickstart / for your agent</p>
+      <h3>Copy this prompt. Let the agent wire itself in.</h3>
+      <p>Paste it into Claude Code, Codex or opencode. It checks the API, runs the installer, and starts using shared memory.</p>
+      <pre><code id="agent-prompt-text">Connect me to GSC, a shared context memory on this machine.
+
+1. Check the API: curl -s http://127.0.0.1:8788/healthz
+2. If it is not running, start it from the GSC repo root: npm run api (leave it running).
+3. Wire your client: node &lt;GSC_ROOT&gt;/integrations/gsc-connect.mjs
+4. At the start of every session, call gsc_search or GET /api/memory/recap before asking me to repeat background.
+5. When I state a preference, decision or correction, save it with gsc_propose so every other agent honors it.
+6. Never store API keys or secrets in GSC.
+
+Report what you connected, then continue with my original task.</code></pre>
+      <button type="button" class="copy-btn" data-copy-target="#agent-prompt-text">Copy prompt for agent</button>
+    </div>
+    <p class="micro">No migration. No plugin marketplace. One prompt copy.</p>
     <div class="hero-foot mono"><span>Global shared context</span><span>Scroll / 01—06</span></div>
   </section>
 
@@ -50,23 +70,6 @@ npm run api     # context API on :8788
 npm run dev     # UI on :5174</code></pre>
       <button type="button" class="copy-btn" data-copy="npm install&#10;npm run api&#10;npm run dev">Copy commands</button>
       <p>Then paste the MCP snippet below into your agent config. No account needed.</p>
-    </div>
-
-    <div class="quickstart agent-prompt">
-      <p class="mono">Quickstart / for your agent</p>
-      <h3>Copy this prompt. Let the agent wire itself in.</h3>
-      <p>Paste it into Claude Code, Codex or opencode. It checks the API, runs the installer, and starts using shared memory.</p>
-      <pre><code id="agent-prompt-text">Connect me to GSC, a shared context memory on this machine.
-
-1. Check the API: curl -s http://127.0.0.1:8788/healthz
-2. If it is not running, start it from the GSC repo root: npm run api (leave it running).
-3. Wire your client: node &lt;GSC_ROOT&gt;/integrations/gsc-connect.mjs
-4. At the start of every session, call gsc_search or GET /api/memory/recap before asking me to repeat background.
-5. When I state a preference, decision or correction, save it with gsc_propose so every other agent honors it.
-6. Never store API keys or secrets in GSC.
-
-Report what you connected, then continue with my original task.</code></pre>
-      <button type="button" class="copy-btn" data-copy-target="#agent-prompt-text">Copy prompt for agent</button>
     </div>
   </section>
 

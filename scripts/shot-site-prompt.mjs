@@ -32,7 +32,7 @@ try {
   await send('Page.navigate', { url: 'http://127.0.0.1:8099/' }, sessionId);
   await sleep(2500);
   // scroll to the prompt section
-  await send('Runtime.evaluate', { expression: `document.querySelector('.agent-prompt')?.scrollIntoView({block:'center'})`, returnByValue: true }, sessionId);
+  await send('Runtime.evaluate', { expression: `window.scrollTo(0, 0)`, returnByValue: true }, sessionId);
   await sleep(500);
   const before = await send('Runtime.evaluate', {
     expression: `(() => {

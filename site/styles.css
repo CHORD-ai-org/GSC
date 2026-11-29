@@ -220,3 +220,22 @@ main, .nav, .footer { position: relative; z-index: 1; }
 
 /* Agent prompt block: wrap long instruction lines instead of clipping them. */
 .agent-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Agent prompt now lives in the hero: compact spacing so it stays in first view. */
+.hero { min-height: 0; padding-top: clamp(48px, 7vh, 96px); justify-content: flex-start; }
+.hero .agent-prompt { margin-top: 28px; padding: 18px 22px; }
+.hero .agent-prompt h3 { font-size: 16px; margin: 8px 0 0; }
+.hero .agent-prompt p:not(.mono) { font-size: 12px; margin: 6px 0 0; }
+.hero .agent-prompt pre { margin: 12px 0 10px; padding: 14px; font-size: 11px; line-height: 1.7; }
+.hero .agent-prompt .copy-btn { padding: 7px 12px; }
+.hero .micro { margin-top: 16px; }
+.hero-foot { padding-top: 28px; }
+@media (max-width: 560px) {
+  .hero .agent-prompt { padding: 14px; }
+  .hero .agent-prompt pre { font-size: 10px; padding: 10px; }
+}
+
+/* Top-of-page agent prompt entry: visible before any scrolling. */
+.agent-copy-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.agent-copy-bar .mono { font-size: 11px; color: var(--ink-2); }
+.agent-copy-bar .copy-btn { padding: 6px 12px; }
