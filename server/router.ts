@@ -22,7 +22,7 @@ import { RateLimiter, rateRuleFor } from './ratelimit.ts';
 import { newRequestId } from './idempotency.ts';
 import { logRequest, log } from './log.ts';
 import { chatComplete } from './agent/llm.ts';
-import { clearLocalUserId, llmPublicConfig, readLocalUserId, resolveLlmConfig, writeLlmApiKey, writeLlmSettings, writeLocalUserId } from './storage/settings.ts';
+import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, resolveLlmConfig, writeLlmApiKey, writeLlmSettings, writeLocalUserId } from './storage/settings.ts';
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
@@ -58,6 +58,7 @@ import {
   updateCluster,
 } from './repo/clusters.ts';
 import { createProposal, listProposals, resolveProposalApplying } from './repo/proposals.ts';
+import { proposeProjectBrief } from './agent/project-brief.ts';
 import { ensureOutlineNodes, listOutline } from './repo/outline.ts';
 import { suggestTitles } from './agent/titler.ts';
 import {
@@ -951,6 +952,27 @@ async function hClusterSharesList(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, shares: await listShares(db, params[0]) });
 }
 
+/**
+ * G10 M3 — 用项目里的材料起草一份 project_brief 提案。
+ * 只产提案不落库：人裁决后才建 CQ（D-042）。写权限与「加条目」同档（edit 及以上）。
+ */
+async function hClusterBriefCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, config, authz, params } = ctx;
+  const role = await authz.clusterRole(params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role !== 'owner' && role !== 'edit' && role !== 'manage') {
+    return fail('forbidden', 'View-only share cannot draft a brief');
+  }
+  const cluster = await getCluster(db, params[0]);
+  if (!cluster) return fail('not_found', 'Cluster not found');
+  const result = await proposeProjectBrief(config, db, params[0], cluster.title);
+  if (!result.ok) {
+    const kind = result.reason === 'not_found' ? 'not_found' : 'contract';
+    return fail(kind, result.message);
+  }
+  return ok({ ok: true, proposal_id: result.proposal_id, brief: result.brief }, 201);
+}
+
 async function hClusterShareCreate(ctx: RouteCtx): Promise<RouteResult> {
   const { db, params } = ctx;
   const denied = await clusterOwnerOnly(ctx, params[0], 'Only the owner can manage shares');
@@ -1216,17 +1238,19 @@ async function hLlmConfigPatch(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hLlmCheck(ctx: RouteCtx): Promise<RouteResult> {
-  const { config, secretsDir } = ctx;
-  const effective = resolveLlmConfig(config, secretsDir);
-  if (!effective.llmApiKey && !/localhost|127\.0\.0\.1/.test(effective.llmBaseUrl)) {
+  const { config } = ctx;
+  const provider = detectProvider(config.llmBaseUrl);
+  if (!config.llmApiKey && !/localhost|127\.0\.0\.1/.test(config.llmBaseUrl)) {
+    markLlmVerified(provider, false);
     return fail('contract', 'API key is not configured yet');
   }
   try {
     const startedAt = Date.now();
-    const result = await chatComplete(effective, [
+    const result = await chatComplete(config, [
       { role: 'system', content: 'You are a connectivity probe. Reply with exactly: OK' },
       { role: 'user', content: 'ping' },
     ]);
+    markLlmVerified(provider, true);
     return ok({
       ok: true,
       model: result.model,
@@ -1234,6 +1258,7 @@ async function hLlmCheck(ctx: RouteCtx): Promise<RouteResult> {
       reply: result.content.trim().slice(0, 40),
     });
   } catch (e) {
+    markLlmVerified(provider, false);
     return fail('internal', e instanceof Error ? e.message : 'LLM check failed');
   }
 }
@@ -1790,6 +1815,13 @@ export const ROUTES: RouteSpec[] = [
     ],
   },
   {
+    /* G10 M3：起草项目定义（brief 提案） */
+    pattern: /^\/api\/clusters\/([^/]+)\/brief$/,
+    ops: [
+      { method: 'POST', handler: hClusterBriefCreate, idem: true },
+    ],
+  },
+  {
     pattern: /^\/api\/clusters\/([^/]+)\/shares$/,
     ops: [
       { method: 'GET', handler: hClusterSharesList },
@@ -2064,12 +2096,16 @@ export function createApiRouter(config: Config, db: Database) {
 
     // PLAN-7 (D-062/D-063): shared-cluster visibility over items and clusters (B2: one decision point).
     const authz = createAuthz(config, db, viewerId);
+    /* E1: ONE effective LLM config per request — probe and all agent paths read
+       the same resolved object. Settings writes bump the cache generation. */
+    const secretsDir = dirname(config.pgliteDir);
+    const effectiveConfig = resolveLlmConfig(config, secretsDir);
     const handled = await dispatch(ROUTES, {
       req,
       res,
       url,
       path,
-      config,
+      config: effectiveConfig,
       db,
       secretsDir: dirname(config.pgliteDir),
       viewerId,

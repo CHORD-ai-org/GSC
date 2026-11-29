@@ -61,6 +61,7 @@ export function writeLlmSettings(dataDir: string, patch: LlmSettings): LlmSettin
   };
   const merged = { ...readRaw(dataDir), ...next };
   writeFileSync(settingsPath(dataDir), JSON.stringify(merged, null, 2), 'utf8');
+  bumpLlmGeneration();
   return next;
 }
 
@@ -70,24 +71,55 @@ export function currentProviderId(dataDir: string): ProviderId {
   return isProviderId(settings.provider) ? settings.provider : detectProvider(settings.base_url ?? '');
 }
 
+/** E1: one provider inference for both resolution and UI — env base_url is the final fallback. */
+export function effectiveProviderId(base: Config, dataDir: string): ProviderId {
+  const settings = readLlmSettings(dataDir);
+  return isProviderId(settings.provider)
+    ? settings.provider
+    : detectProvider(settings.base_url ?? base.llmBaseUrl);
+}
+
 export function hasLlmApiKey(dataDir: string, provider?: string): boolean {
   return Boolean(readSecret(dataDir, keySecretId(provider ?? currentProviderId(dataDir))));
 }
 
 export function writeLlmApiKey(dataDir: string, key: string, provider?: string): void {
   writeSecret(dataDir, keySecretId(provider ?? currentProviderId(dataDir)), key);
+  bumpLlmGeneration();
+}
+
+/* E1 modern config: one effective config per request, generation-based cache.
+   Writes bump the generation, so no TTL staleness and no stale-key race. */
+type CacheEntry = { generation: number; dir: string; config: Config };
+let configCache: CacheEntry | null = null;
+let generation = 0;
+/** Per-provider verification state from the last LLM check (never a key). */
+const verification = new Map<string, { verified: boolean; at: string | null }>();
+
+export function bumpLlmGeneration(): void {
+  generation += 1;
+  configCache = null;
+}
+
+export function markLlmVerified(provider: string, ok: boolean): void {
+  verification.set(provider, { verified: ok, at: new Date().toISOString() });
 }
 
 /** Effective provider config: env defaults overlaid with Settings-UI values. */
 export function resolveLlmConfig(base: Config, dataDir: string): Config {
+  if (configCache && configCache.dir === dataDir && configCache.generation === generation) {
+    return configCache.config;
+  }
   const settings = readLlmSettings(dataDir);
-  const provider = currentProviderId(dataDir);
-  return {
+  const provider = effectiveProviderId(base, dataDir);
+  const effective: Config = {
     ...base,
     llmBaseUrl: settings.base_url ?? base.llmBaseUrl,
     llmModel: settings.model ?? base.llmModel,
     llmApiKey: readSecret(dataDir, keySecretId(provider)) || base.llmApiKey,
   };
+  configCache = { generation, dir: dataDir, config: effective };
+  return effective;
 }
 
 /** Public shape for the Settings UI — the key itself is never returned. */
@@ -99,18 +131,25 @@ export function llmPublicConfig(base: Config, dataDir: string): {
   key_hint: string;
   /** Which providers have a stored key (booleans only — no key material). */
   key_status: Record<string, boolean>;
+  /** explicit: a stored key is not the same as a verified-working key. */
+  key_verified: boolean;
+  verified_at: string | null;
 } {
   const effective = resolveLlmConfig(base, dataDir);
   const key = effective.llmApiKey;
   const key_status: Record<string, boolean> = {};
   for (const id of PROVIDER_IDS) key_status[id] = hasLlmApiKey(dataDir, id);
+  const provider = effectiveProviderId(base, dataDir);
+  const v = verification.get(provider);
   return {
-    provider: currentProviderId(dataDir),
+    provider,
     base_url: effective.llmBaseUrl,
     model: effective.llmModel,
     key_set: Boolean(key),
     key_hint: key ? `${key.slice(0, 4)}…${key.slice(-4)}` : '',
     key_status,
+    key_verified: Boolean(key && v?.verified),
+    verified_at: v?.at ?? null,
   };
 }
 

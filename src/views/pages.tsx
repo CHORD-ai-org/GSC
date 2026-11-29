@@ -1628,7 +1628,9 @@ function ModelSection({
         <div className={styles.settingCaption}>{t('model.apiKey')}</div>
         {keySet && !keyOpen ? (
           <div className={styles.keyRow}>
-            <span className={styles.keyBadge}>🔑 {t('model.keySetShort', { hint: keyHint })}</span>
+            <span className={styles.keyBadge}>🔑 {llmConfig?.key_verified
+              ? t('model.keyVerified', { hint: keyHint })
+              : t('model.keySetShort', { hint: keyHint })}</span>
             <button type="button" className={styles.secondaryButton} onClick={() => setKeyOpen(true)}>{t('model.changeKey')}</button>
           </div>
         ) : (

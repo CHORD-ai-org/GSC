@@ -422,6 +422,11 @@ export function createRelation(body: unknown): Promise<MutationResponse> {
   return request<MutationResponse>('/api/relations', { method: 'POST', body: JSON.stringify(body) });
 }
 
+/** G10 M2：撤销一条关系（「这条材料不再回答这个问题」）。 */
+export function deleteRelation(id: string): Promise<{ ok: true; deleted: true }> {
+  return request<{ ok: true; deleted: true }>(`/api/relations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export function listContexts(): Promise<ContextListResponse> {
   return request<ContextListResponse>('/api/contexts');
 }
@@ -603,6 +608,14 @@ export function listClusterShares(clusterId: string): Promise<ShareListResponse>
   return request<ShareListResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/shares`);
 }
 
+/** G10 M3：用项目材料起草项目定义（产出 project_brief 提案，不直接落库）。 */
+export function draftProjectBrief(clusterId: string): Promise<MutationResponse> {
+  return request<MutationResponse>(
+    `/api/clusters/${encodeURIComponent(clusterId)}/brief`,
+    { method: 'POST' },
+  );
+}
+
 export function shareCluster(clusterId: string, body: { user_id?: string; name?: string; role: ShareRole }): Promise<ShareListResponse> {
   return request<ShareListResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/shares`, {
     method: 'POST',
@@ -669,7 +682,7 @@ export function getProfile(): Promise<ProfileResponse> {
 }
 
 // Settings UI: runtime LLM provider configuration (the key is write-only)
-export type LlmPublicConfig = { provider: string; base_url: string; model: string; key_set: boolean; key_hint: string; key_status: Record<string, boolean> };
+export type LlmPublicConfig = { provider: string; base_url: string; model: string; key_set: boolean; key_hint: string; key_status: Record<string, boolean>; key_verified: boolean; verified_at: string | null };
 export type LlmConfigResponse = { ok: true; config: LlmPublicConfig };
 export type LlmCheckResponse = { ok: true; model: string; ms: number; reply: string };
 

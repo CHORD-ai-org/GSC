@@ -6,6 +6,7 @@ import { readConfig } from '../config.ts';
 import {
   currentProviderId,
   llmPublicConfig,
+  markLlmVerified,
   resolveLlmConfig,
   writeLlmApiKey,
   writeLlmSettings,
@@ -56,5 +57,40 @@ describe('LLM settings — per-provider keys + safe merge writes', () => {
     writeLlmApiKey(dir, 'legacy-key', 'mimo');
     writeLlmSettings(dir, { base_url: 'https://token-plan-cn.xiaomimimo.com/v1' });
     expect(resolveLlmConfig(readConfig({}), dir).llmApiKey).toBe('legacy-key');
+  });
+});
+
+describe('E1 — single effective config + generation cache + verified state', () => {
+  it('invalidates the cache on key and settings writes', () => {
+    const dir = tmpDir();
+    writeLlmSettings(dir, { provider: 'deepseek', base_url: 'https://api.deepseek.com/v1' });
+    writeLlmApiKey(dir, 'first-key', 'deepseek');
+    expect(resolveLlmConfig(readConfig({}), dir).llmApiKey).toBe('first-key');
+    writeLlmApiKey(dir, 'second-key', 'deepseek');
+    expect(resolveLlmConfig(readConfig({}), dir).llmApiKey).toBe('second-key');
+    writeLlmSettings(dir, { model: 'deepseek-reasoner' });
+    expect(resolveLlmConfig(readConfig({}), dir).llmModel).toBe('deepseek-reasoner');
+  });
+
+  it('keeps key_set and key_verified distinct', () => {
+    const dir = tmpDir();
+    writeLlmApiKey(dir, 'sk-secret-code', 'deepseek');
+    writeLlmSettings(dir, { provider: 'deepseek', base_url: 'https://api.deepseek.com/v1' });
+    const base = readConfig({});
+    expect(llmPublicConfig(base, dir)).toMatchObject({ key_set: true, key_verified: false });
+    markLlmVerified('deepseek', true);
+    const verified = llmPublicConfig(base, dir);
+    expect(verified.key_verified).toBe(true);
+    expect(verified.verified_at).toMatch(/^\d{4}-/);
+    markLlmVerified('deepseek', false);
+    expect(llmPublicConfig(base, dir).key_verified).toBe(false);
+  });
+});
+
+describe('E1 — provider inference includes env fallback', () => {
+  it('reports the env provider when settings have no explicit provider', () => {
+    const dir = tmpDir();
+    const base = readConfig({ GSC_LLM_BASE_URL: 'https://api.deepseek.com/v1' });
+    expect(llmPublicConfig(base, dir).provider).toBe('deepseek');
   });
 });
