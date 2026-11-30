@@ -26,6 +26,13 @@ export type DataKey =
 /** Write → refetch rules. Single source of truth; tests pin the load-bearing rows. */
 export const INVALIDATION: Record<string, readonly DataKey[]> = {
   'item.create': ['items'],
+  /* G10 M1：新建能力问题 = 建条目 + 加进项目，两个列表都要刷新，
+     否则项目页会显示「还没有能力问题」而库里其实已经有三条。 */
+  'cq.create': ['items', 'clusters'],
+  'cq.link': ['items', 'clusters'],
+  'cq.unlink': ['items', 'clusters'],
+  'cq.delete': ['items', 'clusters'],
+  'cq.brief': ['items', 'clusters', 'proposals'],
   'item.update': ['items', 'detail'],
   // Regression pin (U1): deleting an item must refresh clusters and contexts —
   // membership badges live there and used to go stale. No 'detail': the caller

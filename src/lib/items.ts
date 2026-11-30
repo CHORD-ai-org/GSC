@@ -12,6 +12,8 @@ export const OBJECT_TYPES = [
   'object.methodology',
   'object.decision',
   'object.evidencereference',
+  /* G10：能力问题——项目要能回答什么（CQ4OE 的 competency question）。 */
+  'object.competency_question',
 ] as const;
 
 export const ITEM_TYPES = [...RAW_TYPES, ...OBJECT_TYPES] as const;
@@ -37,6 +39,7 @@ export const ITEM_LABELS: Record<ItemType, string> = {
   'object.methodology': 'Methodology',
   'object.decision': 'Decision',
   'object.evidencereference': 'Evidence reference',
+  'object.competency_question': 'Competency question',
 };
 
 export const ITEM_GLYPHS: Record<ItemType, string> = {
@@ -48,6 +51,7 @@ export const ITEM_GLYPHS: Record<ItemType, string> = {
   'object.hypothesis': 'HY',
   'object.methodology': 'ME',
   'object.decision': 'DE',
+  'object.competency_question': 'CQ',
   'object.evidencereference': 'ER',
 };
 
@@ -71,6 +75,10 @@ export type ItemFields = {
   alternatives?: string;
   consequences?: string;
   source_item_id?: string;
+  /* object.competency_question */
+  question?: string;
+  axis?: string;
+  done_looks_like?: string;
 };
 
 export type ItemDTO = {
@@ -114,6 +122,7 @@ const requiredByType: Record<ItemType, readonly (keyof ItemFields)[]> = {
   'object.methodology': ['name', 'steps'],
   'object.decision': ['statement', 'reasoning'],
   'object.evidencereference': ['claim', 'source_item_id'],
+  'object.competency_question': ['question'],
 };
 
 const editableRawFields = new Set<string>(['source_label']);
@@ -157,6 +166,7 @@ export function fieldsForType(type: ItemType): ItemFields {
     'object.methodology': { name: '', steps: '', intended_use: '', notes: '' },
     'object.decision': { statement: '', reasoning: '', alternatives: '', consequences: '', notes: '' },
     'object.evidencereference': { claim: '', source_item_id: '', locator: '', notes: '' },
+    'object.competency_question': { question: '', axis: '', done_looks_like: '', notes: '' },
   };
   return groups[type];
 }

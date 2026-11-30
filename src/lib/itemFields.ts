@@ -33,6 +33,10 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
   alternatives: { label: { zh: '备选方案', en: 'Alternatives' }, multiline: true },
   consequences: { label: { zh: '后果', en: 'Consequences' }, multiline: true },
   source_item_id: { label: { zh: '来源条目', en: 'Source item' }, multiline: false },
+  /* G10：能力问题 */
+  question: { label: { zh: '问题', en: 'Question' }, multiline: true },
+  axis: { label: { zh: '归属轴（info/trajectory/vision/position）', en: 'Axis (info/trajectory/vision/position)' }, multiline: false },
+  done_looks_like: { label: { zh: '答出来长什么样', en: 'Done looks like' }, multiline: true },
 };
 
 /** Canonical key order — the repo's content-column mapping reads this. */

@@ -6,6 +6,8 @@ export const RELATION_KINDS = [
   'challenges',
   'superseded_by',
   'mentions',
+  /* G10 M2：材料回答能力问题（CQ → 条目）。CQ 的覆盖率就是这条边的存在性。 */
+  'answers',
 ] as const;
 
 export type RelationKind = (typeof RELATION_KINDS)[number];

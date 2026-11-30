@@ -35,6 +35,10 @@ export const itemContent = pgTable('item_content', {
   alternatives: text('alternatives'),
   consequences: text('consequences'),
   source_item_id: text('source_item_id').references(() => items.id),
+  /* G10 M1：能力问题（object.competency_question，0024） */
+  question: text('question'),
+  axis: text('axis'),
+  done_looks_like: text('done_looks_like'),
 });
 
 export const relations = pgTable('relations', {

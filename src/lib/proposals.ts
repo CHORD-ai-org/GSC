@@ -7,6 +7,8 @@ export const PROPOSAL_KINDS = [
   'cluster',
   'dedupe',
   'metadata',
+  /* G10 M3：项目定义（一句话目标 + 边界 + 3 条能力问题），接受后落成 CQ 与项目定义卡 */
+  'project_brief',
 ] as const;
 
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
@@ -60,7 +62,7 @@ export function isProposalKind(value: unknown): value is ProposalKind {
 
 /** Kinds whose acceptance writes data today (D-054). The rest are review-marked only. */
 export function isApplicableProposalKind(kind: ProposalKind): boolean {
-  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster';
+  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster' || kind === 'project_brief';
 }
 
 export function validateCreateProposalBody(value: unknown): value is CreateProposalBody {

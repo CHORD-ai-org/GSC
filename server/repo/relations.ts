@@ -47,6 +47,8 @@ export type CreateRelationResult =
 export async function createRelation(
   db: Database,
   body: CreateRelationBody,
+  /** G9/G10：谁建的边；写进 events.actor_id。 */
+  actorId?: string,
 ): Promise<CreateRelationResult> {
   if (!(await itemExists(db, body.from_id)) || !(await itemExists(db, body.to_id))) {
     return { ok: false, reason: 'not_found', message: 'Relation endpoint not found' };
@@ -85,6 +87,7 @@ export async function createRelation(
     item_id: body.from_id,
     at: now,
     actor: created_by,
+    actor_id: actorId ?? null,
     action: 'relation_added',
     detail: `${body.kind} → ${body.to_id}`,
   });
@@ -92,9 +95,35 @@ export async function createRelation(
     item_id: body.to_id,
     at: now,
     actor: created_by,
+    actor_id: actorId ?? null,
     action: 'relation_added',
     detail: `incoming ${body.kind} ← ${body.from_id}`,
   });
   const [row] = await db.select().from(relations).where(eq(relations.id, id)).limit(1);
   return { ok: true, relation: toDTO(row) };
+}
+
+/**
+ * G10 M2：删掉一条关系（目前用于「这个材料不再回答这个问题」）。
+ * 两侧都留痕——单向删除会让另一个条目上的历史看不出发生了什么。
+ */
+export async function deleteRelation(db: Database, id: string, actorId?: string): Promise<boolean> {
+  const [row] = await db.select().from(relations).where(eq(relations.id, id)).limit(1);
+  if (!row) return false;
+  await db.delete(relations).where(eq(relations.id, id));
+  await appendEvent(db, {
+    item_id: row.from_id,
+    actor: 'user',
+    actor_id: actorId ?? null,
+    action: 'relation_removed',
+    detail: `${row.kind} → ${row.to_id}`,
+  });
+  await appendEvent(db, {
+    item_id: row.to_id,
+    actor: 'user',
+    actor_id: actorId ?? null,
+    action: 'relation_removed',
+    detail: `incoming ${row.kind} ← ${row.from_id}`,
+  });
+  return true;
 }
