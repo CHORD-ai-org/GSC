@@ -128,7 +128,27 @@ Status: `PROPOSED` — 2026-11-30。创始人拍板范围：**现有 AC 额度�
 - **Minimum implementation**：批次 A+B+C；D 是验收不是新功能。
 - **Test method**：见 §6 各批出口条件；全量 vitest + CDP 真渲染截图 + Sandbox 支付链。
 
-## 9. 与现有文档的关系
+## 9. 实施记录
+
+### 9.1 决策 A 已拍（2026-11-30）· pack 账本独立表
+
+创始人拍板 §7 决策 1 = **方案 A（独立表）**。本轮范围只到「建表 + 收款入账闭环」，
+不含 AC 扣费钩子接线、查询 API 与 UI（它们属于批次 A 后半 / B / C，需再确认）。
+
+任务卡（AGENTS.md §3）：
+1. **Purpose**：让 `credit_pack` 收款后真正产生 AC 余额——钱收了，账上必须有。
+2. **Scope**：新迁移 0025 + `schema.ts` 表 + repo 入账/查询函数 + webhook 成功分支调用 + 幂等测试。
+3. **Interacts with**：`server/persistence/migrations/0025_credit_packs.sql`、`schema.ts`、
+   `server/repo/payments.ts`、`server/payments/handler.ts`、`src/lib/providerPricing.ts`（换算口径）。
+4. **Does not own**：不改定价、不改 AC 定义、不改 UI、不接 AC 扣费钩子、不动订阅 entitlement 流程。
+5. **User flow**：买 pack → PayPal 付款成功 → webhook → 按订单金额换算 AC → 写入独立账本 →
+   重复 webhook 不重复入账；用户查余额时能读到这笔 AC。
+6. **Minimum implementation**：新表 + `grantCreditPack()`（幂等）+ `creditPackBalance()` +
+   webhook 一处分派（kind=credit_pack）+ 单测。
+7. **Test method**：`npx vitest run server/payments/payments.test.ts`；实测 mock webhook 两次 →
+   余额只加一次；退款分支不处理 pack 回收（留 §7 待决）。
+
+## 10. 与现有文档的关系
 
 - `PRICING_PLAN.md` v4：AC 定义与价格点（`DECIDED`）——本计划不改。
 - `PAYMENT_SYSTEM_PLAN.md`：支付四批（`EXECUTED`）——本计划补它留下的 AC 缺口。
