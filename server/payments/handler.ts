@@ -6,8 +6,8 @@
 import type { Database } from '../persistence/client.ts';
 import type { Channel, OrderStatus } from '../repo/payments.ts';
 import {
-  grantEntitlement, markWebhookEvent, recordWebhookEvent, revokeEntitlement,
-  transitionOrder,
+  getOrderByExternalId, grantCreditPack, grantEntitlement, markWebhookEvent, recordWebhookEvent,
+  revokeEntitlement, transitionOrder,
 } from '../repo/payments.ts';
 import type { WebhookEvent } from './provider.ts';
 
@@ -30,9 +30,10 @@ const REVOKED = new Set([
 function userIdFromResource(resource: Record<string, unknown>): string | undefined {
   const ref = (resource.purchase_units as { reference_id?: string }[] | undefined)?.[0]?.reference_id
     ?? (resource as { custom_id?: string }).custom_id;
-  // reference_id = "<kind>:<plan>:<userId>"
+  // reference_id = "<kind>:<plan>:<userId>" or
+  // "<kind>:<plan>:<userId>:<orderId>" (credit packs, CREDITS_PLAN §9.1)
   const parts = typeof ref === 'string' ? ref.split(':') : [];
-  return parts.length === 3 ? parts[2] : undefined;
+  return parts.length >= 3 ? parts[2] : undefined;
 }
 
 export async function handleWebhookEvent(
@@ -49,7 +50,21 @@ export async function handleWebhookEvent(
   try {
     const userId = userIdFromResource(input.event.resource);
     if (COMPLETED.has(input.event.type) && userId) {
-      const planId = String((input.event.resource.purchase_units as { reference_id?: string }[] | undefined)?.[0]?.reference_id?.split(':')[1] ?? 'pro');
+      const ref = String((input.event.resource.purchase_units as { reference_id?: string }[] | undefined)?.[0]?.reference_id ?? '');
+      const parts = ref.split(':');
+      if (parts[0] === 'credit_pack') {
+        // CREDITS_PLAN §9.1: money paid for a pack must create AC, not an entitlement.
+        const externalId = parts[3] ?? '';
+        const order = externalId ? await getOrderByExternalId(db, input.channel, externalId) : null;
+        if (!order) throw new Error('pack_order_not_found');
+        const grant = await grantCreditPack(db, {
+          userId, orderId: order.id, amountUsdCents: order.amount_usd_cents,
+        });
+        await transitionOrder(db, order.id, 'captured');
+        await markWebhookEvent(db, input.channel, input.event.id, 'processed');
+        return { duplicated: false, effect: grant.granted ? 'credit_pack_granted' : 'credit_pack_duplicate', userId };
+      }
+      const planId = parts[1] || 'pro';
       await grantEntitlement(db, { userId, planId });
       await markWebhookEvent(db, input.channel, input.event.id, 'processed');
       return { duplicated: false, effect: 'entitlement_granted', userId };

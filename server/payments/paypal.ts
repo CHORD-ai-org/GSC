@@ -52,7 +52,10 @@ export class PayPalProvider implements PaymentProvider {
         id: externalId,
         intent: 'CAPTURE',
         purchase_units: [{
-          reference_id: `${input.kind}:${input.planId}:${input.userId}`,
+          /* CREDITS_PLAN §9.1: 4th segment carries the PayPal order id so the
+             webhook can find the exact order for credit-pack accounting.
+             Old 3-segment references stay valid (subscription path). */
+          reference_id: `${input.kind}:${input.planId}:${input.userId}:${externalId}`,
           amount: { currency_code: 'USD', value: (input.amountUsdCents / 100).toFixed(2) },
         }],
         application_context: { return_url: input.returnUrl, cancel_url: input.cancelUrl, user_action: 'PAY_NOW' },
@@ -63,7 +66,9 @@ export class PayPalProvider implements PaymentProvider {
     const order = await res.json() as { id: string; links?: { rel: string; href: string }[] };
     const approve = order.links?.find((l) => l.rel === 'approve')?.href;
     if (!approve) throw new Error('paypal_approve_link_missing');
-    return { orderId: order.id, approveUrl: approve };
+    /* The id we supplied in the request body is the authoritative order id we
+       stored and encoded into reference_id; use it rather than trusting echos. */
+    return { orderId: externalId, approveUrl: approve };
   }
 
   /** Capture an approved order. Only CAPTURED authorizes entitlement. */

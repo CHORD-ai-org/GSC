@@ -135,6 +135,12 @@ Status: `PROPOSED` — 2026-11-30。创始人拍板范围：**现有 AC 额度�
 创始人拍板 §7 决策 1 = **方案 A（独立表）**。本轮范围只到「建表 + 收款入账闭环」，
 不含 AC 扣费钩子接线、查询 API 与 UI（它们属于批次 A 后半 / B / C，需再确认）。
 
+**已落地（2026-11-30，提交见 git log）**：迁移 0025 + `creditPacks` schema +
+`grantCreditPack`/`creditPackBalance`/`listCreditPacks`/`getOrderByExternalId` repo 函数 +
+webhook 成功分支按 `kind=credit_pack` 分派入账（幂等：`order_id` 唯一 + webhook 事件去重）+
+PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed + 1 skipped（72 文件串行）。
+**未做**：AC 扣费钩子接线、查询 API、UI（需再确认后进入批次 A 后半 / B / C）。
+
 任务卡（AGENTS.md §3）：
 1. **Purpose**：让 `credit_pack` 收款后真正产生 AC 余额——钱收了，账上必须有。
 2. **Scope**：新迁移 0025 + `schema.ts` 表 + repo 入账/查询函数 + webhook 成功分支调用 + 幂等测试。

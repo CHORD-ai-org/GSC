@@ -53,6 +53,13 @@ export function createOrder(
   }).returning().then((rows) => rows[0]);
 }
 
+export function getOrderByExternalId(db: Database, channel: Channel, externalOrderId: string) {
+  return db.select().from(paymentOrders).where(and(
+    eq(paymentOrders.channel, channel),
+    eq(paymentOrders.external_order_id, externalOrderId),
+  )).then((r) => r[0] ?? null);
+}
+
 export function transitionOrder(db: Database, orderId: string, next: OrderStatus) {
   return db.transaction(async (tx) => {
     const order = await tx.select().from(paymentOrders).where(eq(paymentOrders.id, orderId)).then((r) => r[0]);
