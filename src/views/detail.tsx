@@ -13,7 +13,7 @@ import type { ItemDTO, ItemType } from '../lib/items.ts';
 import type { ClusterDTO } from '../lib/clusters.ts';
 import type { ProposalDTO } from '../lib/proposals.ts';
 import type { ItemDetailResponse, OutlineNodeDTO } from '../services/api.ts';
-import { listProposals, resolveProposal, listOutline, ensureOutlineTitles } from '../services/api.ts';
+import { listProposals, resolveProposal, listOutline, ensureOutlineTitles, listRelationsFor } from '../services/api.ts';
 import type { ShareRole } from '../services/api.ts';
 import type { ContextIndexEntry } from './pages.tsx';
 import { useI18n, useT } from '../lib/i18n.tsx';
@@ -636,9 +636,13 @@ export function ObjectDetailView({
   );
 }
 
+/** G10 M1：先只放 3 条能力问题——多了会变成需求文档，少了覆盖不住。 */
+const CQ_LIMIT = 3;
+const CQ_AXES = ['info', 'trajectory', 'vision', 'position'] as const;
+
 export function ClusterDetailView({
   detail, items, shares, users, onBack, onEdit, onDelete, onAdd, onRemove, onOpenItem, onShare, onRevoke,
-  pendingProposals = [], onResolve,
+  pendingProposals = [], onResolve, onCreateCq, onLinkAnswer, onUnlinkAnswer, onDeleteCq, onDraftBrief,
 }: {
   detail?: ClusterIndexEntry;
   items: ItemDTO[];
@@ -652,6 +656,14 @@ export function ClusterDetailView({
   onOpenItem: (id: string) => void;
   onShare: (name: string, role: ShareRole) => Promise<void>;
   onRevoke: (userId: string) => Promise<void>;
+  /** G10 M1：在项目里新增一条能力问题 */
+  onCreateCq?: (input: { question: string; axis: string; done: string }) => Promise<void>;
+  /** G10 M2：把一份材料挂到某个问题下（或撤下） */
+  onLinkAnswer?: (cqId: string, itemId: string) => Promise<void>;
+  onUnlinkAnswer?: (relationId: string) => Promise<void>;
+  onDeleteCq?: (cqId: string) => Promise<void>;
+  /** G10 M3：用项目材料起草一份项目定义（提案） */
+  onDraftBrief?: () => Promise<void>;
   /* CL2：语义名提案就地裁决 + 归块履历 */
   pendingProposals?: { id: string; kind: string; target_id: string; proposed_value: string; related_id?: string | null }[];
   onResolve?: (id: string, status: 'accepted' | 'rejected') => Promise<void>;
@@ -661,6 +673,32 @@ export function ClusterDetailView({
   const [shareRole, setShareRole] = useState<ShareRole>('view');
   const [addQuery, setAddQuery] = useState('');
   const [history, setHistory] = useState<FeedLine[]>([]);
+  const [cqDraft, setCqDraft] = useState('');
+  const [cqAxis, setCqAxis] = useState<string>('info');
+  const [cqBusy, setCqBusy] = useState(false);
+  const [cqLinks, setCqLinks] = useState<Record<string, { id: string; to_id: string }[]>>({});
+  const [expandedCq, setExpandedCq] = useState<string | null>(null);
+  const [linksVersion, setLinksVersion] = useState(0);
+
+  /* G10 M2：每条 CQ 的「已答」判定 = 至少一条 answers 边。批量拉一次，操作后 bump 版本重拉。 */
+  const cqIds = detail
+    ? items.filter((i) => i.type === 'object.competency_question' && detail.member_ids.includes(i.id)).map((i) => i.id)
+    : [];
+  const cqKey = cqIds.join(',');
+  useEffect(() => {
+    if (cqIds.length === 0) { setCqLinks({}); return undefined; }
+    let alive = true;
+    void listRelationsFor(cqIds).then((r) => {
+      if (!alive) return;
+      const next: Record<string, { id: string; to_id: string }[]> = {};
+      for (const rel of r.relations) {
+        if (rel.kind !== 'answers') continue;
+        (next[rel.from_id] ??= []).push({ id: rel.id, to_id: rel.to_id });
+      }
+      setCqLinks(next);
+    }).catch(() => { if (alive) setCqLinks({}); });
+    return () => { alive = false; };
+  }, [cqKey, linksVersion]);
 
   /* 归块履历：成员事件合流（narrate 同源管道，倒序 ≤12）。 */
   useEffect(() => {
@@ -687,8 +725,52 @@ export function ClusterDetailView({
 
   const candidates = items.filter((item) => !detail.member_ids.includes(item.id)
     && (!addQuery.trim() || item.title.toLowerCase().includes(addQuery.trim().toLowerCase()))).slice(0, 8);
+  /* G10 M1：项目里的能力问题（CQ 是 item，加入 cluster 成员）。 */
+  const cqs = items.filter((i) => i.type === 'object.competency_question' && detail.member_ids.includes(i.id));
+  const axisLabel = (axis?: string) => {
+    const key = axis === 'trajectory' || axis === 'vision' || axis === 'position' ? axis : 'info';
+    return t(`cq.axis.${key}` as Parameters<typeof t>[0]);
+  };
+  const submitCq = async () => {
+    const question = cqDraft.trim();
+    if (!question || cqBusy || !onCreateCq) return;
+    setCqBusy(true);
+    try {
+      await onCreateCq({ question, axis: cqAxis, done: '' });
+      setCqDraft('');
+    } finally {
+      setCqBusy(false);
+    }
+  };
+
+  /* G10 M2：覆盖率 = 至少有一条 answers 边的 CQ 占比；没有答案的就是缺口。
+     条目删除是软删（关系为还原而保留），所以要把已删材料过滤掉——否则删了材料
+     覆盖率不掉，等于自己骗自己。items 只含未删条目，用它当白名单。 */
+  const liveLinks = (links: { id: string; to_id: string }[]) => links.filter((l) => items.some((i) => i.id === l.to_id));
+  const answeredCount = cqs.filter((c) => liveLinks(cqLinks[c.id] ?? []).length > 0).length;
+  const memberItems = items.filter((i) => detail.member_ids.includes(i.id) && i.type !== 'object.competency_question');
+  const titleOf = (id: string) => items.find((i) => i.id === id)?.title ?? '（已删除）';
+  const runLink = async (cqId: string, itemId: string) => {
+    if (!itemId || !onLinkAnswer) return;
+    await onLinkAnswer(cqId, itemId);
+    setLinksVersion((v) => v + 1);
+  };
+  const runUnlink = async (relId: string) => {
+    if (!onUnlinkAnswer) return;
+    await onUnlinkAnswer(relId);
+    setLinksVersion((v) => v + 1);
+  };
+
   /* 语义名提案（就地裁决）：挂在此 cluster 的 pending semantic_name。 */
   const nameProposals = pendingProposals.filter((pr) => pr.kind === 'semantic_name' && (pr.target_id === detail.id || pr.related_id === detail.id));
+  /* G10 M3：项目定义提案——展示 3 条问题与来源，人裁决后才落成真条目。 */
+  const briefProposals = pendingProposals
+    .filter((pr) => pr.kind === 'project_brief')
+    .map((pr) => {
+      let payload: { summary?: string; boundaries?: string[]; generated_by?: string; questions?: { question: string; axis: string; done_looks_like?: string; source_ids?: string[] }[] } | null;
+      try { payload = JSON.parse(pr.proposed_value); } catch { payload = null; }
+      return { ...pr, payload };
+    });
 
   return (
     <DetailShell
@@ -705,6 +787,43 @@ export function ClusterDetailView({
       ) : undefined}
       actions={<><Button small onClick={onEdit}>{t('common.edit')}</Button><Button small onClick={onDelete}>{t('common.delete')}</Button></>}
     >
+      {briefProposals.map((pr) => (
+        <div key={pr.id} style={{ background: 'var(--tint-hover)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 13, color: 'var(--ink)' }}>
+              起草了一份项目定义{pr.payload?.questions?.length ? `：${pr.payload.questions.length} 条能力问题` : ''}
+            </span>
+            <span style={{ flex: 1 }} />
+            {onResolve ? (
+              <>
+                <button type="button" style={{ border: 0, background: '#2fae55', color: '#fff', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'accepted')}>采用</button>
+                <button type="button" style={{ border: '1px solid var(--line)', background: 'transparent', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'rejected')}>不用</button>
+              </>
+            ) : null}
+          </div>
+          {pr.payload?.summary ? (
+            <div style={{ fontSize: 12.5, color: 'var(--ink-2)', marginBottom: 8 }}>{pr.payload.summary}</div>
+          ) : null}
+          {(pr.payload?.questions ?? []).map((q, i) => (
+            <div key={`${pr.id}-${i}`} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--ink)', padding: '3px 0' }}>
+              <span style={{ flex: 'none', minWidth: 40, fontSize: 10, letterSpacing: '.04em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>{q.axis}</span>
+              <span style={{ flex: 1 }}>{q.question}</span>
+              <span style={{ flex: 'none', fontSize: 10.5, color: 'var(--ink-3)' }}>
+                {(q.source_ids ?? []).length > 0 ? `${(q.source_ids ?? []).length} 份来源` : '待确认'}
+              </span>
+            </div>
+          ))}
+          {(pr.payload?.boundaries ?? []).length > 0 ? (
+            <div style={{ fontSize: 11.5, color: 'var(--ink-3)', marginTop: 6 }}>
+              不做：{pr.payload!.boundaries!.join('；')}
+            </div>
+          ) : null}
+          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 8 }}>
+            {pr.payload?.generated_by === 'template' ? '模板草稿（模型未参与）' : '依据项目材料生成 · 采用后会建 3 条能力问题'}
+          </div>
+        </div>
+      ))}
+
       {nameProposals.map((pr) => (
         <div key={pr.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--tint-hover)', borderRadius: 12, padding: '10px 14px', marginBottom: 14 }}>
           <span style={{ flex: 1, fontSize: 13, color: 'var(--ink)' }}>
@@ -799,6 +918,110 @@ export function ClusterDetailView({
               </div>
             ))}
           </div>
+        )}
+      </Block>
+
+      {/* G10 M1/M2：能力问题 + 覆盖率——先回答「要回答什么」，再谈材料够不够 */}
+
+      <Block title={t('cq.title')}>
+        <div className={styles.hint} style={{ marginBottom: 10 }}>
+          {cqs.length === 0 ? t('cq.lead') : t('cq.leadCount', { a: answeredCount, n: cqs.length })}
+        </div>
+        {cqs.length === 0 ? (
+          <>
+            <div className={styles.hint}>{t('cq.empty')}</div>
+            {onDraftBrief ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                <Button small onClick={() => void onDraftBrief()}>用材料起草</Button>
+                <span className={styles.hint}>从项目里的材料提 3 条问题，你改完再采用</span>
+              </div>
+            ) : null}
+          </>
+        ) : cqs.map((cq) => {
+          const links = liveLinks(cqLinks[cq.id] ?? []);
+          const expanded = expandedCq === cq.id;
+          return (
+            <div key={cq.id}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+                <span style={{ flex: 'none', fontSize: 10, letterSpacing: '.04em', color: 'var(--ink-3)', textTransform: 'uppercase', minWidth: 44 }}>
+                  {axisLabel(cq.fields.axis)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onOpenItem(cq.id)}
+                  style={{ flex: 1, border: 0, background: 'transparent', textAlign: 'left', font: 'inherit', fontSize: 13.5, color: 'var(--ink)', cursor: 'pointer', padding: 0 }}
+                >
+                  {cq.fields.question || cq.title}
+                </button>
+                <span style={{ flex: 'none', fontSize: 11, color: links.length > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>
+                  {links.length > 0 ? t('cq.answered', { n: links.length }) : t('cq.unanswered')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExpandedCq(expanded ? null : cq.id)}
+                  style={{ flex: 'none', border: '1px solid var(--line)', background: 'transparent', borderRadius: 999, padding: '2px 10px', font: 'inherit', fontSize: 11, color: 'var(--ink-3)', cursor: 'pointer' }}
+                >
+                  {t('cq.link')}{links.length > 0 ? ` · ${links.length}` : ''}
+                </button>
+              </div>
+              {expanded ? (
+                <div style={{ padding: '10px 0 12px 54px', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                  {links.map((l) => (
+                    <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--line)', borderRadius: 999, padding: '3px 10px', fontSize: 11.5, color: 'var(--ink)' }}>
+                      {titleOf(l.to_id)}
+                      <button
+                        type="button"
+                        onClick={() => void runUnlink(l.id)}
+                        style={{ border: 0, background: 'transparent', color: 'var(--ink-3)', cursor: 'pointer', font: 'inherit', fontSize: 12, padding: 0 }}
+                      >×</button>
+                    </span>
+                  ))}
+                  {memberItems.filter((i) => !links.some((l) => l.to_id === i.id)).length === 0 && links.length > 0 ? (
+                    <span className={styles.hint}>{t('cq.allLinked')}</span>
+                  ) : memberItems.length === 0 ? (
+                    <span className={styles.hint}>{t('cq.noMaterial')}</span>
+                  ) : (
+                    <select
+                      className={styles.select}
+                      value=""
+                      onChange={(e) => { void runLink(cq.id, e.target.value); }}
+                    >
+                      <option value="">{t('cq.pickItem')}</option>
+                      {memberItems
+                        .filter((i) => !links.some((l) => l.to_id === i.id))
+                        .map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
+                    </select>
+                  )}
+                  {onDeleteCq ? (
+                    <button
+                      type="button"
+                      onClick={() => { void onDeleteCq(cq.id); setExpandedCq(null); }}
+                      style={{ marginLeft: 'auto', border: 0, background: 'transparent', color: 'var(--ink-3)', font: 'inherit', fontSize: 11, cursor: 'pointer', padding: 0 }}
+                    >
+                      {t('cq.delete')}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+        {cqs.length < CQ_LIMIT ? (
+          <div className={styles.addRow} style={{ marginTop: 10 }}>
+            <input
+              className={styles.settingInput}
+              value={cqDraft}
+              placeholder={t('cq.placeholder')}
+              onChange={(e) => setCqDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void submitCq(); }}
+            />
+            <select className={styles.select} value={cqAxis} onChange={(e) => setCqAxis(e.target.value)}>
+              {CQ_AXES.map((a) => <option key={a} value={a}>{axisLabel(a)}</option>)}
+            </select>
+            <Button small onClick={() => void submitCq()}>{t('cq.add')}</Button>
+          </div>
+        ) : (
+          <div className={styles.hint} style={{ marginTop: 10 }}>{t('cq.limit', { n: CQ_LIMIT })}</div>
         )}
       </Block>
 
