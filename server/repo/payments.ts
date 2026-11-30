@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
-import { entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
+import { creditPacks, entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
 
 export type Channel = 'paypal' | 'usdt';
 export type OrderStatus = 'created' | 'authorized' | 'captured' | 'refunded' | 'canceled';
@@ -192,4 +192,59 @@ export function putProviderPrice(
       effective_from: input.effectiveFrom ?? new Date(),
     },
   });
+}
+
+
+/* CREDITS_PLAN §9.1 — independent credit pack ledger.
+   1 AC = $0.001 = 0.1 US cents, so a $9.99 pack grants 9_990 / 10 = 999 AC.
+   Integer division is intentional: the price table is in whole cents. */
+export function acFromCents(amountUsdCents: number): number {
+  if (!Number.isInteger(amountUsdCents) || amountUsdCents <= 0) return 0;
+  return Math.floor(amountUsdCents / 10);
+}
+
+export type CreditPackGrant = { granted: boolean; packId: string; grantedAc: number };
+
+/** Idempotent by order_id — a duplicated webhook returns granted:false. */
+export async function grantCreditPack(
+  db: Database,
+  input: { userId: string; orderId: string; amountUsdCents: number; now?: Date },
+): Promise<CreditPackGrant> {
+  const grantedAc = acFromCents(input.amountUsdCents);
+  if (grantedAc <= 0) throw new Error('invalid_pack_amount');
+  const existing = await db.select().from(creditPacks)
+    .where(eq(creditPacks.order_id, input.orderId)).limit(1);
+  if (existing[0]) {
+    return { granted: false, packId: existing[0].id, grantedAc: existing[0].granted_ac };
+  }
+  const now = input.now ?? new Date();
+  const id = `pack_${randomUUID()}`;
+  try {
+    await db.insert(creditPacks).values({
+      id, user_id: input.userId, order_id: input.orderId,
+      granted_ac: grantedAc, used_ac: 0, status: 'active',
+      created_at: now, updated_at: now,
+    });
+    return { granted: true, packId: id, grantedAc };
+  } catch (e) {
+    // Concurrent duplicate webhook: unique(order_id) wins, re-read the winner.
+    const raced = await db.select().from(creditPacks)
+      .where(eq(creditPacks.order_id, input.orderId)).limit(1);
+    if (raced[0]) return { granted: false, packId: raced[0].id, grantedAc: raced[0].granted_ac };
+    throw e;
+  }
+}
+
+/** Unused AC across all active packs. Consumed AC is tracked in usage_ledger
+    (kind='ac'); this function returns grant-minus-used without mutating. */
+export async function creditPackBalance(db: Database, userId: string): Promise<number> {
+  const rows = await db.select().from(creditPacks).where(and(
+    eq(creditPacks.user_id, userId),
+    eq(creditPacks.status, 'active'),
+  ));
+  return rows.reduce((sum, r) => sum + Math.max(0, r.granted_ac - r.used_ac), 0);
+}
+
+export async function listCreditPacks(db: Database, userId: string) {
+  return db.select().from(creditPacks).where(eq(creditPacks.user_id, userId));
 }
