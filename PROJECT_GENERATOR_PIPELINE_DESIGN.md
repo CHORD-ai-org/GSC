@@ -87,26 +87,40 @@ Status: `PROPOSED` — 2026-11-29
 
 ## 6. 执行计划
 
-### M1 — CQ 面（不依赖 LLM，1 天量级）
+### M1 — CQ 面（不依赖 LLM）· ✅ 已落 2026-11-29
 
-- [ ] `OBJECT_TYPES` 增加 `object.competency_question`，字段 `question` / `axis` / `done_looks_like`
-- [ ] 项目页加「能力问题」区块：列出、新增、编辑、删除；显示 `已答/总数`
-- [ ] 契约与字段白名单同步（`fieldsFor`、`ITEM_LABELS`、i18n 文案）
+- [x] `OBJECT_TYPES` 增加 `object.competency_question`，字段 `question` / `axis` / `done_looks_like`
+- [x] 项目页加「能力问题」区块：列出 + 新增（3 条上限）；点行进详情页编辑。
+      **未做**：删除、`已答/总数` 计数——跟随 M2 的 answers 关系一起做才有意义
+- [x] 契约与字段白名单同步（`fieldsFor`、`ITEM_LABELS`、i18n 文案）
 - 验收：在一个真实项目里录入 3 条 CQ，刷新后仍在；不填 `done_looks_like` 时提示但允许保存
+- **实测（2026-11-29）**：项目页用 UI 录入 3 条（信息/立场/轨迹），刷新后仍在，
+  达到 3 条后输入框换成「先只放 3 条」提示；`ui-prototype/shots/g10-m1-cq.png`。
+  踩坑：新建后页面显示「还没有能力问题」——`cq.create` 没登记进 `INVALIDATION` 表，
+  写完不刷新；补 `['items','clusters']` 才对。
 
-### M2 — CQ ↔ 材料与覆盖率（规则版，不依赖 LLM）
+### M2 — CQ ↔ 材料与覆盖率（规则版，不依赖 LLM）· ✅ 已落 2026-11-29
 
-- [ ] `relations` 支持 `kind='answers'`（CQ → 条目），在条目详情与 CQ 行上双向可见
-- [ ] 覆盖率计算（纯 SQL）：`answered / total`，与 boundary 一起展示
-- [ ] 缺口提示：「这条 CQ 还没有材料支撑」+ 一键跳到"添加材料"
+- [x] `relations` 支持 `kind='answers'`（CQ → 条目）；新增 `DELETE /api/relations/:id` 撤销
+- [x] 覆盖率计算：`answered / total`，在项目页 CQ 区块顶部展示（前端算，3 条 CQ 不必上 SQL 聚合）
+- [x] 缺口提示：未答行显示「未答」，展开区列出已挂材料、可挂/撤、可删问题
 - 验收：3 条 CQ 里挂 2 条材料 → 覆盖率 2/3；删掉一条材料 → 立刻变 1/3
+- **实测（2026-11-29）**：项目页展开问题 → 下拉挂材料 → 顶部变「已答 2 / 3」
+  （`ui-prototype/shots/g10-m2-coverage.png`）。
+- **踩坑**：条目是软删（关系为还原保留），覆盖率不排除已删材料就会虚高。
+  前端用「未删条目白名单」过滤，`server/answers.test.ts` 把这个约定钉住。
 
-### M3 — 生成器（依赖 LLM，走提案）
+### M3 — 生成器（依赖 LLM，走提案）· ✅ 已落 2026-11-29
 
-- [ ] `proposals.kind = 'project_brief'`：从种子材料起草 3–5 条 CQ + 项目一句话目标 + 边界
-- [ ] 无 key 时 fallback：按材料标题与高频实体套模板生成，明确标注「模板草稿」
-- [ ] 每条 CQ 带来源引用；无来源的标 `source='none'` 并在 UI 上显示「待确认」
+- [x] `proposals.kind = 'project_brief'`：从材料起草 3 条 CQ + 一句话目标 + 边界（`server/agent/project-brief.ts`）
+- [x] 无 key / 调用失败 fallback：模板草稿，UI 标「模板草稿（模型未参与）」
+- [x] 每条 CQ 带来源：落成 `derived_from` 边（问题源自材料）；无来源的在提案卡上标「待确认」
 - 验收：给 5 篇真实文档 → 产出 1 条 brief 提案，接受后 CQ 出现在项目页；拒绝后不留痕
+- **实测（2026-11-29）**：DeepSeek 真实调用 2s 返回，3 条问题都指回具体材料（`1 份来源`），
+  采用后 3 条 CQ 进入项目（`g10-m3-brief-proposal.png` / `g10-m3-brief-adopted.png`）；
+  拒绝路径有单测（`server/project_brief.test.ts`：建不出任何东西）。
+- **注意**：起草只建 `derived_from`（血统），**不建 `answers`**——材料里有线索不等于问题已被回答，
+  覆盖率仍从 0 开始。这是有意的：口径不能自己给自己放宽。
 
 ### M4 — 实体地图与演化（增量）
 

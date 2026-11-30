@@ -1,10 +1,16 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabase, type DatabaseHandle } from '../persistence/client.ts';
 import { migrationSql } from '../persistence/migrate.ts';
 import { listItems } from '../repo/items.ts';
 import { createSource } from '../repo/sources.ts';
 import { getAdapter } from '../intel/adapters/index.ts';
 import { processCaptureTask } from '../intel/pipeline.ts';
+
+/* 这条用例会走 SSRF 校验，而校验要解析域名。测试不该依赖机器能否解析 example.com
+   （离网/受限网络下必红），这里把 DNS 固定成一个公网地址——校验的语义仍然被验证。 */
+vi.mock('node:dns/promises', () => ({
+  lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+}));
 
 let handle: DatabaseHandle;
 let config: import('../config.ts').Config;
