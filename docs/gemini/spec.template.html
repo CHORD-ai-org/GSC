@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>GSC — UI/UX 重构规格包（Google AI Studio 版）</title>
+<style>
+  :root {
+    --ink: #111;
+    --ink-2: #444;
+    --ink-3: #777;
+    --line: #d8d8d8;
+    --wash: #f4f4f2;
+    --accent: #e35d94;
+    --accent-soft: #fce8f0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  /* 屏幕预览时留出呼吸位；打印由 @page margin 接管，二者不叠加。 */
+  body { padding: 0 26px; overflow-x: hidden; }
+  @media print { body { padding: 0; } }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--ink);
+    font-size: 10.2pt;
+    line-height: 1.55;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6pt; letter-spacing: -.01em; }
+  h2 { font-size: 15pt; margin: 0 0 10pt; padding-bottom: 5pt; border-bottom: 1.5pt solid var(--ink); }
+  h3 { font-size: 11.5pt; margin: 14pt 0 5pt; }
+  h4 { font-size: 10pt; margin: 10pt 0 3pt; color: var(--ink-2); }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin: 0 0 2.5pt; }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 8.8pt; background: var(--wash); padding: 1pt 3pt; border-radius: 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 8pt; font-size: 9.2pt; }
+  th, td { border-bottom: .75pt solid var(--line); padding: 4pt 5pt; text-align: left; vertical-align: top; }
+  th { background: var(--wash); font-weight: 600; }
+  .muted { color: var(--ink-3); }
+  .small { font-size: 8.8pt; }
+  .page { break-before: page; page-break-before: always; }
+  /* 打印质量：标题不孤立在页底；表格/线框/提示词块不跨页断裂。 */
+  h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+  table, .wire, .prompt { break-inside: avoid; page-break-inside: avoid; }
+  p, li { orphans: 2; widows: 2; }
+  .cover { height: 254mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover-top { display: flex; align-items: center; gap: 12pt; }
+  .cover-logo { width: 74pt; max-height: 40pt; object-fit: contain; }
+  .kicker { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  .cover-body h1 { margin-top: 4pt; }
+  .lede { font-size: 12pt; color: var(--ink-2); max-width: 132mm; line-height: 1.5; }
+  .cover-meta { font-size: 9pt; color: var(--ink-3); border-top: .75pt solid var(--line); padding-top: 8pt; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; }
+  .card { border: .75pt solid var(--line); border-radius: 6pt; padding: 8pt 10pt; }
+  .card h4 { margin-top: 0; }
+  .note { background: var(--accent-soft); border-left: 2.5pt solid var(--accent); padding: 7pt 10pt; border-radius: 0 5pt 5pt 0; margin: 8pt 0; }
+  .warn { background: #fff6e5; border-left: 2.5pt solid #d99a1a; padding: 7pt 10pt; border-radius: 0 5pt 5pt 0; margin: 8pt 0; }
+  .wire { border: .75pt solid var(--line); border-radius: 5pt; padding: 6pt; background: #fbfbfa; margin: 6pt 0 10pt; }
+  .wire-label { font-size: 7.5pt; color: var(--ink-3); margin-bottom: 4pt; letter-spacing: .06em; text-transform: uppercase; }
+  .wrow { display: flex; gap: 4pt; margin-bottom: 4pt; }
+  .box { background: #e9e9e6; border-radius: 3pt; padding: 5pt 6pt; font-size: 8.2pt; color: #333; flex: 1; min-height: 20pt; }
+  .box.dark { background: #333; color: #fff; }
+  .box.accent { background: #f4c9da; color: #5a1f36; }
+  .box.ghost { background: transparent; border: .75pt dashed #c4c4c0; color: var(--ink-3); }
+  .box.tall { min-height: 66pt; }
+  .box.mid { min-height: 40pt; }
+  .prompt { background: #111; color: #eee; border-radius: 6pt; padding: 10pt 12pt; font-family: ui-monospace, Consolas, monospace; font-size: 8.4pt; line-height: 1.6; white-space: pre-wrap; }
+  .prompt .k { color: #f4c9da; }
+  .asset-row { display: flex; gap: 10pt; align-items: flex-start; }
+  .asset { border: .75pt solid var(--line); border-radius: 6pt; padding: 8pt; text-align: center; }
+  .asset img { width: 100%; display: block; border-radius: 4pt; }
+  .swatches { display: flex; gap: 5pt; margin-top: 5pt; }
+  .sw { flex: 1; border-radius: 3pt; height: 34pt; border: .5pt solid rgba(0,0,0,.08); position: relative; }
+  .sw span { position: absolute; bottom: 2pt; left: 3pt; font-size: 6.5pt; color: #fff; mix-blend-mode: difference; }
+  .tier td:first-child { width: 26mm; font-weight: 600; }
+  .bad { color: #a33; }
+  .good { color: #1f7a3d; }
+  .toc { font-size: 9.5pt; }
+  .toc td { border-bottom: .5pt dotted var(--line); padding: 3pt 2pt; }
+  .tag { display: inline-block; font-size: 7.5pt; padding: 1pt 5pt; border-radius: 999pt; background: var(--wash); color: var(--ink-2); margin-right: 3pt; }
+  .tag.hot { background: var(--accent-soft); color: #8c2a52; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<section class="cover">
+  <div class="cover-top">
+    <img class="cover-logo" src="{{LOGO}}" alt="GSC">
+    <div>
+      <div class="kicker">Global Shared Context</div>
+      <div class="small muted">UI/UX 重构 · 演示产品规格包</div>
+    </div>
+  </div>
+
+  <div class="cover-body">
+    <div class="kicker">For Google AI Studio · Gemini</div>
+    <h1>把一个信息工作台<br>重做成 Tier&nbsp;0</h1>
+    <p class="lede">
+      这份文档给的是：页面之间的关系、每一页的布局骨架、品牌资产、必须由你原创的部分、
+      硬性体验标准，以及一段可以直接粘进 AI Studio 的初始提示词。
+      你要交付的<b>不是原型图</b>，是一个能点、能走完全流程、数据全部预置的纯前端演示产品。
+    </p>
+    <div class="note">
+      <b>一句话说清 GSC 是什么：</b>它把散落的材料（文档、对话、笔记）整理成“可执行的项目上下文”——
+      机器只<b>提议</b>，人<b>裁决</b>后才成为事实。界面必须让这条规则看得见。
+    </div>
+  </div>
+
+  <div class="cover-meta">
+    版本 1.0 · 2026-11-30 · 用途：交给 Google AI Studio 生成无后端演示产品<br>
+    本文件共 9 节 + 附录：页面地图 / 逐页布局 / Cluster 新布局 / 对话原创区 / 资产 / Tier 0 标准 / 演示数据 / 初始提示词
+  </div>
+</section>
+
+<!-- ============ 目录 + 读法 ============ -->
+<section class="page">
+  <h2>目录与读法</h2>
+  <table class="toc">
+    <tr><td style="width:8mm">0</td><td>怎么读这份文档（给 Gemini 的执行顺序）</td><td style="width:14mm" class="muted">P3</td></tr>
+    <tr><td>1</td><td>产品是什么：三个概念 + 一条铁律</td><td class="muted">P3</td></tr>
+    <tr><td>2</td><td>页面地图：15 个视图与它们的关系</td><td class="muted">P4</td></tr>
+    <tr><td>3</td><td>逐页布局：入口层 / 工作层 / 信息层 / 系统层</td><td class="muted">P5–8</td></tr>
+    <tr><td>4</td><td><b>Cluster 新布局</b>（本项目最重要的一次重构）</td><td class="muted">P9</td></tr>
+    <tr><td>5</td><td>对话 UI：交给 Gemini 从零设计</td><td class="muted">P10</td></tr>
+    <tr><td>6</td><td>品牌资产与用色</td><td class="muted">P11</td></tr>
+    <tr><td>7</td><td>Tier 0 标准：8 条可检验的线</td><td class="muted">P12</td></tr>
+    <tr><td>8</td><td>演示数据要求</td><td class="muted">P13</td></tr>
+    <tr><td>9</td><td>初始提示词（直接复制）</td><td class="muted">P14</td></tr>
+    <tr><td>A</td><td>附录：术语表与路由表</td><td class="muted">P15</td></tr>
+  </table>
+
+  <h2 style="margin-top:16pt">0 · 怎么读这份文档</h2>
+  <p>按顺序做，不要跳：</p>
+  <ol>
+    <li><b>先建文档，再写代码。</b>在项目里建 <code>/docs</code>，把这份规格按主题拆成 9 个 md（页面地图、逐页布局、Cluster 布局、对话设计、资产、Tier 0、数据、计划、术语）。</li>
+    <li><b>再写计划。</b><code>/docs/PLAN.md</code> 里列出 M1–M6 六个里程碑，每个写清：产出、验收、要截图的页面。</li>
+    <li><b>等我确认计划后再动手。</b>在此之前只允许建目录、写文档、定设计 token。</li>
+    <li><b>实现顺序</b>：设计系统 → 壳层与路由 → 各页骨架 → 对话 → 演示数据 → 自检清单逐条过。</li>
+  </ol>
+
+  <h3>1 · 产品是什么</h3>
+  <div class="grid3">
+    <div class="card">
+      <h4>① 条目（Item）</h4>
+      <p class="small">一切最小信息单元：原始文档、对话片段、以及提炼出的概念、决策、<b>能力问题</b>。每条都有来源与时间。</p>
+    </div>
+    <div class="card">
+      <h4>② 项目（Cluster）</h4>
+      <p class="small">条目的归组。一个项目 = 一批材料 + 这个项目要回答的问题 + 谁动过什么。</p>
+    </div>
+    <div class="card">
+      <h4>③ 提案（Proposal）</h4>
+      <p class="small">机器给的建议：改名、归组、打标签、起草项目定义。<b>待确认</b> → 接受/拒绝。</p>
+    </div>
+  </div>
+
+  <div class="warn">
+    <b>铁律（贯穿所有页面）：</b>任何由机器产生的内容，出现时必须是“待确认”的样子，
+    并且人能在原地接受或拒绝。没有例外。界面里不允许出现“AI 直接改好了”的效果。
+  </div>
+</section>
+
+<!-- ============ 2 页面地图 ============ -->
+<section class="page">
+  <h2>2 · 页面地图</h2>
+  <p class="small muted">15 个视图，四层。实线=主要跳转，虚线=次要入口。所有页面共享左侧导航与顶部条。</p>
+
+  {{MAP_SVG}}
+
+  <table>
+    <tr><th style="width:22mm">层</th><th>视图</th><th>一句话职责</th></tr>
+    <tr><td rowspan="3">入口层</td><td>Start</td><td>空手进来时唯一的落点：一句欢迎 + 一个输入框</td></tr>
+    <tr><td>Onboarding</td><td>首次启动三屏：接来源 → 合成画像 → 引导</td></tr>
+    <tr><td>Login</td><td>本地账户入口（演示里可有可无，但要有）</td></tr>
+    <tr><td rowspan="3">工作层</td><td>Overview</td><td>今天发生了什么：数据卡 + 活动流 + 项目横滑</td></tr>
+    <tr><td>Recently</td><td>最近打开/修改的条目平铺</td></tr>
+    <tr><td>Chat</td><td>可见的操作对话：Agent 想做什么、要不要做、做了之后留下什么</td></tr>
+    <tr><td rowspan="6">信息层</td><td>Raw</td><td>原始信息列表（文档/对话/文件）</td></tr>
+    <tr><td>Objects</td><td>结构化对象（概念/决策/假设/能力问题）</td></tr>
+    <tr><td>Lightup</td><td>手动点亮：给条目命名与归类</td></tr>
+    <tr><td>Clusters</td><td>项目/关联组列表（书脊墙）</td></tr>
+    <tr><td>Cluster Detail</td><td><b>核心页</b>：成员 + 能力问题 + 痕迹 + 共享</td></tr>
+    <tr><td>Contexts</td><td>上下文集合（筛选后的条目视图）</td></tr>
+    <tr><td rowspan="4">系统层</td><td>Settings</td><td>模型 / 标签 / 账户 / 危险区</td></tr>
+    <tr><td>Sync</td><td>来源连接状态 + 导出</td></tr>
+    <tr><td>User</td><td>用户画像（四级缩放的画布）</td></tr>
+    <tr><td>Docs</td><td>产品自述与 Agent 使用说明</td></tr>
+  </table>
+
+  <div class="note">
+    <b>横切面：</b>“提案”不属于任何一页，它在 Overview（汇总）、Chat（裁决）、
+    Cluster Detail（就地裁决）、Objects（字段级建议）四处同时出现。做演示时至少要在三处露脸。
+  </div>
+</section>
+
+<!-- ============ 3.1 入口层 ============ -->
+<section class="page">
+  <h2>3 · 逐页布局</h2>
+  <p class="small muted">每页给四样东西：目的、区块顺序、关键交互、线框。尺寸按 1440×900 桌面端设计，需在 1280 宽下仍成立。</p>
+
+  <h3>3.1 Start — 空手进来的落点</h3>
+  <div class="wire">
+    <div class="wire-label">Layout</div>
+    <div class="wrow"><div class="box" style="flex:.18">左导航（图标+文字）</div><div class="box ghost" style="flex:.82">顶部条：面包屑 / 视图切换</div></div>
+    <div class="wrow"><div class="box ghost" style="flex:.18;min-height:110pt">…</div>
+      <div style="flex:.82;display:flex;flex-direction:column;gap:4pt;justify-content:center;align-items:center;border:.75pt dashed #c4c4c0;border-radius:3pt;min-height:110pt">
+        <div class="small muted">中央：一行大字</div>
+        <div style="font-size:14pt">下一步我们 <span style="border-bottom:1.5pt solid #111;padding:0 20pt">＿＿＿</span> ？</div>
+        <div class="small muted">下方：Ask / Agent 切换 + 输入框</div>
+      </div></div>
+  </div>
+  <ul>
+    <li><b>中央只有一件事</b>：一句可变的提示语（“下一步我们 ___ ？”），词后接输入。任何统计卡、引导卡片都不许抢这里。</li>
+    <li>输入框固定在页面下方 1/4 处，不在最底部贴边；提交流式进入 Chat（Agent 模式）或直接检索（Ask 模式）。</li>
+    <li>空态必须给出 3 个可点的示例指令，点了会填入输入框而不是直接执行。</li>
+  </ul>
+
+  <h3>3.2 Onboarding — 首次启动三屏</h3>
+  <div class="wire">
+    <div class="wire-label">三屏顺序</div>
+    <div class="wrow">
+      <div class="box mid">① 接来源<br><span class="small">文件 / 网页 / 对话导出</span></div>
+      <div class="box mid">② 合成画像<br><span class="small">伴灵 Tau 出现并命名</span></div>
+      <div class="box mid">③ 校准<br><span class="small">逐条接受/拒绝机器推断</span></div>
+    </div>
+  </div>
+  <ul>
+    <li>三屏共用一个中心舞台，切换靠横向滑动；底部只有“继续/跳过”，不放大按钮。</li>
+    <li>第二屏必须有“正在读你的材料”的实时感（进度条 + 逐条出现的碎片），不能是转圈。</li>
+    <li>第三屏是提案制的第一次亮相：每条推断卡片都有 ✓ / ✗，全裁决后才算完成。</li>
+  </ul>
+
+  <h3>3.3 Login — 本地账户</h3>
+  <p class="small">单卡居中，只有“本地账户”一个入口 + 一行说明（数据只在这台机器上）。不要做注册/找回密码，演示里用不到，做了反而显得假。</p>
+</section>
+
+<!-- ============ 3.4-3.6 工作层 ============ -->
+<section class="page">
+  <h3>3.4 Overview — 今天发生了什么</h3>
+  <div class="wire">
+    <div class="wire-label">Layout（自上而下，长页）</div>
+    <div class="wrow"><div class="box mid" style="flex:.55">欢迎区：你是谁 + 一句话现状</div><div class="box mid" style="flex:.45">源行：已连接 2 个来源 · 最后同步 3 小时前</div></div>
+    <div class="wrow"><div class="box" style="flex:.4">数据卡：7 日柱状 + 今日强调</div><div class="box" style="flex:.6">活动流：叙事短句 + 来源图标 + 时间</div></div>
+    <div class="box mid">项目横滑区（无边界渐变，可横向拖拽/←→键）</div>
+    <div class="box ghost mid">下沉区：待你裁决的提案（按类型分组）</div>
+  </div>
+  <ul>
+    <li>活动流用<b>人话短句</b>而非日志（“你把「访谈记录」收进了产品方向”），每行带操作者。</li>
+    <li>横滑区不给卡片描边，靠留白与渐变分界；一张卡显示项目名、成员头像、覆盖率。</li>
+  </ul>
+
+  <h3>3.5 Recently — 最近</h3>
+  <p class="small">两列瀑布（左侧条目、右侧项目），按“你最后碰它的时间”排序。每块只显示标题 + 类型标记 + 相对时间。无筛选器，这里不是搜索页。</p>
+
+  <h3>3.6 Chat — 可见的操作对话</h3>
+  <div class="wire">
+    <div class="wire-label">Layout</div>
+    <div class="wrow"><div class="box ghost" style="flex:.2;min-height:96pt">会话列表<br><span class="small">按项目分组</span></div>
+      <div style="flex:.8;display:flex;flex-direction:column;gap:4pt;min-height:96pt">
+        <div class="box">用户消息（右对齐，浅色大泡）</div>
+        <div class="box accent">Agent 计划卡：将要做什么（可展开步骤）</div>
+        <div class="box">提案卡：待确认（✓ / ✗ 就地裁决）</div>
+        <div class="box ghost">结果卡：做完之后的对象 / 可点开</div>
+      </div></div>
+  </div>
+  <ul>
+    <li>四类消息块：<b>用户 / 计划 / 提案 / 结果</b>。颜色与形状必须能一眼区分，不靠读文字。</li>
+    <li>Agent 正在工作时显示三枚渐变光球（不是转圈骨架）；失败必须红标可见，不许静默。</li>
+    <li>输入框常驻底部，支持 <code>@</code> 引用条目/项目/提案；引用以 chip 形式留在输入框里。</li>
+  </ul>
+  <div class="note">Chat 的视觉与交互<b>允许你重新设计</b>，但四类消息块与“提案必须可裁决”不能改。详见第 5 节。</div>
+</section>
+
+<!-- ============ 3.7-3.9 信息层 ============ -->
+<section class="page">
+  <h3>3.7 Raw — 原始信息</h3>
+  <div class="wire">
+    <div class="wrow"><div class="box" style="flex:.16;min-height:80pt">筛选<br><span class="small">类型 / 域 / 时间</span></div>
+      <div class="box" style="flex:.44;min-height:80pt">列表<br><span class="small">标题 · 类型标记 · 来源 · 相对时间</span></div>
+      <div class="box" style="flex:.40;min-height:80pt">详情预览<br><span class="small">正文 + 元信息 + “在项目中”</span></div></div>
+  </div>
+  <p class="small">列表行高 44pt，标题最多两行；悬停才出现操作（加进项目 / 重命名）。点击整行进详情，不做双击。</p>
+
+  <h3>3.8 Objects — 结构化对象</h3>
+  <p class="small">与 Raw 同构，但按类型分组（概念 / 决策 / 假设 / <b>能力问题</b>）。对象详情展示六段：字段、关系、来源、事件时间线、提案、所属项目。</p>
+
+  <h3>3.9 Clusters — 项目列表</h3>
+  <div class="wire">
+    <div class="wire-label">书脊墙（默认）</div>
+    <div class="wrow">
+      <div class="box tall">项目卡<br><span class="small">封面符号 + 名称 + 成员头像 + 覆盖率</span></div>
+      <div class="box tall">…</div><div class="box tall">…</div><div class="box tall ghost">+ 新建</div>
+    </div>
+  </div>
+  <ul>
+    <li>视图切换：墙 / 网格 / 表格三态，默认墙。切换不刷新页面。</li>
+    <li>卡片不描边，用语义底色（按 id 稳定哈希）+ 自绘符号区分；成员多为 5 个圆点后接 +N。</li>
+    <li>每张卡右下角有一个小数字：<b>待裁决提案数</b>（0 时显示灰点，不显示 0）。</li>
+  </ul>
+
+  <h3>3.10 Cluster Detail — 核心页</h3>
+  <div class="wire">
+    <div class="wire-label">Layout（会重构，见第 4 节）</div>
+    <div class="wrow"><div class="box mid" style="flex:1">标题 + 描述 + 成员行（头像/所有者标注/可展开成员面板）</div></div>
+    <div class="wrow"><div class="box tall" style="flex:.45">能力问题（3 条，显示已答/未答 + 覆盖率）</div>
+      <div class="box tall" style="flex:.55">项目定义卡 + 待裁决提案横幅</div></div>
+    <div class="wrow"><div class="box mid" style="flex:.6">归块履历（谁做了什么）</div><div class="box mid" style="flex:.4">共享与权限</div></div>
+  </div>
+
+  <h3>3.11 Contexts / 3.12 Lightup</h3>
+  <p class="small">Contexts：一个筛选后的条目集合，页面结构与 Raw 相同，只是顶部多一条“筛选条件摘要”。
+  Lightup：手动流程——选中条目 → 输入名称 → 确认归类，三步一屏完成，右侧实时预览会变成什么样。</p>
+</section>
+
+<!-- ============ 3.13-3.15 系统层 ============ -->
+<section class="page">
+  <h3>3.13 Settings</h3>
+  <div class="wire">
+    <div class="wrow"><div class="box ghost" style="flex:.2">分区导航</div>
+      <div style="flex:.8;display:flex;flex-direction:column;gap:4pt">
+        <div class="box">模型：服务商 / 模型名 / 密钥状态（已配置 / 已验证 必须分开显示）</div>
+        <div class="box">标签：定义列表 + 值</div>
+        <div class="box">账户：本地账户、伴灵名</div>
+        <div class="box" style="background:#fbe9e9">危险区：清空数据（需二次确认，输入名称）</div>
+      </div></div>
+  </div>
+  <p class="small">“已配置”与“已验证”是两个状态：只填了密钥但探测失败，必须显示为黄色“已配置，未验证”，不能显示绿灯。</p>
+
+  <h3>3.14 Sync — 来源与导出</h3>
+  <p class="small">上半部：来源行（名称 / 类型 / 最后同步 / 状态灯 / 立即同步）。下半部：导出（Markdown / JSON），带一句“导出的是当前视图能看到的内容”。</p>
+
+  <h3>3.15 User — 用户画像画布</h3>
+  <div class="wire">
+    <div class="wire-label">四级缩放（同一画布，滚轮缩放）</div>
+    <div class="wrow">
+      <div class="box mid">L0 肖像<br><span class="small">覆盖率形状</span></div>
+      <div class="box mid">L1 聚落<br><span class="small">碎片成组</span></div>
+      <div class="box mid">L2 条目<br><span class="small">单条断言</span></div>
+      <div class="box mid">L3 证据<br><span class="small">原始材料</span></div>
+    </div>
+  </div>
+  <ul>
+    <li>碎片是漂浮的卡片，可拖动，位置会被记住；缩放时交叉淡入，不跳变。</li>
+    <li>右下角常驻 Minimap + 缩放条；面包屑显示当前层级。</li>
+    <li>空白的画像位置用虚线占位卡表示“这里还缺一条”，不要留纯空白。</li>
+  </ul>
+
+  <h3>3.16 Docs — 产品自述</h3>
+  <p class="small">一页长文，给 Agent 与人都能读：这是什么、怎么用、接口约定。版式参考技术文档，不要营销腔。</p>
+</section>
+
+<!-- ============ 4 Cluster 新布局 ============ -->
+<section class="page">
+  <h2>4 · Cluster 新布局（重点）</h2>
+  <p>现有详情页是“单列 + 卡片堆叠”，信息密度低、看不出项目在推进。新方向参考
+  <b>NotebookLM 的三栏结构</b>：左边是材料，中间是理解，右边是产出。</p>
+
+  {{CLUSTER_WIRE}}
+
+  <h3>4.1 三栏各是什么</h3>
+  <table>
+    <tr><th style="width:26mm">栏</th><th style="width:30mm">宽度</th><th>内容</th></tr>
+    <tr><td><b>左 · 来源</b></td><td>280–320pt，可折叠</td>
+      <td>项目里的全部材料。每行一个勾选框：<b>勾选即“这次对话用哪些材料”</b>（= 上下文边界）。顶部有搜索、全选、计数“12 份材料”。</td></tr>
+    <tr><td><b>中 · 理解</b></td><td>自适应，最小 560pt</td>
+      <td>上：项目封面 + 一句话定义（可编辑）。中：能力问题列表 + 覆盖率。下：常驻输入框，带当前来源数量提示。</td></tr>
+    <tr><td><b>右 · 产出</b></td><td>300–340pt</td>
+      <td>已生成的产物：项目定义草案、待裁决提案、导出物、痕迹回放。每条可展开、可播放。</td></tr>
+  </table>
+
+  <h3>4.2 为什么这么改（要写进你的设计说明）</h3>
+  <ul>
+    <li><b>来源可见 = 可信。</b>用户永远知道“机器是基于哪几份材料在说话”，勾选一改，中间的结论就应当被标记为“待重算”。</li>
+    <li><b>中间是唯一的阅读焦点。</b>不要在三栏都放卡片列表，右栏是“产物”不是“更多材料”。</li>
+    <li><b>底部输入框常驻</b>，因为项目的下一步动作 90% 是“基于这些材料做点什么”。</li>
+    <li><b>能力问题是主体，不是附属。</b>中间区第一屏必须能看到 3 条问题与它们的已答/未答状态。</li>
+  </ul>
+
+  <h3>4.3 交互细节（必须做）</h3>
+  <ol>
+    <li>勾选来源后，中间区顶部出现一条窄提示：“上下文已变更，结论可能需要重算”，点击可触发重算（演示里用假进度即可）。</li>
+    <li>能力问题的每一行右侧有“已答 N / 未答”，点开可挂/撤材料，挂上后数字立即变化。</li>
+    <li>右栏产物卡带“待确认”角标；点击进入裁决浮层（✓ / ✗），裁决后卡片变为“已采纳”并淡出。</li>
+    <li>左栏折叠后，中间区占满；折叠态在左边缘保留一条 24pt 的竖条，显示材料数量。</li>
+    <li>整页不出现“添加材料”的大按钮——加材料是左栏顶部的 <code>+</code> 或拖拽文件到左栏。</li>
+  </ol>
+
+  <div class="warn">
+    <b>不要照抄 NotebookLM。</b>它的左栏是“来源集合”，我们要的是“可勾选的材料 + 归属关系”；
+    它的右栏是“生成物商店”，我们的右栏必须围绕<b>提案与痕迹</b>，因为这是产品的立身之本。
+  </div>
+</section>
+
+<!-- ============ 5 对话原创区 ============ -->
+<section class="page">
+  <h2>5 · 对话 UI：从零设计（交给你）</h2>
+  <p>这是全项目<b>最需要你原创</b>的部分。现有实现是一列消息泡，不够。你要设计的是
+  “Agent 正在替我做事的可见过程”，不是聊天窗口加壳。</p>
+
+  <h3>5.1 必须表达清楚的六件事</h3>
+  <table>
+    <tr><th style="width:34mm">要表达的</th><th>界面上的要求</th></tr>
+    <tr><td>Agent 在做什么</td><td>计划卡：把将要执行的步骤列出来（≤5 步），当前步高亮，可展开看细节</td></tr>
+    <tr><td>要我决定什么</td><td>提案卡：一句话说清建议 + 理由 + 影响范围，✓ / ✗ 就地可选，不用跳页</td></tr>
+    <tr><td>做完了什么</td><td>结果卡：产出的对象（条目/项目/标签）以卡片呈现，可点开</td></tr>
+    <tr><td>能反悔</td><td>已执行的步骤有“撤销”，撤销本身也是一条消息</td></tr>
+    <tr><td>用了哪些材料</td><td>每条回答上方有来源 chip（点开看原文），无来源时必须写明“无依据”</td></tr>
+    <tr><td>失败了</td><td>红标 + 原因 + 下一步建议，不允许静默重试</td></tr>
+  </table>
+
+  <h3>5.2 可以自由发挥的地方</h3>
+  <ul>
+    <li>消息的形状：不必是气泡。可以是卡片流、时间轴、双栏（左计划右结果）。</li>
+    <li>计划卡的可视化：步骤进度条、迷你流程图、折叠清单，任选。</li>
+    <li>输入框形态：命令行式、棋盘式快捷指令、@ 引用面板，任选，但必须能一次看到“我在引用什么”。</li>
+    <li>动效：Agent 思考态、步骤推进、卡片落地，全部你来定，150–250ms 为基准。</li>
+  </ul>
+
+  <h3>5.3 不能改的</h3>
+  <ul>
+    <li>四类消息（用户 / 计划 / 提案 / 结果）必须视觉可分。</li>
+    <li>提案必须能在消息流里就地裁决。</li>
+    <li>任何机器产出都要标“待确认”直到人点了接受。</li>
+    <li>会话必须能按项目过滤（一个项目下的对话是一个线程）。</li>
+  </ul>
+
+  <div class="note">
+    <b>验收方式：</b>录一段 40 秒的操作——提问 → 看计划 → 拒绝一条提案 → 接受一条 → 打开结果。
+    全程不需要滚动找按钮，不需要读说明文字。
+  </div>
+</section>
+
+<!-- ============ 6 资产 ============ -->
+<section class="page">
+  <h2>6 · 品牌资产与用色</h2>
+  <div class="asset-row">
+    <div class="asset" style="flex:.34">
+      <img src="{{LOGO}}" alt="GSC logo">
+      <div class="small" style="margin-top:5pt"><b>字标 GSC</b><br>黑色几何方块字形，透明底。仅用于页头与封面，最小高度 20pt，不加描边与投影。</div>
+    </div>
+    <div class="asset" style="flex:.33">
+      <img src="{{TAU}}" alt="Tau">
+      <div class="small" style="margin-top:5pt"><b>伴灵 Tau（主）</b><br>粉色笔画状小生物，一对黑眼睛。用于引导、空态、思考态。禁止做拟人化表情包。</div>
+    </div>
+    <div class="asset" style="flex:.33">
+      <img src="{{GAMMA}}" alt="Gamma">
+      <div class="small" style="margin-top:5pt"><b>伴灵 Gamma（备）</b><br>黄色蜷曲小生物。用于“另一个视角”的场景，不与人设冲突。</div>
+    </div>
+  </div>
+
+  <h3>6.1 用色</h3>
+  <p class="small">产品本身是<b>近乎无彩</b>的：黑、白、灰承担 95% 的信息。伴灵粉是唯一允许的强调色，且只在“正在发生的事”上出现（思考态、待确认标记）。</p>
+  <div class="swatches">
+    <div class="sw" style="background:#111"><span>#111 主文字</span></div>
+    <div class="sw" style="background:#444"><span>#444 次要文字</span></div>
+    <div class="sw" style="background:#777"><span>#777 辅助</span></div>
+    <div class="sw" style="background:#d8d8d8"><span>#D8D8D8 分隔</span></div>
+    <div class="sw" style="background:#f4f4f2"><span>#F4F4F2 底纹</span></div>
+    <div class="sw" style="background:#fff;border-color:#ccc"><span style="color:#888">#FFF 画布</span></div>
+    <div class="sw" style="background:#e35d94"><span>#E35D94 强调</span></div>
+  </div>
+
+  <h3>6.2 字体与节奏</h3>
+  <ul>
+    <li>中文用系统黑体（PingFang / Microsoft YaHei），西文用 Inter 或系统无衬线；不引入装饰字体。</li>
+    <li>字号只用 4 级：28–32（页标题）、15–16（区块标题）、13–14（正文）、11–12（辅助）。</li>
+    <li>间距只用 4 的倍数（4/8/12/16/24/32）；卡片圆角 12pt，按钮 999pt（胶囊）或 8pt，二选一，全站统一。</li>
+    <li>分隔线用 0.75pt <code>#D8D8D8</code>；能用留白分开的地方不要画线。</li>
+  </ul>
+
+  <h3>6.3 图标</h3>
+  <p class="small">统一线性图标，1.5pt 描边，24×24 网格。不混用填充与线性两种风格。类型标记（文档/对话/概念/决策/能力问题）用 5 个固定图形，跨页面一致。</p>
+</section>
+
+<!-- ============ 7 Tier 0 ============ -->
+<section class="page">
+  <h2>7 · Tier 0 标准（逐条自检）</h2>
+  <p>Tier 0 不是“好看”，是<b>挑不出毛病</b>。下面 8 条每条都可以当场验证，交付前逐条过一遍并在 PLAN.md 里打勾。</p>
+  <table class="tier">
+    <tr><th>标准</th><th>具体要求</th><th style="width:34mm">怎么验</th></tr>
+    <tr><td>1 层级</td><td>一屏内不超过 3 个视觉层级；标题、正文、辅助注释的字重与颜色严格对应，不出现第四种</td><td>灰度截图后仍能看出主次</td></tr>
+    <tr><td>2 节奏</td><td>所有间距是 4 的倍数；同类元素间距一致（列表行 44pt、卡片内边距 12pt、区块间距 24pt）</td><td>量三个不同页面的同类间距</td></tr>
+    <tr><td>3 克制</td><td>不靠描边分区；一屏内的边框数量 ≤ 3；阴影最多一档</td><td>数边框</td></tr>
+    <tr><td>4 动效</td><td>所有状态变化 150–250ms，缓动一致；无布局跳变；减少动效偏好下自动降级</td><td>开系统「减少动态」再看一遍</td></tr>
+    <tr><td>5 空态</td><td>每个空列表都有：一句说明 + 一个可执行动作；不出现纯空白或“暂无数据”</td><td>清空数据走一遍全站</td></tr>
+    <tr><td>6 键盘</td><td>主要流程可纯键盘完成；焦点环始终可见；Esc 关闭所有浮层</td><td>不碰鼠标走完「建项目→加材料→裁决提案」</td></tr>
+    <tr><td>7 文案</td><td>按钮用动词（“采用”“不用”），不用“确定/取消”；空态说下一步；全站零 lorem、零 TODO</td><td>全文搜 TODO/lorem/示例</td></tr>
+    <tr><td>8 一致</td><td>同一概念只有一个名字（“项目”不叫“书架/集群/分组”）；同一动作只有一个图标</td><td>搜同义词</td></tr>
+  </table>
+
+  <h3>7.1 明确的反例（出现即不合格）</h3>
+  <ul>
+    <li class="bad">✗ 卡片上同时有描边、阴影、圆角底色三种分隔手段。</li>
+    <li class="bad">✗ 加载用居中转圈；应该用骨架或占位，且不改变布局。</li>
+    <li class="bad">✗ 空态写“暂无数据”或“No data”。</li>
+    <li class="bad">✗ 按钮叫“提交”“确定”，用户不知道会发生什么。</li>
+    <li class="bad">✗ AI 生成的内容没有任何“待确认”标记就直接显示为事实。</li>
+    <li class="bad">✗ 一屏出现两种圆角半径或两种描边粗细。</li>
+  </ul>
+
+  <div class="note">
+    <b>加分项（Tier 0+）：</b>①页面切换有轻微的空间连续感（不是淡入淡出）；②长列表滚动时标题栏吸顶且变窄；
+    ③所有数字（覆盖率、条数）在变化时有 200ms 计数动画；④深色模式同样成立。
+  </div>
+</section>
+
+<!-- ============ 8 演示数据 ============ -->
+<section class="page">
+  <h2>8 · 演示数据要求</h2>
+  <p>演示的说服力 80% 来自数据像真的。不要用 “Item 1 / 项目 A”。请预置下面这套（可自行微调，但结构要一致）。</p>
+
+  <h3>8.1 内容设定</h3>
+  <table>
+    <tr><th style="width:30mm">对象</th><th>要求</th></tr>
+    <tr><td>人物</td><td>3 人：<b>Ceaser</b>（所有者）、<b>Moelink</b>（协作者）、<b>CHORD</b>（只读）。用首字母圆点，稳定配色。</td></tr>
+    <tr><td>项目</td><td>5 个，覆盖不同阶段：<br>「智能床垫」产品线（材料多、有 3 条能力问题、2 条待裁决提案）<br>「Agent 架构研究」（跨文档、有冲突结论）<br>「个人知识工作流」（空项目，只有定义）<br>「Novbee 项目」（有共享成员）<br>「课程大纲」（只有一条材料，展示空态）</td></tr>
+    <tr><td>条目</td><td>30 条左右：22 份文档/对话（中文为主，内容像真的访谈记录与设计笔记）、8 个结构化对象（3 概念 / 2 决策 / 1 假设 / 3 能力问题，其中 1 条已答 2 未答）</td></tr>
+    <tr><td>提案</td><td>10 条 pending，按类型分组：归组 5、改名 2、标签 2、项目定义 1。至少 1 条是“用户可能想拒绝”的低质量建议（用来演示拒绝）</td></tr>
+    <tr><td>痕迹</td><td>每个项目 ≥4 条事件，含 2 个不同操作者，能让“谁做了什么”看得出来</td></tr>
+    <tr><td>对话</td><td>预置 2 个会话：一个已完成（含计划卡+结果卡），一个进行中（停在等用户裁决的提案卡上）</td></tr>
+  </table>
+
+  <h3>8.2 数据形态</h3>
+  <ul>
+    <li>放 <code>/src/data/*.json</code>，用 TS 类型约束；一个 <code>store.ts</code> 提供读写（内存 + localStorage），<b>不得有网络请求</b>。</li>
+    <li>所有 id 用稳定字符串（<code>item_001</code>），不要随机生成，保证刷新后引用关系不散。</li>
+    <li>时间用相对时间显示（“3 小时前”），底层存 ISO 字符串，且基准时间固定为演示当天。</li>
+  </ul>
+
+  <h3>8.3 必须能演示的 5 个动作</h3>
+  <ol>
+    <li>在 Start 页输入一句话 → 进入对话 → 看到计划卡</li>
+    <li>在对话里拒绝一条提案 → 提案消失 → 结果卡显示“已跳过”</li>
+    <li>进入某个项目 → 勾选/取消左栏材料 → 看到“上下文已变更”提示</li>
+    <li>给一条能力问题挂一份材料 → 覆盖率从 2/3 变 3/3</li>
+    <li>在项目里点“用材料起草” → 右侧出现一份项目定义草案（待确认）→ 采用后中间区出现 3 条问题</li>
+  </ol>
+</section>
+
+<!-- ============ 9 初始提示词 ============ -->
+<section class="page">
+  <h2>9 · 初始提示词（复制进 AI Studio）</h2>
+  <p class="small">把下面整段贴进 Google AI Studio 的第一条消息。它要求 Gemini <b>先建文档、再写计划、等确认后才写代码</b>。</p>
+
+  <div class="prompt">你是资深产品设计师 + 前端工程师。我们要做一个纯前端演示产品：<span class="k">GSC</span>（Global Shared Context）——
+一个把零散材料整理成“可执行项目上下文”的信息工作台。核心规则：<span class="k">机器只提议，人裁决后才成为事实</span>。
+
+附件是完整规格包（页面地图 / 逐页布局 / Cluster 新布局 / 对话原创要求 / 品牌资产 / Tier 0 标准 / 演示数据 / 术语表）。
+请严格按下面的顺序工作，<span class="k">在我说“计划通过”之前不要写任何页面代码</span>。
+
+第 1 步 · 建文档
+在项目根目录创建 docs/ 文件夹，并按这份规格拆成 9 个文件：
+  docs/01-product.md        产品是什么、三个核心概念、铁律
+  docs/02-page-map.md       15 个视图与关系（含跳转表）
+  docs/03-layouts.md        每一页的区块顺序与线框说明
+  docs/04-cluster.md        Cluster 三栏新布局（左来源 / 中理解 / 右产出）与交互细节
+  docs/05-chat.md           对话 UI 的原创设计说明（六件事 + 自由区 + 不可改项）
+  docs/06-assets.md         品牌资产、用色、字体、节奏、图标规范
+  docs/07-tier0.md          Tier 0 八条可检验标准 + 反例清单
+  docs/08-data.md           演示数据设定（人物 / 项目 / 条目 / 提案 / 痕迹 / 对话）
+  docs/09-glossary.md       术语表：条目、项目、提案、能力问题、覆盖率、痕迹
+内容直接从规格里提炼，不要自己发明概念；有冲突以规格为准，缺的地方标注“待确认”。
+
+第 2 步 · 写计划
+创建 docs/PLAN.md，列出六个里程碑，每个必须写清：产出、验收方式、要截图的页面：
+  M1 设计系统（token：颜色/字号/间距/圆角/动效；3 个基础组件）
+  M2 壳层与路由（左导航 + 顶部条 + 15 个视图的空壳可互相跳转）
+  M3 信息层页面（Raw / Objects / Clusters / Cluster 三栏详情）
+  M4 工作层页面（Start / Overview / Recently）
+  M5 对话与提案（对话四类消息块 + 就地裁决 + 演示会话）
+  M6 演示数据与自检（预置数据接入 + Tier 0 八条逐项打勾 + 五个可演示动作录制）
+计划里还要写明：技术栈、目录结构、状态管理方式、不做的事（无后端、无登录、无真实 AI 调用）。
+
+第 3 步 · 停下来等确认
+写完 docs/ 与 PLAN.md 后，输出一段 200 字以内的摘要 + 你认为有歧义的 3 个点，然后<span class="k">停下等我回复</span>。
+
+硬性约束（贯穿全程）：
+- 技术栈：React + Vite + TypeScript + CSS 变量（或 Tailwind）；不使用 UI 组件库默认样式。
+- 无后端、无网络请求；数据来自 src/data/*.json + localStorage。
+- 机器产出必须显示为“待确认”，并且能在原地接受/拒绝；不允许出现“AI 直接改好了”。
+- 视觉必须达到 Tier 0：三条最难的是——一屏不超 3 个视觉层级、边框数量 ≤3、每个空态都有动作。
+- 中文界面；文案用动词做按钮（“采用”“不用”“挂材料”），禁止“确定/取消/暂无数据”。
+- 对话界面允许你重新设计，但四类消息块（用户/计划/提案/结果）必须可区分。
+
+现在开始第 1 步和第 2 步。</div>
+
+  <h3>9.1 后续对话建议</h3>
+  <ul>
+    <li>计划通过后，先做 <b>M1+M2</b>，让我看壳层与设计系统，再继续。</li>
+    <li>每完成一个里程碑，输出：改了什么文件 / 截图 / Tier 0 自检结果（哪几条已过）。</li>
+    <li>如果发现规格自相矛盾，写进 <code>docs/OPEN-QUESTIONS.md</code> 并停下问我，不要自行决定产品语义。</li>
+  </ul>
+</section>
+
+<!-- ============ 附录 ============ -->
+<section class="page">
+  <h2>附录 A · 术语表与路由表</h2>
+
+  <h3>A.1 术语（界面上的叫法必须与这里一致）</h3>
+  <table>
+    <tr><th style="width:32mm">术语</th><th>含义</th><th style="width:44mm">界面上怎么说</th></tr>
+    <tr><td>条目 Item</td><td>最小信息单元，分原始（文档/对话/文件）与结构化（概念/决策/假设/能力问题）</td><td>“材料”“条目”</td></tr>
+    <tr><td>项目 Cluster</td><td>条目的归组，可共享给人</td><td><b>“项目”</b>（不要叫书架/集群/分组）</td></tr>
+    <tr><td>提案 Proposal</td><td>机器建议，待裁决</td><td>“建议”“待确认”</td></tr>
+    <tr><td>能力问题 CQ</td><td>“这个项目要能回答什么”，可判定</td><td>“能力问题”</td></tr>
+    <tr><td>覆盖率</td><td>有材料支撑的能力问题占比</td><td>“已答 2 / 3”</td></tr>
+    <tr><td>痕迹 Event</td><td>谁在什么时候做了什么</td><td>“谁做了什么”“动态”</td></tr>
+    <tr><td>四轴</td><td>信息 / 轨迹 / 方向 / 立场</td><td>“信息 / 轨迹 / 方向 / 立场”</td></tr>
+  </table>
+
+  <h3>A.2 路由（演示产品按此建路由）</h3>
+  <table>
+    <tr><th style="width:30mm">路由</th><th>视图</th><th>说明</th></tr>
+    <tr><td><code>/</code></td><td>Start</td><td>默认落点</td></tr>
+    <tr><td><code>/overview</code></td><td>Overview</td><td>—</td></tr>
+    <tr><td><code>/recent</code></td><td>Recently</td><td>—</td></tr>
+    <tr><td><code>/raw</code> · <code>/raw/:id</code></td><td>Raw + 详情</td><td>详情可用右栏，也可独立页</td></tr>
+    <tr><td><code>/objects</code> · <code>/objects/:id</code></td><td>Objects + 详情</td><td>—</td></tr>
+    <tr><td><code>/clusters</code> · <code>/clusters/:id</code></td><td>Clusters + 三栏详情</td><td>详情是重构重点</td></tr>
+    <tr><td><code>/contexts</code></td><td>Contexts</td><td>—</td></tr>
+    <tr><td><code>/lightup</code></td><td>Lightup</td><td>三步一屏</td></tr>
+    <tr><td><code>/chat</code> · <code>/chat/:id</code></td><td>Chat</td><td>—</td></tr>
+    <tr><td><code>/user</code></td><td>User（画像画布）</td><td>四级缩放</td></tr>
+    <tr><td><code>/sync</code> · <code>/settings</code> · <code>/docs</code></td><td>系统层</td><td>—</td></tr>
+    <tr><td><code>/onboarding</code> · <code>/login</code></td><td>入口</td><td>演示可跳过</td></tr>
+  </table>
+
+  <div class="note" style="margin-top:14pt">
+    <b>最后一条要求：</b>如果你只能做到“看起来像”，那就先别交付。
+    这个产品的界面必须让人相信一件事——<b>机器没有替我做决定，是我自己确认的</b>。
+    所有视觉选择都要服务这句话。
+  </div>
+</section>
+
+</body>
+</html>
