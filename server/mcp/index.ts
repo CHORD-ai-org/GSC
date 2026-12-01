@@ -26,7 +26,9 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 /* M-1: the tool registry lives in tools.ts — shared with the HTTP API's
    GET /api/meta/mcp so the Settings UI can never drift from tools/list. */
-import { MCP_RESOURCE_TEMPLATES, MCP_SERVER_INFO, MCP_STRUCTURED_TOOLS, MCP_TOOLS, type McpAnnotations, type McpTool } from './tools.ts';
+import { MCP_RESOURCE_TEMPLATES, MCP_SERVER_INFO, MCP_STRUCTURED_TOOLS, MCP_TOOLS, TASK_CAPABLE_TOOLS, type McpAnnotations, type McpTool } from './tools.ts';
+import { getSkill, listSkills, readSkillFile } from './skills.ts';
+import { TaskStore, clientSupportsTasks, createTaskResult } from './tasks.ts';
 export { MCP_RESOURCE_TEMPLATES, MCP_SERVER_INFO, MCP_TOOLS, type McpAnnotations, type McpTool };
 
 /** Tool failure carrying an API error `kind` as its machine-readable code. */
@@ -100,7 +102,16 @@ export function resolveResourceTemplate(uri: string): { path: string; mimeType: 
   return null;
 }
 
-export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string = BASE, token: string = TOKEN) {
+export const MCP_EXTENSIONS = {
+  'io.modelcontextprotocol/skills': {},
+  'io.modelcontextprotocol/tasks': {},
+} as const;
+
+/** P3/P4: handler can be built with an injected TaskStore for tests. */
+export function createMcpHandler(
+  fetchImpl: FetchLike = fetch, baseUrl: string = BASE, token: string = TOKEN,
+  taskStore: TaskStore = new TaskStore(),
+) {
   return async function handle(msg: JsonRpc): Promise<object | null> {
     const reply = (result: unknown) => ({ jsonrpc: '2.0', id: msg.id ?? null, result });
     const call = async (path: string, init?: RequestInit) => {
@@ -124,7 +135,7 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
       case 'initialize':
         return reply({
           protocolVersion: '2024-11-05',
-          capabilities: { tools: {}, prompts: {}, resources: {} },
+          capabilities: { tools: {}, prompts: {}, resources: {}, extensions: MCP_EXTENSIONS },
           serverInfo: MCP_SERVER_INFO,
         });
       case 'notifications/initialized':
@@ -148,6 +159,43 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
           })),
         });
       }
+      case 'server/discover':
+        return reply({
+          capabilities: { tools: {}, prompts: {}, resources: {}, extensions: MCP_EXTENSIONS },
+          serverInfo: MCP_SERVER_INFO,
+        });
+      case 'skills/list':
+        return reply({
+          resultType: 'complete', skills: listSkills(), ttlMs: 300_000, cacheScope: 'public',
+        });
+      case 'skills/get': {
+        const uri = String(msg.params?.uri ?? '');
+        const skill = getSkill(uri);
+        if (!skill) return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32602, message: `Unknown skill: ${uri}` } };
+        return reply({ resultType: 'complete', skill, ttlMs: 300_000, cacheScope: 'public' });
+      }
+      case 'tasks/list':
+        return reply({
+          resultType: 'complete', tasks: taskStore.list().map((t) => createTaskResult(t).task),
+          ttlMs: 30_000, cacheScope: 'public',
+        });
+      case 'tasks/get':
+      case 'tasks/result': {
+        const taskId = String(msg.params?.taskId ?? '');
+        const task = taskStore.get(taskId);
+        if (!task) return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32602, message: `Unknown task: ${taskId}` } };
+        return reply({
+          resultType: 'task', task: createTaskResult(task).task,
+          ...(task.status === 'completed' ? { result: task.result } : {}),
+          ...(task.status === 'failed' ? { error: task.error } : {}),
+          ...(task.status === 'input_required' ? { inputRequests: {} } : {}),
+        });
+      }
+      case 'tasks/cancel': {
+        const taskId = String(msg.params?.taskId ?? '');
+        taskStore.update(taskId, { status: 'cancelled', message: 'cancelled by client' });
+        return reply({});
+      }
       case 'resources/list':
         return reply({
           resources: MCP_RESOURCES.map(({ uri, name, mimeType }) => ({ uri, name, mimeType })),
@@ -155,6 +203,11 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
         });
       case 'resources/read': {
         const uri = String(msg.params?.uri ?? '');
+        if (uri.startsWith('skill://')) {
+          const file = readSkillFile(uri);
+          if (!file) return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32602, message: `Unknown skill resource: ${uri}` } };
+          return reply({ resultType: 'complete', contents: [{ uri, mimeType: file.mimeType, text: file.text }], ttlMs: 300_000, cacheScope: 'public' });
+        }
         const target = MCP_RESOURCES.find((r) => r.uri === uri);
         const templated = target ? null : resolveResourceTemplate(uri);
         if (!target && !templated) {
@@ -169,6 +222,23 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
         const startedAt = Date.now();
         const run = async () => {
           switch (name) {
+            case 'gsc_draft_brief': {
+              const path = `/api/v1/clusters/${encodeURIComponent(String(args.id ?? ''))}/brief`;
+              if (TASK_CAPABLE_TOOLS.has(name) && clientSupportsTasks(msg)) {
+                const task = taskStore.create(name, `drafting brief for ${String(args.id ?? '')}`);
+                // Durable handle goes out first; work continues after the response.
+                void call(path, { method: 'POST' }).then((result) => {
+                  taskStore.update(task.taskId, { status: 'completed', result });
+                }).catch((e) => {
+                  taskStore.update(task.taskId, {
+                    status: 'failed',
+                    error: { code: -32000, message: e instanceof Error ? e.message : 'draft failed' },
+                  });
+                });
+                return createTaskResult(task);
+              }
+              return call(path, { method: 'POST' });
+            }
             case 'gsc_get_chunk':
               return call(`/api/v1/items/${encodeURIComponent(String(args.id))}`);
             case 'gsc_list_chunks': {
@@ -206,6 +276,9 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
         try {
           const result = await run();
           mcpLog('info', 'mcp.tool', { tool: name, ms: Date.now() - startedAt, ok: true });
+          /* P4: a task handle is the RESULT, not text content — the Tasks
+             extension requires result.resultType:"task" at the top level. */
+          if ((result as { resultType?: unknown })?.resultType === 'task') return reply(result);
           return reply({
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
             /* P1 structured output: keep text for old hosts, add validated

@@ -38,8 +38,8 @@ describe('FORAGENTS（F1）：agent 自举教程', () => {
     expect(AGENTS_TUTORIAL_MD.length).toBeGreaterThan(2000);
   });
 
-  it('MCP 工具面=9（教程连通判定的事实锚）', () => {
-    expect(MCP_TOOLS.length).toBe(9);
+  it('MCP 工具面=10（教程连通判定的事实锚）', () => {
+    expect(MCP_TOOLS.length).toBe(10);
     const names = MCP_TOOLS.map((t) => t.name);
     expect(names).toContain('gsc_propose');
     expect(names).toContain('gsc_search');

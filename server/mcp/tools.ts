@@ -77,6 +77,9 @@ const USER_PROFILE_SCHEMA = {
 
 export const MCP_STRUCTURED_TOOLS = new Set(['gsc_get_cluster', 'gsc_get_context', 'gsc_get_user_profile']);
 
+/** P4: long-running operations opt into the Tasks extension per request. */
+export const TASK_CAPABLE_TOOLS = new Set(['gsc_draft_brief']);
+
 const READ_ONLY: McpAnnotations = { readOnlyHint: true, idempotentHint: true, destructiveHint: false, openWorldHint: false };
 
 export const MCP_TOOLS: McpTool[] = [
@@ -149,6 +152,12 @@ export const MCP_TOOLS: McpTool[] = [
     inputSchema: { type: 'object', properties: {} },
     outputSchema: USER_PROFILE_SCHEMA,
     annotations: READ_ONLY,
+  },
+  {
+    name: 'gsc_draft_brief',
+    description: 'Draft a project definition (brief) from a cluster materials. Returns a task handle when the client opts into the Tasks extension; otherwise runs synchronously. Produces a proposal only — never writes a confirmed brief.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false, openWorldHint: false },
   },
   {
     name: 'gsc_propose',

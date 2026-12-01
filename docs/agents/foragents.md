@@ -27,7 +27,7 @@ GSC 是用户本地的信息基础设施：把碎片信息变成持久、可寻�
 
 用户侧启动：``npm run mcp``（stdio，JSON-RPC 2.0）。
 
-**连通判定**：tools/list 返回 9 个工具，即接入成功：
+**连通判定**：tools/list 返回 10 个工具，即接入成功：
 
 ``````
 gsc_get_chunk  gsc_list_chunks  gsc_search
@@ -35,6 +35,7 @@ gsc_browse_clusters  gsc_get_cluster
 gsc_browse_contexts  gsc_get_context
 gsc_get_user_profile
 gsc_propose
+gsc_draft_brief
 ``````
 
 **通用 MCP client 配置片段**：
@@ -67,6 +68,10 @@ gsc_propose
   `structuredContent`（`outputSchema` 已声明）；老宿主仍可读 text，新宿主可直接消费结构。
 - **CLI**（`gsc init` / `link` / `sync-context` / `doctor`）：生成项目绑定与 `.gsc/context.md`，
   配置文件只写 `${env:GSC_API_TOKEN}` 引用，不写明文 token。默认 stdio；`--transport=http` 生成远程配置。
+- **Skills（`skills/list` / `skills/get` / `skill://gsc-using/SKILL.md`）**：操作说明；项目数据仍在
+  `.gsc/context.md`。两者不重叠。
+- **Tasks（P4）**：`gsc_draft_brief` 在客户端声明 `io.modelcontextprotocol/tasks` 扩展时返回
+  `resultType:"task"` + `taskId`；轮询 `tasks/get` 至终态。未声明则同步返回。
 - **远程 HTTP 接入（P2）**：`POST /api/mcp`（Streamable HTTP，JSON-RPC 2.0）；发现端点
   `/.well-known/oauth-protected-resource`（RFC 9728）指向 CHORD（授权服务器）。Bearer 可为本地 PAT
   或 CHORD JWT（scope `gsc.read` / `gsc.propose`；GSC 不申请写 scope）。CHORD 未配置时该通道不可用，

@@ -51,7 +51,7 @@ describe('MA-4：MCP stdio 真机端到端', () => {
       const list = msgs.find((m) => m.id === 2) as { result: { tools: { name: string }[] } };
       const callMsg = msgs.find((m) => m.id === 3) as { result: { content: { text: string }[] } };
       expect(init?.result?.serverInfo?.name).toBe('gsc-mcp');
-      expect(list.result.tools).toHaveLength(9);
+      expect(list.result.tools).toHaveLength(10);
       expect(JSON.parse(callMsg.result.content[0].text).items[0].title).toBe('真机条目');
       expect(hits.some((h) => h.startsWith('/api/v1/items'))).toBe(true); // v1 别名经真 socket
     } finally {
