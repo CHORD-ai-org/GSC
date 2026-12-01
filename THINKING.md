@@ -2,7 +2,8 @@
 
 > Last updated: 2026-11-29
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **G10 M3 项目生成器落成（2026-11-29）**：DeepSeek key 实测有效（原「LLM key 401」这一唯一外部阻塞解除，`project-brief` 真调用 2s 返回）。项目页可「用材料起草」项目定义——3 条带来源的能力问题 + 一句话目标 + 边界，走 `project_brief` 提案，采用后落成 CQ、拒绝不留痕。M1/M2/M3 全部落地，298 测绿。下一步 M4（实体地图/冲突检测）或 G9 C1（邀请，卡登录）。
+> Status: **Agent 集成层研究稿（2026-12-01）**：产出 `AGENT_INTEGRATION_RESEARCH.md`（15 节，PROPOSED）。核心结论：MCP 规范已到 `2026-07-28`（无状态、按请求协商、服务器不再发起请求，新增 Tasks/Skills/Apps 三个扩展），现有 MCP 仍是 `initialize` 会话模型＝旧纪元；9 个工具全部只返 text（无 outputSchema/structuredContent），resources 仅 2 个固定 URI，无 HTTP 传输、单 PAT 单身份。建议 MVP 四件：资源模板 / 结构化输出 / `gsc` CLI（init·link·sync-context·doctor）/ v1 冻结声明；Push 与 OAuth 全流程延后。等评审再动手。
+> Prior: **G10 M3 项目生成器落成（2026-11-29）**：DeepSeek key 实测有效（原「LLM key 401」这一唯一外部阻塞解除，`project-brief` 真调用 2s 返回）。项目页可「用材料起草」项目定义——3 条带来源的能力问题 + 一句话目标 + 边界，走 `project_brief` 提案，采用后落成 CQ、拒绝不留痕。M1/M2/M3 全部落地，298 测绿。下一步 M4（实体地图/冲突检测）或 G9 C1（邀请，卡登录）。
 > Prior: **LLM 管线总账（2026-11-29，e003519）**：与代码对账汇总牵扯 LLM 的管线——已有 7 条管线 8 个调用点（归块分配/LightUp 命名/语义标题/五维检测/meta-tag/初始画像/对话计划+DSL）+G10 brief 在途；旁支 3 件（llm 探针/TTS/AC 计量钩子）；降级契约统一=如实上报不静默，换 key 即整批激活。已同步 GOALS「LLM 管线总账」节。
 > Prior: 对话断链修复（2026-11-29，D-125）**：主页 composer agent 模式改起会话（此前 UI 无任何 createConversation 调用点=用户发指令永远进不了对话）+ChatView 自动吸底+发送失败可见；CDP 两轮复演通过。同日排障：`.data/pglite` 默认目录是 11-23 残骸（npm run api 静默 Aborted），`.env.local` 已指 `PGLITE_DIR=./.data/pglite-api`（KNOWN_ISSUES 有案）；LLM key 401 仍是唯一外部阻塞（回复只出 fallback 计划）。
 > Prior: 本地完整化第一批（2026-11-28）**：文件导入改走真 ingest 管线（切块/来源/归块提案）+登录去假密码（G0 诚实入口，DOM 探针验证）；LLM key 实锤无效（mimo 401/anthropic 403）为唯一外部阻塞。

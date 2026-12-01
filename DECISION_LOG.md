@@ -1650,3 +1650,19 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   probes for each item against the billing DB.
 - **Residual:** x402 agent self-onboarding and remote MCP remain later phases per the earlier
   brainstorm triage; E7 redeem is local-only until CHORD sign-in replaces the identity step.
+
+## D-127 — Agent 集成的身份走 CHORD（2026-12-01，创始人定调）
+
+- **Decision:** GSC 不自建账号体系。OAuth 的授权服务器是 **CHORD**（登录页、授权同意、令牌签发与刷新）；
+  GSC 只做**资源服务器**：校验 `Bearer` → 映射 `chord_subject → users.id` → 走现有 `authz`。
+- **并存：** 本地单人/CI 保留现有 PAT 与 `usr_local`，不经过 CHORD；两条通道在 authz 入口统一。
+- **边界：** GSC 不实现授权服务器发现端点（`/.well-known/oauth-authorization-server`）与动态客户端注册；
+  只暴露 `/.well-known/oauth-protected-resource`（RFC 9728）声明「授权服务器是 CHORD」，并支持
+  resource indicator（RFC 8707）。
+- **Scope：** 只接受 `gsc.read` / `gsc.propose`；不申请写 scope——写永远走提案。
+- **Consequences:** 用户在三方宿主里看到的是 CHORD 的登录页；GSC 需要令牌校验缓存（JWKS/introspect 短 TTL），
+  否则每个 MCP 请求都打 CHORD。G11 的 MVP（资源模板/结构化输出/CLI/v1 冻结）不依赖本决策；
+  只有「远程 + 多用户」阶段卡在 CHORD sign-in。
+- **Related:** D-042（提案制）· `AUTH_AND_PIPELINES_PLAN.md`「CHORD owns sign-in / 身份共享、业务分离」·
+  `GOALS_2026-11-23.md` G11 理解口径 · `AGENT_INTEGRATION_RESEARCH.md` §14 Q2。
+- **Status:** `DECIDED`
