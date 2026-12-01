@@ -171,7 +171,7 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 |---|---|---|
 | A1 pack 入账 | ✅ 完成 | 迁移 0025 + `grantCreditPack` + webhook 分派 + 3 测试（提交 `d0b33d6`） |
 | A2 AC 扣费 | ✅ 完成（2026-12-01） | 请求级 `withAcContext` + `chatComplete` 统一观察器；`server/agent/ac-context.ts`；4 测试通过 |
-| B 查询 API | ❌ 未开始 | `/api/billing/*` 只有 plans / entitlement / checkout / webhook |
+| B 查询 API | ✅ 完成（2026-12-01） | `GET /api/billing/balance` + `GET /api/billing/usage`；4 测试通过 |
 | C 账单 UI | ❌ 未开始 | `BillingSection` 只有订阅两根 meter，按量用户只见价目 |
 | D 全链验收 | ❌ 未开始 | 无 Sandbox 全链测试 |
 
@@ -209,7 +209,8 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 
 按量用户无 entitlement 时也要返回余额（pack 余额），不能是 `null`。
 
-**出口**：API 数字与 DB 直查一致；按量态有值。
+**出口（已验）**：4 测试通过——free 默认 500 / 订阅剩余+pack 分列 / pack-only 也有余额 / 分页游标不重复；
+真机 API 返回 free 余额与空流水。
 
 ### 11.4 C — 账单 UI（`src/views/pages.tsx:776` BillingSection）
 

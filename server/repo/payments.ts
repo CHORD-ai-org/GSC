@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { creditPacks, entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
+import { desc, lt } from 'drizzle-orm';
 
 export type Channel = 'paypal' | 'usdt';
 export type OrderStatus = 'created' | 'authorized' | 'captured' | 'refunded' | 'canceled';
@@ -254,4 +255,80 @@ export async function creditPackBalance(db: Database, userId: string): Promise<n
 
 export async function listCreditPacks(db: Database, userId: string) {
   return db.select().from(creditPacks).where(eq(creditPacks.user_id, userId));
+}
+
+
+/* B — balance and usage queries. Three balances stay separate on purpose:
+   a subscription allowance resets, a purchased pack does not. */
+export type AcBalance = {
+  plan: string;
+  period_start: string | null;
+  period_end: string | null;
+  subscription_allowance: number;
+  used_this_period: number;
+  subscription_remaining: number;
+  pack_balance: number;
+  available: number;
+  source: 'subscription' | 'free_default' | 'pack_only';
+};
+
+export async function getAcBalance(db: Database, userId: string, now = new Date()): Promise<AcBalance> {
+  const [ent, pack] = await Promise.all([
+    getEntitlement(db, userId),
+    creditPackBalance(db, userId),
+  ]);
+  if (!ent) {
+    // Free default: 500 AC / 30 days, no entitlement row (decision §11.6 #3).
+    const free = PLANS.free;
+    const periodStart = new Date(now.getTime() - free.periodDays * 86_400_000);
+    const used = await usageSince(db, userId, periodStart, 'ac');
+    return {
+      plan: 'free',
+      period_start: periodStart.toISOString(),
+      period_end: now.toISOString(),
+      subscription_allowance: free.ac,
+      used_this_period: used,
+      subscription_remaining: Math.max(0, free.ac - used),
+      pack_balance: pack,
+      available: Math.max(0, free.ac - used) + pack,
+      source: pack === 0 ? 'free_default' : 'pack_only',
+    };
+  }
+  const used = await usageSince(db, userId, ent.period_start, 'ac');
+  const remaining = Math.max(0, ent.ac_allowance - used);
+  return {
+    plan: ent.plan,
+    period_start: ent.period_start.toISOString(),
+    period_end: ent.period_end.toISOString(),
+    subscription_allowance: ent.ac_allowance,
+    used_this_period: used,
+    subscription_remaining: remaining,
+    pack_balance: pack,
+    available: remaining + pack,
+    source: 'subscription',
+  };
+}
+
+export async function listUsage(
+  db: Database,
+  userId: string,
+  input: { limit?: number; cursor?: string; kind?: 'bt' | 'ac' },
+): Promise<{ rows: typeof usageLedger.$inferSelect[]; next_cursor: string | null }> {
+  const limit = Math.min(Math.max(input.limit ?? 50, 1), 200);
+  const conditions = [eq(usageLedger.user_id, userId)];
+  if (input.kind === 'bt' || input.kind === 'ac') conditions.push(eq(usageLedger.kind, input.kind));
+  if (input.cursor) {
+    const cursorAt = new Date(input.cursor);
+    if (!Number.isNaN(cursorAt.getTime())) conditions.push(lt(usageLedger.created_at, cursorAt));
+  }
+  const rows = await db.select().from(usageLedger)
+    .where(and(...conditions))
+    .orderBy(desc(usageLedger.created_at))
+    .limit(limit + 1);
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    rows: page,
+    next_cursor: hasMore && page.length ? page[page.length - 1].created_at.toISOString() : null,
+  };
 }

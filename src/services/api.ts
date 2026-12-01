@@ -212,6 +212,8 @@ export type ApiResponse =
   | { ok: true; rejected: number; ids: string[] }
   | BillingPlansResponse
   | BillingEntitlementResponse
+  | BillingBalanceResponse
+  | BillingUsageResponse
   | BillingCheckoutResponse
   | SpatialLayoutResponse
   | { ok: true; saved: number }
@@ -816,11 +818,36 @@ export type EntitlementDTO = {
 export type BillingEntitlementResponse = { ok: true; entitlement: EntitlementDTO | null };
 export type BillingCheckoutResponse = { ok: true; approve_url: string; order_id: string };
 
+/* B — balance + usage (CREDITS_PLAN §11.3). Three balances are never merged. */
+export type AcBalanceDTO = {
+  plan: string; period_start: string | null; period_end: string | null;
+  subscription_allowance: number; used_this_period: number;
+  subscription_remaining: number; pack_balance: number; available: number;
+  source: 'subscription' | 'free_default' | 'pack_only';
+};
+export type BillingBalanceResponse = { ok: true; balance: AcBalanceDTO };
+export type UsageRowDTO = {
+  id: string; kind: 'bt' | 'ac'; amount: number;
+  provider: string | null; model: string | null;
+  request_id: string | null; created_at: string;
+};
+export type BillingUsageResponse = { ok: true; usage: UsageRowDTO[]; next_cursor: string | null };
+
 export function getBillingPlans(): Promise<BillingPlansResponse> {
   return request<BillingPlansResponse>('/api/billing/plans');
 }
 export function getBillingEntitlement(): Promise<BillingEntitlementResponse> {
   return request<BillingEntitlementResponse>('/api/billing/entitlement');
+}
+export function getBillingBalance(): Promise<BillingBalanceResponse> {
+  return request<BillingBalanceResponse>('/api/billing/balance');
+}
+export function getBillingUsage(opts: { limit?: number; cursor?: string; kind?: 'bt' | 'ac' } = {}): Promise<BillingUsageResponse> {
+  const qs = new URLSearchParams();
+  if (opts.limit) qs.set('limit', String(opts.limit));
+  if (opts.cursor) qs.set('cursor', opts.cursor);
+  if (opts.kind) qs.set('kind', opts.kind);
+  return request<BillingUsageResponse>(`/api/billing/usage${qs.size ? `?${qs}` : ''}`);
 }
 export function createBillingCheckout(planId: string, kind: 'subscription' | 'credit_pack' = 'subscription'): Promise<BillingCheckoutResponse> {
   return request<BillingCheckoutResponse>('/api/billing/checkout', { method: 'POST', body: JSON.stringify({ plan_id: planId, kind }) });

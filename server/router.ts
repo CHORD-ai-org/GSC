@@ -157,7 +157,7 @@ import { configuredChannels, providerFor, registerProvider } from './payments/pr
 import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
 import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
-import { createOrder, getEntitlement, isPlan, PLANS, usageSince } from './repo/payments.ts';
+import { createOrder, getAcBalance, getEntitlement, isPlan, listUsage, PLANS, usageSince } from './repo/payments.ts';
 /* E7 — local invite codes. */
 import { createInviteCode, redeemInviteCode } from './repo/invites.ts';
 /* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
@@ -262,6 +262,31 @@ async function hBillingEntitlement(ctx: RouteCtx): Promise<RouteResult> {
       bt_ratio: ent.bt_allowance_bytes ? bt / ent.bt_allowance_bytes : 0,
       ac_ratio: ent.ac_allowance ? ac / ent.ac_allowance : 0,
     },
+  });
+}
+
+/* B — balance and paged usage. Available to every viewer, including
+   pay-as-you-go users with no entitlement row (free default / pack only). */
+async function hBillingBalance(ctx: RouteCtx): Promise<RouteResult> {
+  return ok({ ok: true, balance: await getAcBalance(ctx.db, ctx.viewerId) });
+}
+
+async function hBillingUsage(ctx: RouteCtx): Promise<RouteResult> {
+  const limitRaw = Number(ctx.url.searchParams.get('limit') ?? '50');
+  const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
+  const kindRaw = ctx.url.searchParams.get('kind');
+  const kind = kindRaw === 'bt' || kindRaw === 'ac' ? kindRaw : undefined;
+  const result = await listUsage(ctx.db, ctx.viewerId, {
+    limit, cursor: ctx.url.searchParams.get('cursor') ?? undefined, kind,
+  });
+  return ok({
+    ok: true,
+    usage: result.rows.map((r) => ({
+      id: r.id, kind: r.kind, amount: r.amount,
+      provider: r.provider, model: r.model, request_id: r.request_id,
+      created_at: r.created_at.toISOString(),
+    })),
+    next_cursor: result.next_cursor,
   });
 }
 
@@ -1826,6 +1851,8 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/billing\/plans$/, ops: [{ method: 'GET', handler: hBillingPlans }] },
   { pattern: /^\/api\/memory\/recap$/, ops: [{ method: 'GET', handler: hMemoryRecap }] },
   { pattern: /^\/api\/billing\/entitlement$/, ops: [{ method: 'GET', handler: hBillingEntitlement }] },
+  { pattern: /^\/api\/billing\/balance$/, ops: [{ method: 'GET', handler: hBillingBalance }] },
+  { pattern: /^\/api\/billing\/usage$/, ops: [{ method: 'GET', handler: hBillingUsage }] },
   { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, body: true, idem: true }] },
   { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook }] },
   { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet }] },
