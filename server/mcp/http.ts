@@ -9,7 +9,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readJson, sendJson } from '../http.ts';
 import type { Config } from '../config.ts';
 import type { Database } from '../persistence/client.ts';
-import { DEFAULT_USER_ID, verifyApiToken } from '../storage/tokens.ts';
+import { verifyApiToken } from '../storage/tokens.ts';
 import { getUser } from '../repo/users.ts';
 import { createChordVerifier, hasScope, resolveChordUser } from '../auth/chord.ts';
 import { createMcpHandler } from './index.ts';
@@ -52,8 +52,7 @@ export async function handleHttpMcp(req: IncomingMessage, res: ServerResponse, d
     const presented = String(req.headers.authorization ?? '').startsWith('Bearer ')
       ? String(req.headers.authorization).slice(7) : '';
     const needsWrite = msg.method === 'tools/call' && String(msg.params?.name ?? '') === 'gsc_propose';
-    let token = presented;
-    let viewerId = DEFAULT_USER_ID;
+    const token = presented;
 
     if (presented.startsWith('gsc_')) {
       const record = verifyApiToken(deps.secretsDir, presented);
@@ -65,7 +64,6 @@ export async function handleHttpMcp(req: IncomingMessage, res: ServerResponse, d
         sendJson(res, 403, { ok: false, kind: 'forbidden', message: 'read-only token cannot propose' });
         return true;
       }
-      viewerId = record.userId;
     } else if (presented) {
       const verifier = deps.chordVerifier ?? createChordVerifier({
       issuer: deps.config.chordIssuer, jwksUrl: deps.config.chordJwksUrl,
@@ -81,8 +79,8 @@ export async function handleHttpMcp(req: IncomingMessage, res: ServerResponse, d
         sendJson(res, 403, { ok: false, kind: 'forbidden', message: 'Invalid CHORD token or scope' });
         return true;
       }
-      viewerId = await resolveChordUser(deps.db, claims);
-      if (!(await getUser(deps.db, viewerId))) {
+      const mapped = await resolveChordUser(deps.db, claims);
+      if (!(await getUser(deps.db, mapped))) {
         sendJson(res, 401, { ok: false, kind: 'unauthorized', message: 'CHORD subject could not be mapped' });
         return true;
       }

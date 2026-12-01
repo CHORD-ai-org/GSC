@@ -1026,7 +1026,7 @@ async function hClusterEntities(ctx: RouteCtx): Promise<RouteResult> {
 
 /* E7 — local invite link: owner mints a signed code, nobody needs CHORD login. */
 async function hClusterInviteCreate(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, params, secretsDir } = ctx;
+  const { params, secretsDir } = ctx;
   const denied = await clusterOwnerOnly(ctx, params[0], 'Only the owner can invite');
   if (denied) return denied;
   const b = (ctx.body ?? {}) as { role?: string; ttl_hours?: number };
@@ -2267,7 +2267,15 @@ export function createApiRouter(config: Config, db: Database) {
 
     let viewerId = DEFAULT_USER_ID;
     const boundUser = readLocalUserId(dirname(config.pgliteDir));
-    if (boundUser && (await getUser(db, boundUser))) viewerId = boundUser;
+    if (boundUser) {
+      /* 读绑定用户失败（DB 抖动/连接被回收）不该让进程退出：回落到默认身份，
+         真正的授权仍由 authz 与 token 决定。 */
+      try {
+        if (await getUser(db, boundUser)) viewerId = boundUser;
+      } catch (e) {
+        log('warn', 'viewer.resolve_failed', { error: e instanceof Error ? e.message : String(e) });
+      }
+    }
 
     if (config.authRequired) {
       const header = headers.authorization ?? '';

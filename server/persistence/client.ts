@@ -67,7 +67,20 @@ function wrapPg(pool: pg.Pool): DatabaseHandle {
 function openFromOptions(options: DatabaseOptions): DatabaseHandle {
   if ((options.adapter ?? 'pglite') === 'postgres') {
     if (!options.dsn) throw new Error('postgres adapter requires a DSN (DATABASE_URL)');
-    return wrapPg(new pg.Pool({ connectionString: options.dsn, max: 5 }));
+    /* Supavisor 会回收长时间空闲的连接；没有 keepAlive 时复用到死连接会 ECONNRESET。
+       idleTimeoutMillis 让池主动丢弃老连接，比拿到死连接再重试便宜。 */
+    /* Supabase/Supavisor 只接受 TLS：不显式开 ssl 时会卡在握手直到超时（实测 20s 后失败）。
+       本地 docker PG 通常无 TLS，所以只对非本地 DSN 强制。
+       TODO(上线后): 换成校验 CA（rejectUnauthorized: true）并挂 Supabase 的根证书。 */
+    const isLocal = /(^|@)(localhost|127\.0\.0\.1|::1)(:\d+)?\//.test(options.dsn);
+    return wrapPg(new pg.Pool({
+      connectionString: options.dsn,
+      max: 5,
+      keepAlive: true,
+      idleTimeoutMillis: 8_000,
+      connectionTimeoutMillis: 10_000,
+      ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
+    }));
   }
   return wrapPglite(options.dataDir ? new PGlite(options.dataDir) : new PGlite());
 }

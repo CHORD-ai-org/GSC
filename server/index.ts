@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { readConfig } from './config.ts';
 import { getDatabase } from './persistence/client.ts';
-import { migrate } from './persistence/migrate.ts';
+import { applyPendingMigrations } from './persistence/migrate.ts';
 import { createApiRouter } from './router.ts';
 import { runCaptureWorker } from './intel/pipeline.ts';
 import { runDueSchedules } from './intel/scheduler.ts';
@@ -10,7 +10,8 @@ import { startSyncScheduler } from './sync/scheduler.ts';
 
 const config = readConfig(process.env);
 const handle = await getDatabase({ dataDir: config.pgliteDir, adapter: config.dbAdapter, dsn: config.pgDsn });
-await migrate();
+// 生产由部署步骤跑迁移（用有 DDL 权限的角色）；运行时角色只有 DML，自动迁移会崩。
+if (config.autoMigrate) await applyPendingMigrations(handle);
 const router = createApiRouter(config, handle.db);
 
 // Background workers run in-process only for bare dev convenience. The
@@ -43,5 +44,6 @@ createServer((req, res) =>
     res.end('Not found');
   }),
 ).listen(config.port, config.host, () => {
-  process.stdout.write(`[gsc-api] http://127.0.0.1:${config.port} · pglite ${config.pgliteDir}\n`);
+  const store = config.dbAdapter === 'pglite' ? `pglite ${config.pgliteDir}` : 'postgres';
+  process.stdout.write(`[gsc-api] http://${config.host}:${config.port} · ${store} · automigrate ${config.autoMigrate}\n`);
 });
