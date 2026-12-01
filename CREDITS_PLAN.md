@@ -172,7 +172,7 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 | A1 pack 入账 | ✅ 完成 | 迁移 0025 + `grantCreditPack` + webhook 分派 + 3 测试（提交 `d0b33d6`） |
 | A2 AC 扣费 | ✅ 完成（2026-12-01） | 请求级 `withAcContext` + `chatComplete` 统一观察器；`server/agent/ac-context.ts`；4 测试通过 |
 | B 查询 API | ✅ 完成（2026-12-01） | `GET /api/billing/balance` + `GET /api/billing/usage`；4 测试通过 |
-| C 账单 UI | ❌ 未开始 | `BillingSection` 只有订阅两根 meter，按量用户只见价目 |
+| C1 额度卡+流水 | ✅ 完成（2026-12-01） | 三余额卡 + 流水列表 + 分页加载；CDP 截图验证 |
 | D 全链验收 | ❌ 未开始 | 无 Sandbox 全链测试 |
 
 ### 11.2 A2 — AC 扣费接线（必须先做）
