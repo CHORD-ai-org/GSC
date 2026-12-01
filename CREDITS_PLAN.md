@@ -96,7 +96,7 @@ Status: `PROPOSED` — 2026-11-30。创始人拍板范围：**现有 AC 额度�
 - 不做实时扣费推送（SSE）。
 - 不做多币种显示（价格固定 USD，沿用 v4）。
 
-## 6. 批次计划（施工顺序，尚未批准）
+## 6. 批次计划（A 前半已执行，余下待批准）
 
 | 批次 | 内容 | 出口条件（可验收） |
 |---|---|---|
@@ -109,7 +109,7 @@ Status: `PROPOSED` — 2026-11-30。创始人拍板范围：**现有 AC 额度�
 
 ## 7. 关键待决策（拍板后才能进入批次 A）
 
-1. **pack 账本方案 A 还是 B**（§4.2）。倾向 A。
+1. ~~**pack 账本方案 A 还是 B**~~ **已决（2026-12-01）**：方案 A，独立表。已执行（§9.1）。
 2. **pack 是否过期**：不过期 / 固定 12 个月 / 跟随订阅周期。倾向不过期。
 3. **AC 扣费归属**：agent 调用算在发起者用户上还是项目 owner 上？倾向发起者。
 4. **硬停是否把 pack 余额算进去**：应算（否则买了 pack 仍被 429），但需要先确认 §4.1 公式。
@@ -161,3 +161,85 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 - `DEPLOY_PAYMENT_LEGAL_PLAN.md`：收款合规与发票——本计划不碰。
 - `KNOWN_ISSUES.md`：实施时若发现「credit pack 收款无入账」仍存在，应记一条开放问题；
   本轮只规划，不改该文档。
+
+
+## 11. 剩余工作计划（2026-12-01 审计后重排）
+
+### 11.1 已完成 vs 未完成
+
+| 批次 | 状态 | 证据 |
+|---|---|---|
+| A1 pack 入账 | ✅ 完成 | 迁移 0025 + `grantCreditPack` + webhook 分派 + 3 测试（提交 `d0b33d6`） |
+| A2 AC 扣费 | ❌ 未开始 | `recordAcUsage()` 全仓库 0 调用点；`usage_ledger` 的 ac 行不会增长 |
+| B 查询 API | ❌ 未开始 | `/api/billing/*` 只有 plans / entitlement / checkout / webhook |
+| C 账单 UI | ❌ 未开始 | `BillingSection` 只有订阅两根 meter，按量用户只见价目 |
+| D 全链验收 | ❌ 未开始 | 无 Sandbox 全链测试 |
+
+### 11.2 A2 — AC 扣费接线（必须先做）
+
+`chatComplete()` 已留第 4 参 `onUsage`（`server/agent/llm.ts:162-168`），`structuredCall()` 内部也走它。
+接线清单（9 处真实调用点）：
+
+| 文件 | 行 | 计费归属 |
+|---|---|---|
+| `server/agent/detector.ts` | 319 | 发起者 |
+| `server/agent/organizer.ts` | 37 | 发起者 |
+| `server/agent/project-brief.ts` | 174 | 发起者 |
+| `server/agent/proposer.ts` | 38 / 96 | 发起者 |
+| `server/agent/structured.ts` | 31 | 透传 observer |
+| `server/agent/titler.ts` | 41 | 发起者 |
+| `server/agent/uispec.ts` | 35 | 发起者 |
+| `server/agent/orchestrator.ts` | 100 / 173 | 经 `structuredCall` 透传 |
+| `server/router.ts` | 1398（LLM check 探针） | **不计费**（健康探针） |
+
+做法：给这批 handler 增加 `userId` 上下文，传入 `onUsage = (r) => void recordAcUsage(db, userId, r)`。
+写账失败只记日志，不阻塞用户请求（与现有降级契约一致）。
+
+**出口**：真实 LLM 调用后 `usage_ledger` 有 ac 行；探针调用不产生 ac 行；价格未知时如实跳过不猜价。
+
+### 11.3 B — 查询 API
+
+| 端点 | 返回 | 对账口径 |
+|---|---|---|
+| `GET /api/billing/balance` | `{subscription_remaining, pack_balance, used_this_period, available}` | `ac_allowance − usageSince(period_start) + creditPackBalance` |
+| `GET /api/billing/usage?limit=&cursor=` | 分页流水（时间 / AC / 模型 / request_id / kind） | `usage_ledger` |
+
+按量用户无 entitlement 时也要返回余额（pack 余额），不能是 `null`。
+
+**出口**：API 数字与 DB 直查一致；按量态有值。
+
+### 11.4 C — 账单 UI（`src/views/pages.tsx:776` BillingSection）
+
+1. 额度卡：订阅两根 meter 保留；按量态改成「AC 余额」数字卡。
+2. 三余额分列：订阅剩余 / pack 余额 / 周期已用，不合并成一个假总额。
+3. 流水列表：时间倒序，空态写「还没有用量记录」。
+4. 购买回跳刷新：`?section=billing&checkout=return` 时重新拉 balance。
+5. 额度不足提示：composer / agent 调用失败时显示「AC 不足」链接到账单。
+
+**出口**：CDP 截图两态都有余额；买 pack 回跳后数字增长。
+
+### 11.5 D — 硬停与全链验收
+
+改 `server/router.ts:2277-2287`：硬停从「只比对 entitlement」改为「比对 entitlement + pack 余额」。
+口径：`available = max(0, entitlement.ac_allowance − usedThisPeriod) + creditPackBalance`，`available <= 0` 才 429。
+
+**出口**：Sandbox 支付 → webhook → 余额增长 → agent 消耗 → 流水增长 → 耗尽 429，全链无 JS 错误。
+
+### 11.6 还需拍板的 5 项（不阻塞 A2/B，阻塞 C/D 的口径）
+
+| # | 问题 | 建议 | 卡在哪 |
+|---|---|---|---|
+| 1 | pack 是否过期 | 不过期 | C 显示文案 |
+| 2 | AC 扣费归属 | 发起者 | A2 接线 |
+| 3 | 免费 500 AC 怎么表示 | 默认 fallback 常量，不建 entitlement 行 | B 余额口径 |
+| 4 | 价格表更新按调用时刻还是账单时刻 | 调用时刻 | A2 换算 |
+| 5 | 退款是否回收 pack | 回收（标 void） | D 边界 |
+
+### 11.7 顺序与依赖
+
+```
+A1 ✅ → A2（接线）→ B（API）→ C（UI）→ D（硬停+全链）
+              ↑ 决策 2/4 需先定   ↑ 决策 1/3 需先定   ↑ 决策 5
+```
+
+A2 不依赖 CHORD、不依赖远程部署，可以先做。
