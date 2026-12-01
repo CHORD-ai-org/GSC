@@ -187,6 +187,9 @@ export async function chatComplete(
         completion_tokens: usage?.completion_tokens,
       });
       onUsage?.(result);
+      /* A2: request-scoped AC metering. Never throws into the LLM path. */
+      const { observeAcUsage } = await import('./ac-context.ts');
+      await observeAcUsage(result);
       return result;
     } catch (e) {
       const err = e instanceof LlmError ? e : new LlmError('provider', e instanceof Error ? e.message : String(e), true);

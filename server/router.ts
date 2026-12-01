@@ -29,6 +29,7 @@ import { handleHttpMcp } from './mcp/http.ts';
 import { WatchStore, computeChangeDigests } from './watch.ts';
 import { createShareLink, listShareLinks, resolveShareLink, revokeShareLink } from './repo/share-links.ts';
 import { renderClusterMarkdown } from './public-page.ts';
+import { withAcContext } from './agent/ac-context.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
@@ -2303,7 +2304,10 @@ export function createApiRouter(config: Config, db: Database) {
        the same resolved object. Settings writes bump the cache generation. */
     const secretsDir = dirname(config.pgliteDir);
     const effectiveConfig = resolveLlmConfig(config, secretsDir);
-    const handled = await dispatch(ROUTES, {
+    /* A2: request-scoped AC metering. Browser sessions (DEFAULT_USER_ID) and
+       the LLM health probe are non-billable; authenticated agent work is. */
+    const acSkip = viewerId === DEFAULT_USER_ID || path === '/api/llm/check';
+    const handled = await withAcContext({ db, userId: viewerId, skip: acSkip }, () => dispatch(ROUTES, {
       req,
       res,
       url,
@@ -2313,7 +2317,7 @@ export function createApiRouter(config: Config, db: Database) {
       secretsDir: dirname(config.pgliteDir),
       viewerId,
       authz,
-    });
+    }));
     if (handled) return;
 
     sendJson(res, 404, apiError('not_found', 'Unknown API route'));

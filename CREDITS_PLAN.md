@@ -170,7 +170,7 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 | 批次 | 状态 | 证据 |
 |---|---|---|
 | A1 pack 入账 | ✅ 完成 | 迁移 0025 + `grantCreditPack` + webhook 分派 + 3 测试（提交 `d0b33d6`） |
-| A2 AC 扣费 | ❌ 未开始 | `recordAcUsage()` 全仓库 0 调用点；`usage_ledger` 的 ac 行不会增长 |
+| A2 AC 扣费 | ✅ 完成（2026-12-01） | 请求级 `withAcContext` + `chatComplete` 统一观察器；`server/agent/ac-context.ts`；4 测试通过 |
 | B 查询 API | ❌ 未开始 | `/api/billing/*` 只有 plans / entitlement / checkout / webhook |
 | C 账单 UI | ❌ 未开始 | `BillingSection` 只有订阅两根 meter，按量用户只见价目 |
 | D 全链验收 | ❌ 未开始 | 无 Sandbox 全链测试 |
@@ -192,10 +192,13 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 | `server/agent/orchestrator.ts` | 100 / 173 | 经 `structuredCall` 透传 |
 | `server/router.ts` | 1398（LLM check 探针） | **不计费**（健康探针） |
 
-做法：给这批 handler 增加 `userId` 上下文，传入 `onUsage = (r) => void recordAcUsage(db, userId, r)`。
-写账失败只记日志，不阻塞用户请求（与现有降级契约一致）。
+**已落地（改实现方式）**：不逐个改 9 处签名，改用 `AsyncLocalStorage` 在 router 请求入口
+注入 `{db, userId, skip}`，`chatComplete()` 成功后统一调 `observeAcUsage()`（`server/agent/ac-context.ts`）。
+好处：修复重试、未来新调用点自动覆盖。浏览器会话（DEFAULT_USER_ID）与健康探针 skip。
+写账失败只记 `ac_meter_failed`，不阻塞用户请求。
 
-**出口**：真实 LLM 调用后 `usage_ledger` 有 ac 行；探针调用不产生 ac 行；价格未知时如实跳过不猜价。
+**出口（已验）**：4 测试通过——真实调用写 1 条 ac 行；skip 上下文不写；无请求上下文不写；
+未知模型不猜价。全量 336 passed + 1 skipped（78 文件串行）。
 
 ### 11.3 B — 查询 API
 
