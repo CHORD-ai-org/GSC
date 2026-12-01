@@ -778,13 +778,23 @@ function BillingSection() {
   const toast = useToast();
   const [plans, setPlans] = useState<api.BillingPlanDTO[]>([]);
   const [ent, setEnt] = useState<api.EntitlementDTO | null>(null);
+  const [balance, setBalance] = useState<api.AcBalanceDTO | null>(null);
+  const [usage, setUsage] = useState<api.UsageRowDTO[]>([]);
+  const [usageCursor, setUsageCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [yearly, setYearly] = useState(false);
 
+  const loadBalance = useCallback(() => {
+    void api.getBillingBalance().then((r) => setBalance(r.balance)).catch(() => setBalance(null));
+    void api.getBillingUsage({ limit: 20 }).then((r) => {
+      setUsage(r.usage); setUsageCursor(r.next_cursor);
+    }).catch(() => { setUsage([]); setUsageCursor(null); });
+  }, []);
   const load = useCallback(() => {
     void api.getBillingPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([]));
     void api.getBillingEntitlement().then((r) => setEnt(r.entitlement)).catch(() => setEnt(null));
-  }, []);
+    loadBalance();
+  }, [loadBalance]);
   useEffect(() => { load(); }, [load]);
 
   function subscribe(planId: string) {
@@ -822,14 +832,9 @@ function BillingSection() {
           </span>
         </div>
         {ent ? (
-          <>
-            {meter('BT', ent.used_bt_bytes, ent.bt_allowance_bytes,
-              t('billing.usedOf').replace('{used}', `${(ent.used_bt_bytes / 1_000_000_000).toFixed(1)} GB`)
-                .replace('{total}', `${Math.round(ent.bt_allowance_bytes / 1_000_000_000)} GB`))}
-            {meter('AC', ent.used_ac, ent.ac_allowance,
-              t('billing.usedOf').replace('{used}', String(ent.used_ac)).replace('{total}', String(ent.ac_allowance)))}
-            <p className={bill.note}>{t('billing.renews')}: {String(ent.period_end).slice(0, 10)}</p>
-          </>
+          meter('BT', ent.used_bt_bytes, ent.bt_allowance_bytes,
+            t('billing.usedOf').replace('{used}', `${(ent.used_bt_bytes / 1_000_000_000).toFixed(1)} GB`)
+              .replace('{total}', `${Math.round(ent.bt_allowance_bytes / 1_000_000_000)} GB`))
         ) : (
           <div className={bill.rates}>
             <span className={bill.meterLabel}>{t('billing.usageRates')}</span>
@@ -837,6 +842,50 @@ function BillingSection() {
             <span>{t('billing.subscriber')}: $0.50/GB · $2/1,000 AC</span>
           </div>
         )}
+        {balance ? (
+          <div className={bill.balanceGrid}>
+            <div className={bill.balanceMain}>
+              <span className={bill.meterLabel}>{t('billing.available')}</span>
+              <strong className={bill.balanceValue}>{balance.available}</strong>
+              <span className={bill.balanceUnit}>{t('billing.acUnit')}</span>
+            </div>
+            <div className={bill.balanceLine}>
+              <span>{t('billing.subRemaining')}</span><span>{balance.subscription_remaining}</span>
+            </div>
+            <div className={bill.balanceLine}>
+              <span>{t('billing.packBalance')}</span><span>{balance.pack_balance}</span>
+            </div>
+            <div className={bill.balanceLine}>
+              <span>{t('billing.usedPeriod')}</span><span>{balance.used_this_period}</span>
+            </div>
+          </div>
+        ) : null}
+        {balance?.source === 'subscription' && balance.period_end ? <p className={bill.note}>{t('billing.renews')}: {String(balance.period_end).slice(0, 10)}</p> : null}
+      </div>
+
+      <div className={bill.usageBlock}>
+        <h2 className={styles.settingCaption}>{t('billing.usageLedger')}</h2>
+        {usage.length === 0 ? (
+          <p className={bill.note}>{t('billing.usageEmpty')}</p>
+        ) : (
+          <div className={bill.usageList}>
+            {usage.map((row) => (
+              <div className={bill.usageRow} key={row.id}>
+                <span className={bill.usageWhen}>{String(row.created_at).slice(0, 16).replace('T', ' ')}</span>
+                <span className={bill.usageKind}>{row.kind.toUpperCase()}</span>
+                <span className={bill.usageModel}>{row.model ?? '—'}</span>
+                <span className={bill.usageAmount}>{row.kind === 'ac' ? '+' : ''}{row.amount}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {usageCursor ? (
+          <button type="button" className={bill.periodOpt} onClick={() => {
+            void api.getBillingUsage({ limit: 20, cursor: usageCursor }).then((r) => {
+              setUsage((prev) => [...prev, ...r.usage]); setUsageCursor(r.next_cursor);
+            }).catch(() => setUsageCursor(null));
+          }}>{t('billing.loadMore')}</button>
+        ) : null}
       </div>
 
       <div className={bill.planHead}>
