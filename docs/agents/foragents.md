@@ -66,7 +66,11 @@ gsc_propose
 - **结构化输出**：`gsc_get_cluster` / `gsc_get_context` / `gsc_get_user_profile` 除 text 外还返回
   `structuredContent`（`outputSchema` 已声明）；老宿主仍可读 text，新宿主可直接消费结构。
 - **CLI**（`gsc init` / `link` / `sync-context` / `doctor`）：生成项目绑定与 `.gsc/context.md`，
-  配置文件只写 `${env:GSC_API_TOKEN}` 引用，不写明文 token。
+  配置文件只写 `${env:GSC_API_TOKEN}` 引用，不写明文 token。默认 stdio；`--transport=http` 生成远程配置。
+- **远程 HTTP 接入（P2）**：`POST /api/mcp`（Streamable HTTP，JSON-RPC 2.0）；发现端点
+  `/.well-known/oauth-protected-resource`（RFC 9728）指向 CHORD（授权服务器）。Bearer 可为本地 PAT
+  或 CHORD JWT（scope `gsc.read` / `gsc.propose`；GSC 不申请写 scope）。CHORD 未配置时该通道不可用，
+  stdio + PAT 不受影响。
 - **L3 画像投影**（`gsc_get_cluster` / `GET /api/v1/clusters/{id}/profile`）返回：
   `four_asks`（info/trajectory 强算；**vision 带 `inferred` 标注；position 仅 confirmed
   可断言**）+ `members`/`relations` + **`boundary`**（coverage 三档 strong/thin/absent——

@@ -51,6 +51,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const hostFlag = args.find((a) => a.startsWith('--host='))?.slice(7)
     ?? (args.includes('--host') ? args[args.indexOf('--host') + 1] : undefined);
   const positional = args.find((a) => !a.startsWith('--') && a !== hostFlag);
+  const transport: 'stdio' | 'http' = args.includes('--transport=http') ? 'http' : 'stdio';
   const projectDir = process.cwd();
   const host: Host = HOSTS.includes(hostFlag as Host) ? hostFlag as Host : 'cursor';
 
@@ -65,7 +66,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     writeBinding(projectDir, binding);
     const profile = await api(`/api/v1/clusters/${encodeURIComponent(cluster.id)}/profile`);
     writeContextPack(projectDir, toContextPack(profile, cluster.id, cluster.title));
-    const cfg = renderHostConfig(host, API, GSC_ROOT);
+    const cfg = renderHostConfig(host, API, GSC_ROOT, transport);
     if (cfg && cfg.file !== '(print)') {
       const target = path.join(projectDir, cfg.file);
       mkdirSync(path.dirname(target), { recursive: true });

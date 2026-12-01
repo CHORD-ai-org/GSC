@@ -49,8 +49,9 @@ export function readBinding(projectDir: string): ProjectBinding | null {
 
 /** Render host config. Token is NEVER copied — only an env reference.
     P1 uses stdio because HTTP transport is explicitly P2 (not implemented). */
-export function renderHostConfig(host: Host, apiUrl: string, gscRoot: string = '<GSC_ROOT>'): { file: string; content: string } | null {
+export function renderHostConfig(host: Host, apiUrl: string, gscRoot: string = '<GSC_ROOT>', transport: 'stdio' | 'http' = 'stdio'): { file: string; content: string } | null {
   const url = apiUrl.replace(/\/$/, '');
+  const httpServer = { url: `${url}/api/mcp`, headers: { authorization: 'Bearer ${env:GSC_API_TOKEN}' } };
   const serverArgs = [path.join(gscRoot, 'server', 'mcp', 'index.ts')];
   const readTools = ['gsc_get_chunk', 'gsc_search', 'gsc_browse_clusters', 'gsc_get_cluster', 'gsc_browse_contexts', 'gsc_get_context', 'gsc_get_user_profile'];
   if (host === 'cursor') {
@@ -58,7 +59,7 @@ export function renderHostConfig(host: Host, apiUrl: string, gscRoot: string = '
       file: '.cursor/mcp.json',
       content: `${JSON.stringify({
         mcpServers: {
-          gsc: {
+          gsc: transport === 'http' ? httpServer : {
             command: 'node',
             args: serverArgs,
             env: { GSC_API_URL: url, GSC_API_TOKEN: '${env:GSC_API_TOKEN}' },
@@ -72,7 +73,7 @@ export function renderHostConfig(host: Host, apiUrl: string, gscRoot: string = '
       file: '.mcp.json',
       content: `${JSON.stringify({
         mcpServers: {
-          gsc: {
+          gsc: transport === 'http' ? { ...httpServer, headers: { authorization: 'Bearer ${GSC_API_TOKEN}' } } : {
             command: 'node',
             args: serverArgs,
             env: { GSC_API_URL: url, GSC_API_TOKEN: '${GSC_API_TOKEN}' },

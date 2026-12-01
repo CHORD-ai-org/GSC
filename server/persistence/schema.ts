@@ -466,6 +466,13 @@ export const providerPrices = pgTable('provider_prices', {
 
 /* CREDITS_PLAN §9.1 — independent AC credit pack ledger. One payment order =
    one grant (UNIQUE order_id). Does not reset with subscription periods. */
+export const chordIdentities = pgTable('chord_identities', {
+  subject: text('subject').primaryKey(),
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
+});
+
 export const creditPacks = pgTable('credit_packs', {
   id: text('id').primaryKey(),
   user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -479,4 +486,4 @@ export const creditPacks = pgTable('credit_packs', {
   userStatus: index('credit_packs_user_status').on(table.user_id, table.status),
 }));
 
-export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, shares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices, creditPacks };
+export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, shares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices, creditPacks, chordIdentities };

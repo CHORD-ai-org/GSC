@@ -40,6 +40,11 @@ export type Config = {
   paypalWebhookId: string;
   paypalEnv: 'sandbox' | 'live';
   authRequired: boolean;
+  /** G11 P2: CHORD is the authorization server. Empty = CHORD bearer disabled;
+     local PAT channel still works. GSC never mints tokens. */
+  chordIssuer: string;
+  chordJwksUrl: string;
+  chordAudience: string;
 };
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
@@ -96,5 +101,8 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     paypalWebhookId: env.GSC_PAYPAL_WEBHOOK_ID ?? '',
     paypalEnv: env.GSC_PAYPAL_ENV === 'live' ? 'live' : 'sandbox',
     authRequired: env.GSC_AUTH_REQUIRED === '1',
+    chordIssuer: (env.GSC_CHORD_ISSUER ?? '').replace(/\/$/, ''),
+    chordJwksUrl: env.GSC_CHORD_JWKS_URL ?? '',
+    chordAudience: env.GSC_CHORD_AUDIENCE ?? 'gsc',
   };
 }

@@ -25,6 +25,7 @@ import { chatComplete } from './agent/llm.ts';
 import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, resolveLlmConfig, writeLlmApiKey, writeLlmSettings, writeLocalUserId } from './storage/settings.ts';
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
+import { handleHttpMcp } from './mcp/http.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
@@ -2057,6 +2058,12 @@ export function createApiRouter(config: Config, db: Database) {
       res.end(renderMetrics());
       return;
     }
+
+    /* G11 P2: Streamable HTTP MCP + RFC 9728 discovery. Handled before the
+       /api gate because they have their own auth + body semantics. */
+    if (await handleHttpMcp(req, res, {
+      config, db, secretsDir: dirname(config.pgliteDir),
+    })) return;
 
     if (!path.startsWith('/api/')) {
       next();
