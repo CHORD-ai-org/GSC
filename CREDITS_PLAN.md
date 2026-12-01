@@ -173,6 +173,7 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 | A2 AC 扣费 | ✅ 完成（2026-12-01） | 请求级 `withAcContext` + `chatComplete` 统一观察器；`server/agent/ac-context.ts`；4 测试通过 |
 | B 查询 API | ✅ 完成（2026-12-01） | `GET /api/billing/balance` + `GET /api/billing/usage`；4 测试通过 |
 | C1 额度卡+流水 | ✅ 完成（2026-12-01） | 三余额卡 + 流水列表 + 分页加载；CDP 截图验证 |
+| C2 回跳+不足提示 | ✅ 完成（2026-12-01） | 支付回跳清参数+4 次重试刷新；429 全局 toast 带「去账单」 |
 | D1 硬停含 pack | ✅ 完成（2026-12-01） | `getAcBalance().available` 口径；3 router 级测试通过 |
 
 ### 11.2 A2 — AC 扣费接线（必须先做）

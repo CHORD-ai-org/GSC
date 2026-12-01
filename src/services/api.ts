@@ -247,6 +247,12 @@ async function request<T extends ApiResponse>(path: string, init?: RequestInit):
     const msg = body.ok === false ? body.message : `HTTP ${res.status}`;
     /* M3 失败态可视化：LLM 相关失败广播健康事件（Composer 状态灯消费）。 */
     if (/llm|401|api key/i.test(msg)) window.dispatchEvent(new CustomEvent('gsc-llm-health', { detail: 'fail' }));
+    /* C2: quota exhaustion is a user-facing state, not a generic error. */
+    if (res.status === 429 || (body.ok === false && body.kind === 'rate_limited')) {
+      window.dispatchEvent(new CustomEvent('gsc-quota-exhausted', {
+        detail: { limit: res.headers.get('x-gsc-limit') ?? '', path },
+      }));
+    }
     if (body.ok === false) {
       throw new ApiRequestError(body.kind, body.message, body.retryable ?? false);
     }

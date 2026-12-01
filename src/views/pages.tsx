@@ -29,6 +29,7 @@ import type { TagDefinitionDTO } from '../lib/tags.ts';
 import type { LlmPublicConfig } from '../services/api.ts';
 import * as api from '../services/api.ts';
 import { MCP_CLIENT_TARGETS, MCP_SNIPPET_FILE, mcpSnippet, type McpClientTarget } from '../lib/mcpSnippets.ts';
+import { consumeCheckoutParam } from '../lib/checkout-return.ts';
 import styles from './views.module.css';
 import conn from './connections.module.css';
 import bill from './billing.module.css';
@@ -795,7 +796,26 @@ function BillingSection() {
     void api.getBillingEntitlement().then((r) => setEnt(r.entitlement)).catch(() => setEnt(null));
     loadBalance();
   }, [loadBalance]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    /* C2: PayPal returns to /settings?section=billing&checkout=return —
+       refresh balances immediately so a bought pack is visible. */
+    const handled = consumeCheckoutParam(window.location.search);
+    const checkout = handled.action;
+    if (checkout) {
+      window.history.replaceState({}, '', `${window.location.pathname}${handled.url}`);
+      // Webhook lands asynchronously; retry a few times so credit shows up.
+      let tries = 0;
+      const timer = window.setInterval(() => {
+        tries += 1;
+        load();
+        if (tries >= 4) window.clearInterval(timer);
+      }, 1500);
+      toast(checkout === 'return' ? t('billing.paidRefreshing') : t('billing.checkoutCanceled'), checkout === 'return' ? 'ok' : 'error');
+      return () => window.clearInterval(timer);
+    }
+    return undefined;
+  }, [load, t, toast]);
 
   function subscribe(planId: string) {
     setBusy(planId);

@@ -392,6 +392,23 @@ export default function App() {
     setView(next);
   }
 
+  /* C2 — quota exhaustion: a toast with a direct path to the billing tab. */
+  useEffect(() => {
+    const onQuota = () => {
+      const sectionParam = new URLSearchParams(window.location.search).get('section');
+      if (sectionParam === 'billing') return; // already there
+      toast(t('billing.quotaToast'), 'error', {
+        label: t('billing.viewBilling'),
+        run: () => {
+          window.history.replaceState({}, '', `${window.location.pathname}?section=billing`);
+          setView('settings');
+        },
+      });
+    };
+    window.addEventListener('gsc-quota-exhausted', onQuota);
+    return () => window.removeEventListener('gsc-quota-exhausted', onQuota);
+  }, [toast, t]);
+
   /* P4: Ctrl+K command palette */
   const [paletteOpen, setPaletteOpen] = useState(false);
 
