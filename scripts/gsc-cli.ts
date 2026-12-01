@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { BINDING_PATH, CONTEXT_PATH, renderHostConfig, renderContextPack, readBinding, writeBinding, writeContextPack, type ContextPack, type Host } from '../server/cli/gsc.ts';
+import { BINDING_PATH, CONTEXT_PATH, renderHostConfig, readBinding, writeBinding, writeContextPack, type ContextPack, type Host } from '../server/cli/gsc.ts';
 
 const API = (process.env.GSC_API_URL ?? 'http://127.0.0.1:8788').replace(/\/$/, '');
 const GSC_ROOT = process.env.GSC_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
