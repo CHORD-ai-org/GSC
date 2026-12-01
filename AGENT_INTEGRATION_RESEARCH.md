@@ -1,6 +1,6 @@
 # AGENT_INTEGRATION_RESEARCH.md — Agent 集成层研究与规划
 
-Status: `PROPOSED`（研究结论） / `EXECUTED`（§12 P1 MVP + §13 P2 GSC 侧）— 2026-12-01。P1 四项 + P2 GSC 侧（Streamable HTTP / RFC 9728 / CHORD bearer+scope+subject 映射 / CLI --transport=http）已落地。P2 剩余：CHORD 真实上线 + 远程部署 + 在 Cursor/Codex 云端做真机 OAuth（本仓库无法验证）。P3（Skills over MCP：skills/list/get + skill:// 资源）与 P4（Tasks：gsc_draft_brief 异步句柄 + tasks/get/list/result/cancel）已落地；P5（Push/subscriptions）仍待评审（宿主支持未确认）。
+Status: `PROPOSED`（研究结论） / `EXECUTED`（§12 P1 MVP + §13 P2 GSC 侧）— 2026-12-01。P1 四项 + P2 GSC 侧（Streamable HTTP / RFC 9728 / CHORD bearer+scope+subject 映射 / CLI --transport=http）已落地。P2 剩余：CHORD 真实上线 + 远程部署 + 在 Cursor/Codex 云端做真机 OAuth（本仓库无法验证）。P3（Skills over MCP：skills/list/get + skill:// 资源）与 P4（Tasks：gsc_draft_brief 异步句柄 + tasks/get/list/result/cancel）已落地；P5 按 §8.3 假设落地 GSC 侧（拉取式摘要 + per-agent 订阅 + 静默期，见 `P5_REVIEW_POINTS.md`）；真正的 `subscriptions/listen` 与推送通道仍待评审。
 范围：GSC 如何被**外部 Agent**（跑在自己的执行环境里）发现、理解、检索、使用、回写、维护上下文。
 身份前提（2026-12-01 定）：**OAuth 接 CHORD，GSC 不自建账号体系**；本地单人仍走 PAT。
 前置文档：`AGENT_ACCESS_DESIGN.md`（数据契约，`DECIDED`）、`docs/agents/foragents.md`（对外契约面）。

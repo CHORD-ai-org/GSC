@@ -239,6 +239,12 @@ export function createMcpHandler(
               }
               return call(path, { method: 'POST' });
             }
+            case 'gsc_watch_changes': {
+              const qs = new URLSearchParams({ since: String(args.since ?? '') });
+              if (Array.isArray(args.cluster_ids) && args.cluster_ids.length) qs.set('cluster_ids', args.cluster_ids.join(','));
+              if (typeof args.agent === 'string' && args.agent) qs.set('agent', args.agent);
+              return call(`/api/v1/watch/changes?${qs}`);
+            }
             case 'gsc_get_chunk':
               return call(`/api/v1/items/${encodeURIComponent(String(args.id))}`);
             case 'gsc_list_chunks': {

@@ -76,7 +76,7 @@ Optional configuration lives in `.env.local` (see `.env.example`): LLM provider 
 
 GSC speaks three integration dialects — pick one:
 
-1. **MCP (recommended for agents)** — `npm run mcp` starts a stdio JSON-RPC server exposing 10 tools (`gsc_get_chunk`, `gsc_list_chunks`, `gsc_search`, `gsc_browse_clusters`, `gsc_get_cluster`, `gsc_browse_contexts`, `gsc_get_context`, `gsc_get_user_profile`, `gsc_propose`, `gsc_draft_brief`). Point your client at it with `GSC_API_URL` + `GSC_API_TOKEN` (a PAT from Settings → Connections).
+1. **MCP (recommended for agents)** — `npm run mcp` starts a stdio JSON-RPC server exposing 11 tools (`gsc_get_chunk`, `gsc_list_chunks`, `gsc_search`, `gsc_browse_clusters`, `gsc_get_cluster`, `gsc_browse_contexts`, `gsc_get_context`, `gsc_get_user_profile`, `gsc_propose`, `gsc_draft_brief`, `gsc_watch_changes`). Point your client at it with `GSC_API_URL` + `GSC_API_TOKEN` (a PAT from Settings → Connections).
 2. **HTTP API + JS SDK** — thin zero-dependency client in [`sdk/`](sdk/README.md) over the frozen v1 contract ([`API_CONTRACT.md`](API_CONTRACT.md)).
 3. **Push CLI & adapters** — `integrations/gsc-push.mjs` pipes session excerpts into GSC from Codex, opencode, WorkBuddy, or plain stdin:
    ```bash

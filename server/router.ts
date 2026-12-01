@@ -26,6 +26,7 @@ import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, re
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
+import { WatchStore, computeChangeDigests } from './watch.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
@@ -1014,6 +1015,47 @@ async function hClusterInviteRedeem(ctx: RouteCtx): Promise<RouteResult> {
   const result = await redeemInviteCode(db, secretsDir, b.code, b.name ?? '');
   if (!result.ok) return fail(result.reason === 'invalid' ? 'contract' : result.reason === 'expired' ? 'conflict' : 'internal', result.reason);
   return ok({ ok: true, userId: result.userId, role: result.role, expiresAt: result.expiresAt });
+}
+
+/* P5 (assumed) — summary change digests, pulled on demand. No content push. */
+const watchStore = new WatchStore();
+
+async function hWatchChanges(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, url, viewerId } = ctx;
+  const since = url.searchParams.get('since') ?? '';
+  if (!since) return fail('contract', 'since (ISO timestamp) is required');
+  const clusterIds = (url.searchParams.get('cluster_ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 100);
+  const agent = url.searchParams.get('agent') ?? '';
+  const sub = agent ? watchStore.list(viewerId, agent)[0] : undefined;
+  if (sub && !watchStore.mayNotify(sub)) {
+    const nextAt = new Date(new Date(sub.last_notified_at ?? 0).getTime() + sub.quiet_minutes * 60_000).toISOString();
+    return ok({ ok: true, changes: [], quiet: true, next_allowed_at: nextAt, ref: 'quiet' });
+  }
+  const changes = await computeChangeDigests(db, { userId: viewerId, since, clusterIds });
+  if (sub && changes.length > 0) watchStore.markNotified(viewerId, sub.id);
+  return ok({ ok: true, changes, quiet: false });
+}
+
+async function hWatchList(ctx: RouteCtx): Promise<RouteResult> {
+  const agent = ctx.url.searchParams.get('agent') ?? undefined;
+  return ok({ ok: true, subscriptions: watchStore.list(ctx.viewerId, agent) });
+}
+
+async function hWatchUpsert(ctx: RouteCtx): Promise<RouteResult> {
+  const b = (ctx.body ?? {}) as { cluster_id?: unknown; agent?: unknown; quiet_minutes?: unknown; enabled?: unknown };
+  if (typeof b.cluster_id !== 'string' || !b.cluster_id) return fail('contract', 'cluster_id is required');
+  if (typeof b.agent !== 'string' || !b.agent) return fail('contract', 'agent is required');
+  const quiet = typeof b.quiet_minutes === 'number' && Number.isFinite(b.quiet_minutes) ? b.quiet_minutes : 30;
+  const sub = watchStore.upsert({
+    user_id: ctx.viewerId, agent: b.agent, cluster_id: b.cluster_id,
+    quiet_minutes: quiet, enabled: b.enabled !== false,
+  });
+  return ok({ ok: true, subscription: sub });
+}
+
+async function hWatchDelete(ctx: RouteCtx): Promise<RouteResult> {
+  const removed = watchStore.remove(ctx.viewerId, ctx.params[0] ?? '');
+  return removed ? ok({ ok: true, deleted: true }) : fail('not_found', 'Subscription not found');
 }
 
 async function hClusterShareCreate(ctx: RouteCtx): Promise<RouteResult> {
@@ -2017,6 +2059,12 @@ export const ROUTES: RouteSpec[] = [
     ],
   },
   { pattern: /^\/api\/tokens\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hTokenDelete, idem: true }] },
+  { pattern: /^\/api\/watch\/changes$/, ops: [{ method: 'GET', handler: hWatchChanges }] },
+  { pattern: /^\/api\/watch\/subscriptions$/, ops: [
+    { method: 'GET', handler: hWatchList },
+    { method: 'POST', handler: hWatchUpsert, body: true, idem: true },
+  ] },
+  { pattern: /^\/api\/watch\/subscriptions\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hWatchDelete, idem: true }] },
   { pattern: /^\/api\/openapi\.json$/, ops: [{ method: 'GET', handler: hOpenApi }] },
   { pattern: /^\/api\/docs$/, ops: [{ method: 'GET', handler: hDocs }] },
   { pattern: /^\/api\/foragents\.md$/, ops: [{ method: 'GET', handler: hForAgentsMd }] },

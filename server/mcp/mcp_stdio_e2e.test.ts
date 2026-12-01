@@ -5,7 +5,7 @@ import { once } from 'node:events';
 
 /** MA-4 真机内核：真子进程 stdio JSON-RPC + 本地 HTTP 桩（不 mock fetch——走真 socket）。 */
 describe('MA-4：MCP stdio 真机端到端', () => {
-  it('spawn server → initialize → tools/list(9) → tools/call 真 HTTP 往返', async () => {
+  it('spawn server → initialize → tools/list(11) → tools/call 真 HTTP 往返', async () => {
     const hits: string[] = [];
     const stub: Server = createServer((req, res) => {
       hits.push(req.url ?? '');
@@ -51,7 +51,7 @@ describe('MA-4：MCP stdio 真机端到端', () => {
       const list = msgs.find((m) => m.id === 2) as { result: { tools: { name: string }[] } };
       const callMsg = msgs.find((m) => m.id === 3) as { result: { content: { text: string }[] } };
       expect(init?.result?.serverInfo?.name).toBe('gsc-mcp');
-      expect(list.result.tools).toHaveLength(10);
+      expect(list.result.tools).toHaveLength(11);
       expect(JSON.parse(callMsg.result.content[0].text).items[0].title).toBe('真机条目');
       expect(hits.some((h) => h.startsWith('/api/v1/items'))).toBe(true); // v1 别名经真 socket
     } finally {

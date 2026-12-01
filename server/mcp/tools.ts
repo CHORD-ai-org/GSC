@@ -154,6 +154,20 @@ export const MCP_TOOLS: McpTool[] = [
     annotations: READ_ONLY,
   },
   {
+    name: 'gsc_watch_changes',
+    description: 'Pull a summary of changes since a timestamp (cluster-level: cluster/members/content). Returns NO content — call gsc_get_cluster to refresh. Respects the per-agent quiet period.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        since: { type: 'string', description: 'ISO timestamp of your last read' },
+        cluster_ids: { type: 'array', items: { type: 'string' } },
+        agent: { type: 'string', description: 'Agent name used for the subscription quiet period' },
+      },
+      required: ['since'],
+    },
+    annotations: READ_ONLY,
+  },
+  {
     name: 'gsc_draft_brief',
     description: 'Draft a project definition (brief) from a cluster materials. Returns a task handle when the client opts into the Tasks extension; otherwise runs synchronously. Produces a proposal only — never writes a confirmed brief.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },

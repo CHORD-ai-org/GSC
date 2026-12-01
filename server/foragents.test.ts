@@ -38,14 +38,14 @@ describe('FORAGENTS（F1）：agent 自举教程', () => {
     expect(AGENTS_TUTORIAL_MD.length).toBeGreaterThan(2000);
   });
 
-  it('MCP 工具面=10（教程连通判定的事实锚）', () => {
-    expect(MCP_TOOLS.length).toBe(10);
+  it('MCP 工具面=11（教程连通判定的事实锚）', () => {
+    expect(MCP_TOOLS.length).toBe(11);
     const names = MCP_TOOLS.map((t) => t.name);
     expect(names).toContain('gsc_propose');
     expect(names).toContain('gsc_search');
   });
 
-  it('教程内容源覆盖九个工具名（防工具增删后教程失真）', () => {
+  it('教程内容源覆盖全部工具名（防工具增删后教程失真）', () => {
     for (const t of MCP_TOOLS) {
       expect(AGENTS_TUTORIAL_MD).toContain(t.name);
     }

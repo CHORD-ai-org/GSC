@@ -36,6 +36,7 @@ gsc_browse_contexts  gsc_get_context
 gsc_get_user_profile
 gsc_propose
 gsc_draft_brief
+gsc_watch_changes
 ``````
 
 **通用 MCP client 配置片段**：
@@ -72,6 +73,10 @@ gsc_draft_brief
   `.gsc/context.md`。两者不重叠。
 - **Tasks（P4）**：`gsc_draft_brief` 在客户端声明 `io.modelcontextprotocol/tasks` 扩展时返回
   `resultType:"task"` + `taskId`；轮询 `tasks/get` 至终态。未声明则同步返回。
+- **变更摘要（P5 假设实现）**：`gsc_watch_changes`（`since` 必填）返回
+  `{cluster_id, changed:[cluster|members|content], at, ref}`，**不返回内容**；决定是否重读由你判断。
+  订阅 `POST /api/watch/subscriptions`（cluster + agent + 静默分钟），静默期内返回 `quiet:true` 与
+  `next_allowed_at`。不做 `subscriptions/listen` 长连接（宿主支持未确认）。
 - **远程 HTTP 接入（P2）**：`POST /api/mcp`（Streamable HTTP，JSON-RPC 2.0）；发现端点
   `/.well-known/oauth-protected-resource`（RFC 9728）指向 CHORD（授权服务器）。Bearer 可为本地 PAT
   或 CHORD JWT（scope `gsc.read` / `gsc.propose`；GSC 不申请写 scope）。CHORD 未配置时该通道不可用，
