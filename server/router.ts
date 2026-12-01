@@ -27,6 +27,8 @@ import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/provid
 import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
 import { WatchStore, computeChangeDigests } from './watch.ts';
+import { createShareLink, listShareLinks, resolveShareLink, revokeShareLink } from './repo/share-links.ts';
+import { renderClusterMarkdown } from './public-page.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
@@ -1019,6 +1021,51 @@ async function hClusterInviteRedeem(ctx: RouteCtx): Promise<RouteResult> {
 
 /* P5 (assumed) — summary change digests, pulled on demand. No content push. */
 const watchStore = new WatchStore();
+
+/* Public read-only AI link. Deliberately outside /api: the URL is the credential. */
+const publicHits = new Map<string, { count: number; windowStart: number }>();
+function publicRateLimited(token: string): boolean {
+  const now = Date.now();
+  const hit = publicHits.get(token);
+  if (!hit || now - hit.windowStart > 60_000) {
+    publicHits.set(token, { count: 1, windowStart: now });
+    return false;
+  }
+  hit.count += 1;
+  return hit.count > 60; // 60 reads/minute per link
+}
+
+async function hAiLinkCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params } = ctx;
+  const role = await ctx.authz.clusterRole(params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role !== 'owner' && role !== 'manage') return fail('forbidden', 'Only owner/manage can create AI links');
+  const created = await createShareLink(db, { clusterId: params[0], ownerId: ctx.viewerId });
+  return ok({
+    ok: true,
+    link: created.link,
+    token: created.token,
+    url_path: created.url_path,
+    note: 'The token is shown once. Anyone with this link can read this project. Revoke anytime.',
+  }, 201);
+}
+
+async function hAiLinkList(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params } = ctx;
+  const role = await ctx.authz.clusterRole(params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role !== 'owner' && role !== 'manage') return fail('forbidden', 'Only owner/manage can list AI links');
+  return ok({ ok: true, links: await listShareLinks(db, params[0]) });
+}
+
+async function hAiLinkRevoke(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params } = ctx;
+  const role = await ctx.authz.clusterRole(params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role !== 'owner' && role !== 'manage') return fail('forbidden', 'Only owner/manage can revoke AI links');
+  const removed = await revokeShareLink(db, params[0], params[1]);
+  return removed ? ok({ ok: true, revoked: true }) : fail('not_found', 'Link not found');
+}
 
 async function hWatchChanges(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, viewerId } = ctx;
@@ -2059,6 +2106,11 @@ export const ROUTES: RouteSpec[] = [
     ],
   },
   { pattern: /^\/api\/tokens\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hTokenDelete, idem: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/ai-links$/, ops: [
+    { method: 'GET', handler: hAiLinkList },
+    { method: 'POST', handler: hAiLinkCreate, body: true, idem: true },
+  ] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/ai-links\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hAiLinkRevoke, idem: true }] },
   { pattern: /^\/api\/watch\/changes$/, ops: [{ method: 'GET', handler: hWatchChanges }] },
   { pattern: /^\/api\/watch\/subscriptions$/, ops: [
     { method: 'GET', handler: hWatchList },
@@ -2104,6 +2156,30 @@ export function createApiRouter(config: Config, db: Database) {
       res.setHeader('content-type', 'text/plain; version=0.0.4; charset=utf-8');
       res.setHeader('cache-control', 'no-store');
       res.end(renderMetrics());
+      return;
+    }
+
+    /* Public AI link: /p/<token>. The token IS the credential; no /api auth. */
+    if (path.startsWith('/p/')) {
+      const token = path.slice(3);
+      if (req.method !== 'GET') { sendJson(res, 405, { ok: false, kind: 'method_not_allowed', message: 'GET required' }); return; }
+      if (!token || publicRateLimited(token)) {
+        sendJson(res, token ? 429 : 404, { ok: false, kind: token ? 'rate_limited' : 'not_found', message: token ? 'Too many reads' : 'Not found' });
+        return;
+      }
+      const resolved = await resolveShareLink(db, token);
+      if (!resolved) { sendJson(res, 404, { ok: false, kind: 'not_found', message: 'Not found' }); return; }
+      const md = await renderClusterMarkdown(db, resolved.cluster_id, {
+        asOf: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        expiresAt: resolved.expires_at.toISOString().slice(0, 10),
+      });
+      if (!md) { sendJson(res, 404, { ok: false, kind: 'not_found', message: 'Not found' }); return; }
+      res.statusCode = 200;
+      res.setHeader('content-type', 'text/markdown; charset=utf-8');
+      res.setHeader('cache-control', 'no-store');
+      res.setHeader('x-robots-tag', 'noindex, nofollow, noarchive');
+      res.setHeader('referrer-policy', 'no-referrer');
+      res.end(md);
       return;
     }
 

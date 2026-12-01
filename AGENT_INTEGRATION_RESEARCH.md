@@ -1,6 +1,6 @@
 # AGENT_INTEGRATION_RESEARCH.md — Agent 集成层研究与规划
 
-Status: `PROPOSED`（研究结论） / `EXECUTED`（§12 P1 MVP + §13 P2 GSC 侧）— 2026-12-01。P1 四项 + P2 GSC 侧（Streamable HTTP / RFC 9728 / CHORD bearer+scope+subject 映射 / CLI --transport=http）已落地。P2 剩余：CHORD 真实上线 + 远程部署 + 在 Cursor/Codex 云端做真机 OAuth（本仓库无法验证）。P3（Skills over MCP：skills/list/get + skill:// 资源）与 P4（Tasks：gsc_draft_brief 异步句柄 + tasks/get/list/result/cancel）已落地；P5 按 §8.3 假设落地 GSC 侧（拉取式摘要 + per-agent 订阅 + 静默期，见 `P5_REVIEW_POINTS.md`）；真正的 `subscriptions/listen` 与推送通道仍待评审。
+Status: `PROPOSED`（研究结论） / `EXECUTED`（§12 P1 MVP + §13 P2 GSC 侧）— 2026-12-01。P1 四项 + P2 GSC 侧（Streamable HTTP / RFC 9728 / CHORD bearer+scope+subject 映射 / CLI --transport=http）已落地。P2 剩余：CHORD 真实上线 + 远程部署 + 在 Cursor/Codex 云端做真机 OAuth（本仓库无法验证）。P3（Skills over MCP：skills/list/get + skill:// 资源）与 P4（Tasks：gsc_draft_brief 异步句柄 + tasks/get/list/result/cancel）已落地；P5（Push/subscriptions）仍待评审（宿主支持未确认）。
 范围：GSC 如何被**外部 Agent**（跑在自己的执行环境里）发现、理解、检索、使用、回写、维护上下文。
 身份前提（2026-12-01 定）：**OAuth 接 CHORD，GSC 不自建账号体系**；本地单人仍走 PAT。
 前置文档：`AGENT_ACCESS_DESIGN.md`（数据契约，`DECIDED`）、`docs/agents/foragents.md`（对外契约面）。
@@ -638,3 +638,19 @@ Agent 执行：npx gsc init --agent cursor
 - Codex 与 Claude Code 的字段级细节来自官方文档摘要与多来源交叉核对，**未逐字段实测**；
   实施前需按 AGENT_ACCESS_DESIGN §3 的「核对矩阵」再跑一遍真机。
 - `subscriptions` 在三家宿主文档中均未明确列出支持，故 P5 标为高风险。
+
+## 16. AI 链接（项目级 / 30 天 / 可撤销）— 2026-12-01 落地
+
+普通用户不装 agent 也能用：每个项目一条只读 Markdown 链接，丢给网页版 AI 读取。
+创始人拍板范围：项目级、30 天、可撤销。
+
+| 项 | 实现 |
+|---|---|
+| 创建 | `POST /api/clusters/:id/ai-links`（owner/manage）；返回一次性 `token` 与 `url_path` |
+| 公开页 | `GET /p/<token>` → `text/markdown`，含四问 + 边界 + 前 10 条材料 + as_of |
+| 撤销 | `DELETE /api/clusters/:id/ai-links/:id`，立即 404 |
+| 列表 | `GET /api/clusters/:id/ai-links`（含 access_count / last_access_at，可审计） |
+| 存储 | `share_links` 表只存 token 的 SHA-256；明文只在创建时返回一次 |
+| 防护 | `no-store`、`noindex, nofollow, noarchive`、`no-referrer`、每链接 60 次/分钟 |
+
+边界：页面不含正文（只有标题与来源）、不含 pending 提案、推断内容显式标注。
