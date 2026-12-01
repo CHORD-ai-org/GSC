@@ -408,6 +408,7 @@ export const paymentOrders = pgTable('payment_orders', {
   status: text('status').notNull(),
   amount_usd_cents: integer('amount_usd_cents').notNull(),
   external_order_id: text('external_order_id').notNull(),
+  provider_order_id: text('provider_order_id'),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
 }, (table) => ({

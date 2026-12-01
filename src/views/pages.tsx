@@ -803,14 +803,29 @@ function BillingSection() {
     const handled = consumeCheckoutParam(window.location.search);
     const checkout = handled.action;
     if (checkout) {
-      window.history.replaceState({}, '', `${window.location.pathname}${handled.url}`);
-      // Webhook lands asynchronously; retry a few times so credit shows up.
+      const paypalToken = new URLSearchParams(window.location.search).get('token') ?? '';
+      const clean = new URLSearchParams(handled.url.startsWith('?') ? handled.url.slice(1) : handled.url);
+      clean.delete('token'); // PayPal's return token is single-use; strip it.
+      const qs = clean.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
       let tries = 0;
-      const timer = window.setInterval(() => {
-        tries += 1;
-        load();
-        if (tries >= 4) window.clearInterval(timer);
-      }, 1500);
+      let timer = 0;
+      const startRefresh = () => {
+        timer = window.setInterval(() => {
+          tries += 1;
+          load();
+          if (tries >= 6) window.clearInterval(timer);
+        }, 1500);
+      };
+      if (checkout === 'return' && paypalToken) {
+        /* D2: approval alone does not move money. Capture the order first;
+           the webhook then credits AC and the retry loop picks it up. */
+        void api.captureBillingOrder({ provider_order_id: paypalToken })
+          .then(startRefresh)
+          .catch(() => { toast(t('billing.captureFailed'), 'error'); startRefresh(); });
+      } else {
+        startRefresh();
+      }
       toast(checkout === 'return' ? t('billing.paidRefreshing') : t('billing.checkoutCanceled'), checkout === 'return' ? 'ok' : 'error');
       return () => window.clearInterval(timer);
     }

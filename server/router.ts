@@ -17,7 +17,7 @@ import {
 } from '../src/lib/contexts.ts';
 import { ApiFailure, sendJson } from './http.ts';
 import { metrics, renderMetrics } from './metrics.ts';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { RateLimiter, rateRuleFor } from './ratelimit.ts';
 import { newRequestId } from './idempotency.ts';
 import { logRequest, log } from './log.ts';
@@ -26,6 +26,7 @@ import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, re
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
+import { paymentOrders } from './persistence/schema.ts';
 import { WatchStore, computeChangeDigests } from './watch.ts';
 import { createShareLink, listShareLinks, resolveShareLink, revokeShareLink } from './repo/share-links.ts';
 import { renderClusterMarkdown } from './public-page.ts';
@@ -157,7 +158,7 @@ import { configuredChannels, providerFor, registerProvider } from './payments/pr
 import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
 import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
-import { createOrder, getAcBalance, getEntitlement, isPlan, listUsage, PLANS, usageSince } from './repo/payments.ts';
+import { createOrder, getAcBalance, getEntitlement, getOrderByExternalId, isPlan, listUsage, PLANS, transitionOrder, usageSince } from './repo/payments.ts';
 /* E7 — local invite codes. */
 import { createInviteCode, redeemInviteCode } from './repo/invites.ts';
 /* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
@@ -306,11 +307,51 @@ async function hBillingCheckout(ctx: RouteCtx): Promise<RouteResult> {
     returnUrl: `${origin}/settings?section=billing&checkout=return`,
     cancelUrl: `${origin}/settings?section=billing&checkout=cancel`,
   });
+  const localOrderId = result.localOrderId ?? result.orderId;
   await createOrder(ctx.db, {
     userId: ctx.viewerId, channel: 'paypal', kind, planId,
-    amountUsdCents: plan.priceCents, externalOrderId: result.orderId,
+    amountUsdCents: plan.priceCents, externalOrderId: localOrderId,
+    providerOrderId: result.orderId,
   });
-  return ok({ ok: true, approve_url: result.approveUrl, order_id: result.orderId });
+  /* D2: return BOTH ids. The frontend needs the PayPal id to capture after
+     approval; the local id remains the webhook-matching key. */
+  return ok({
+    ok: true, approve_url: result.approveUrl,
+    order_id: localOrderId, provider_order_id: result.orderId,
+  });
+}
+
+/* D2 — capture an approved PayPal order. Money moves here, not in webhook.
+   Idempotent: repeated capture on an already-captured order is a no-op. */
+async function hBillingCapture(ctx: RouteCtx): Promise<RouteResult> {
+  const config = ctx.config;
+  ensurePaypalProvider(config);
+  const provider = providerFor('paypal');
+  if (!provider) return fail('internal', 'Billing is not configured');
+  const body = (ctx.body ?? {}) as { order_id?: unknown; provider_order_id?: unknown };
+  const localId = typeof body.order_id === 'string' ? body.order_id : '';
+  const providerIdFromBody = typeof body.provider_order_id === 'string' ? body.provider_order_id : '';
+  if (!localId && !providerIdFromBody) return fail('contract', 'order_id or provider_order_id is required');
+  const order = providerIdFromBody
+    ? await ctx.db.select().from(paymentOrders).where(and(
+        eq(paymentOrders.channel, 'paypal'), eq(paymentOrders.provider_order_id, providerIdFromBody),
+      )).then((r) => r[0] ?? null)
+    : await getOrderByExternalId(ctx.db, 'paypal', localId);
+  const resolvedLocalId = localId || order?.external_order_id || '';
+  if (!order) return fail('not_found', 'Order not found');
+  if (order.user_id !== ctx.viewerId) return fail('not_found', 'Order not found');
+  if (order.status !== 'created' && order.status !== 'authorized') {
+    return ok({ ok: true, order_id: resolvedLocalId, status: order.status, already_done: true });
+  }
+  const providerId = providerIdFromBody || (order as unknown as { provider_order_id?: string }).provider_order_id || resolvedLocalId;
+  try {
+    await provider.capture(providerId);
+    await transitionOrder(ctx.db, order.id, 'captured');
+    return ok({ ok: true, order_id: resolvedLocalId, status: 'captured' });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : 'capture failed';
+    return fail('contract', `Capture failed: ${message}`);
+  }
 }
 
 async function hBillingWebhook(ctx: RouteCtx): Promise<RouteResult> {
@@ -1854,6 +1895,7 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/billing\/balance$/, ops: [{ method: 'GET', handler: hBillingBalance }] },
   { pattern: /^\/api\/billing\/usage$/, ops: [{ method: 'GET', handler: hBillingUsage }] },
   { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, body: true, idem: true }] },
+  { pattern: /^\/api\/billing\/capture$/, ops: [{ method: 'POST', handler: hBillingCapture, body: true, idem: true }] },
   { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook }] },
   { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet }] },
   { pattern: /^\/api\/items\/([^/]+)\/outline$/, ops: [{ method: 'GET', handler: hOutlineGet }] },

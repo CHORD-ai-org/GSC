@@ -5,7 +5,7 @@
  */
 import type { Channel } from '../repo/payments.ts';
 
-export type CheckoutResult = { orderId: string; approveUrl: string };
+export type CheckoutResult = { orderId: string; approveUrl: string; localOrderId?: string };
 export type WebhookEvent = { id: string; type: string; resource: Record<string, unknown> };
 
 export interface PaymentProvider {
@@ -15,6 +15,8 @@ export interface PaymentProvider {
     userId: string; planId: string; amountUsdCents: number; kind: 'subscription' | 'credit_pack';
     returnUrl: string; cancelUrl: string;
   }): Promise<CheckoutResult>;
+  /** Capture an approved order — this is what actually moves the money. */
+  capture(orderId: string): Promise<void>;
   /** Verify the raw request and normalize provider events; throw on bad signature. */
   verifyWebhook(input: {
     headers: Record<string, string | string[] | undefined>; rawBody: string;

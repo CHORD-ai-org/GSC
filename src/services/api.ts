@@ -212,6 +212,7 @@ export type ApiResponse =
   | { ok: true; rejected: number; ids: string[] }
   | BillingPlansResponse
   | BillingEntitlementResponse
+  | BillingCaptureResponse
   | BillingBalanceResponse
   | BillingUsageResponse
   | BillingCheckoutResponse
@@ -822,7 +823,7 @@ export type EntitlementDTO = {
   used_bt_bytes: number; used_ac: number; bt_ratio: number; ac_ratio: number;
 };
 export type BillingEntitlementResponse = { ok: true; entitlement: EntitlementDTO | null };
-export type BillingCheckoutResponse = { ok: true; approve_url: string; order_id: string };
+export type BillingCheckoutResponse = { ok: true; approve_url: string; order_id: string; provider_order_id?: string };
 
 /* B — balance + usage (CREDITS_PLAN §11.3). Three balances are never merged. */
 export type AcBalanceDTO = {
@@ -845,6 +846,11 @@ export function getBillingPlans(): Promise<BillingPlansResponse> {
 export function getBillingEntitlement(): Promise<BillingEntitlementResponse> {
   return request<BillingEntitlementResponse>('/api/billing/entitlement');
 }
+export type BillingCaptureResponse = { ok: true; order_id: string; status: string; already_done?: boolean };
+export function captureBillingOrder(input: { order_id?: string; provider_order_id?: string }): Promise<BillingCaptureResponse> {
+  return request<BillingCaptureResponse>('/api/billing/capture', { method: 'POST', body: JSON.stringify(input) });
+}
+
 export function getBillingBalance(): Promise<BillingBalanceResponse> {
   return request<BillingBalanceResponse>('/api/billing/balance');
 }

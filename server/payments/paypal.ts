@@ -66,9 +66,10 @@ export class PayPalProvider implements PaymentProvider {
     const order = await res.json() as { id: string; links?: { rel: string; href: string }[] };
     const approve = order.links?.find((l) => l.rel === 'approve')?.href;
     if (!approve) throw new Error('paypal_approve_link_missing');
-    /* The id we supplied in the request body is the authoritative order id we
-       stored and encoded into reference_id; use it rather than trusting echos. */
-    return { orderId: externalId, approveUrl: approve };
+    /* D2: return the REAL PayPal order id — capture requires it. The local id
+       stays in reference_id (webhook matching) and is passed back to the
+       caller as `localOrderId`. */
+    return { orderId: order.id, approveUrl: approve, localOrderId: externalId };
   }
 
   /** Capture an approved order. Only CAPTURED authorizes entitlement. */

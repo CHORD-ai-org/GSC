@@ -36,7 +36,7 @@ export function isPlan(id: string): id is keyof typeof PLANS {
 
 export function createOrder(
   db: Database,
-  input: { userId: string; channel: Channel; kind: 'subscription' | 'credit_pack'; planId: string; amountUsdCents: number; externalOrderId: string },
+  input: { userId: string; channel: Channel; kind: 'subscription' | 'credit_pack'; planId: string; amountUsdCents: number; externalOrderId: string; providerOrderId?: string },
 ): Promise<typeof paymentOrders.$inferSelect> {
   if (!isPlan(input.planId) && input.kind === 'subscription') throw new Error('unknown_plan');
   const now = new Date();
@@ -49,6 +49,7 @@ export function createOrder(
     status: 'created',
     amount_usd_cents: input.amountUsdCents,
     external_order_id: input.externalOrderId,
+    provider_order_id: input.providerOrderId ?? null,
     created_at: now,
     updated_at: now,
   }).returning().then((rows) => rows[0]);
