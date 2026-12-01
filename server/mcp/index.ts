@@ -26,8 +26,8 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 /* M-1: the tool registry lives in tools.ts — shared with the HTTP API's
    GET /api/meta/mcp so the Settings UI can never drift from tools/list. */
-import { MCP_SERVER_INFO, MCP_TOOLS, type McpAnnotations, type McpTool } from './tools.ts';
-export { MCP_SERVER_INFO, MCP_TOOLS, type McpAnnotations, type McpTool };
+import { MCP_RESOURCE_TEMPLATES, MCP_SERVER_INFO, MCP_STRUCTURED_TOOLS, MCP_TOOLS, type McpAnnotations, type McpTool } from './tools.ts';
+export { MCP_RESOURCE_TEMPLATES, MCP_SERVER_INFO, MCP_TOOLS, type McpAnnotations, type McpTool };
 
 /** Tool failure carrying an API error `kind` as its machine-readable code. */
 export class McpToolError extends Error {
@@ -79,8 +79,26 @@ const MCP_PROMPTS: {
 
 const MCP_RESOURCES: { uri: string; name: string; mimeType: string; path: string }[] = [
   { uri: 'gsc://profile', name: 'User profile (confirmed tag values)', mimeType: 'application/json', path: '/api/v1/profile' },
-  { uri: 'gsc://proposals/pending', name: 'Pending machine proposals', mimeType: 'application/json', path: '/api/v1/proposals' },
+  { uri: 'gsc://proposals/pending', name: 'Pending machine proposals', mimeType: 'application/json', path: '/api/v1/proposals?status=pending' },
+  /* AGENT_INTEGRATION_RESEARCH P1: metadata-only discovery index. */
+  { uri: 'gsc://index', name: 'GSC context index (metadata only)', mimeType: 'application/json', path: '/api/v1/clusters' },
 ];
+
+/** Resolve a templated resource URI to an API path. Static URIs are handled
+    by MCP_RESOURCES; unknown templates return null (JSON-RPC invalid params). */
+export function resolveResourceTemplate(uri: string): { path: string; mimeType: string } | null {
+  for (const t of MCP_RESOURCE_TEMPLATES) {
+    const prefix = t.uriTemplate.slice(0, t.uriTemplate.indexOf('{'));
+    if (!uri.startsWith(prefix)) continue;
+    const raw = uri.slice(prefix.length);
+    if (!raw || raw.includes('/') || raw.includes('?')) continue;
+    const id = encodeURIComponent(decodeURIComponent(raw));
+    if (prefix === 'gsc://cluster/') return { path: `/api/v1/clusters/${id}/profile`, mimeType: t.mimeType };
+    if (prefix === 'gsc://context/') return { path: `/api/v1/contexts/${id}/profile`, mimeType: t.mimeType };
+    if (prefix === 'gsc://item/') return { path: `/api/v1/items/${id}`, mimeType: t.mimeType };
+  }
+  return null;
+}
 
 export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string = BASE, token: string = TOKEN) {
   return async function handle(msg: JsonRpc): Promise<object | null> {
@@ -131,15 +149,19 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
         });
       }
       case 'resources/list':
-        return reply({ resources: MCP_RESOURCES });
+        return reply({
+          resources: MCP_RESOURCES.map(({ uri, name, mimeType }) => ({ uri, name, mimeType })),
+          resourceTemplates: MCP_RESOURCE_TEMPLATES.map(({ uriTemplate, name, description, mimeType }) => ({ uriTemplate, name, description, mimeType })),
+        });
       case 'resources/read': {
         const uri = String(msg.params?.uri ?? '');
         const target = MCP_RESOURCES.find((r) => r.uri === uri);
-        if (!target) {
+        const templated = target ? null : resolveResourceTemplate(uri);
+        if (!target && !templated) {
           return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32602, message: `Unknown resource: ${uri}` } };
         }
-        const body = await call(target.path);
-        return reply({ contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(body, null, 2) }] });
+        const body = await call(target ? target.path : templated!.path);
+        return reply({ contents: [{ uri, mimeType: target ? target.mimeType : templated!.mimeType, text: JSON.stringify(body, null, 2) }] });
       }
       case 'tools/call': {
         const name = String(msg.params?.name ?? '');
@@ -184,7 +206,12 @@ export function createMcpHandler(fetchImpl: FetchLike = fetch, baseUrl: string =
         try {
           const result = await run();
           mcpLog('info', 'mcp.tool', { tool: name, ms: Date.now() - startedAt, ok: true });
-          return reply({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
+          return reply({
+            content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+            /* P1 structured output: keep text for old hosts, add validated
+               structuredContent for hosts that understand outputSchema. */
+            ...(MCP_STRUCTURED_TOOLS.has(name) ? { structuredContent: result } : {}),
+          });
         } catch (e) {
           const code = e instanceof McpToolError ? e.code : 'internal';
           const message = e instanceof Error ? e.message : 'tool failed';

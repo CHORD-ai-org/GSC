@@ -59,6 +59,14 @@ gsc_propose
 ## 3.5 契约面（v1 冻结，2026-11-28）
 
 - **`/api/v1/*` 是对外冻结契约面**（内部 `/api` 可演进；v1 路径行为向后兼容）。
+  守门：`server/router.test.ts` 的别名测试确保每条 v1 路径与 `/api` 返回一致；OpenAPI 描述同步声明。
+- **MCP 资源模板**（按 URI 引用一份上下文，无需拼工具参数）：
+  `gsc://cluster/{id}` · `gsc://context/{id}` · `gsc://item/{id}`；
+  另有 `gsc://index`（元数据索引）、`gsc://profile`、`gsc://proposals/pending`。
+- **结构化输出**：`gsc_get_cluster` / `gsc_get_context` / `gsc_get_user_profile` 除 text 外还返回
+  `structuredContent`（`outputSchema` 已声明）；老宿主仍可读 text，新宿主可直接消费结构。
+- **CLI**（`gsc init` / `link` / `sync-context` / `doctor`）：生成项目绑定与 `.gsc/context.md`，
+  配置文件只写 `${env:GSC_API_TOKEN}` 引用，不写明文 token。
 - **L3 画像投影**（`gsc_get_cluster` / `GET /api/v1/clusters/{id}/profile`）返回：
   `four_asks`（info/trajectory 强算；**vision 带 `inferred` 标注；position 仅 confirmed
   可断言**）+ `members`/`relations` + **`boundary`**（coverage 三档 strong/thin/absent——

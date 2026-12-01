@@ -20,7 +20,8 @@
     "api:check": "node scripts/api-checks.mjs",
     "llm:check": "node --env-file-if-exists=.env.local scripts/llm-check.mjs",
     "db:backup": "node scripts/db-backup.mjs",
-    "db:restore": "node scripts/db-restore.mjs"
+    "db:restore": "node scripts/db-restore.mjs",
+    "gsc": "node scripts/gsc-cli.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
@@ -43,5 +44,8 @@
     "typescript-eslint": "^8.73.0",
     "vite": "^6.0.7",
     "vitest": "^5.1.0"
+  },
+  "bin": {
+    "gsc": "./scripts/gsc-cli.ts"
   }
 }

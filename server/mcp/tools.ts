@@ -15,10 +15,67 @@ export type McpTool = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
   annotations?: McpAnnotations;
 };
 
-export const MCP_SERVER_INFO = { name: 'gsc-mcp', version: '0.3.0' } as const;
+export const MCP_SERVER_INFO = { name: 'gsc-mcp', version: '0.3.1' } as const;
+
+/* AGENT_INTEGRATION_RESEARCH P1 — resource templates. Static resources stay in
+   index.ts; templates are shared here so /api/meta/mcp cannot drift. */
+export type McpResourceTemplate = {
+  uriTemplate: string;
+  name: string;
+  description: string;
+  mimeType: string;
+};
+
+export const MCP_RESOURCE_TEMPLATES: McpResourceTemplate[] = [
+  { uriTemplate: 'gsc://cluster/{id}', name: 'Cluster profile', description: 'One cluster four-asks + boundary projection', mimeType: 'application/json' },
+  { uriTemplate: 'gsc://context/{id}', name: 'Context profile', description: 'One context four-asks + boundary projection', mimeType: 'application/json' },
+  { uriTemplate: 'gsc://item/{id}', name: 'GSC item', description: 'One raw/object item with provenance and relations', mimeType: 'application/json' },
+];
+
+/* Structured output schemas. Projection geometry is shared by cluster/context
+   (E5); profile is the confirmed-only D-066 read face. */
+const PROFILE_PROJECTION_SCHEMA = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean' },
+    profile: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' },
+        four_asks: {
+          type: 'object',
+          properties: {
+            info: { type: 'string' },
+            trajectory: { type: 'array', items: { type: 'string' } },
+            vision: { type: 'object', properties: { value: { type: 'string' }, note: { type: 'string' } } },
+            position: { type: 'object', properties: { values: { type: ['array', 'null'], items: { type: 'string' } }, note: { type: 'string' } } },
+          },
+          required: ['info', 'trajectory', 'vision', 'position'],
+        },
+        members: { type: 'array', items: { type: 'object' } },
+        relations: { type: 'array', items: { type: 'object' } },
+        boundary: { type: 'object', properties: { coverage: { type: 'object' }, freshness: { type: 'object' }, scope: { type: 'object' } } },
+      },
+      required: ['id', 'four_asks', 'boundary'],
+    },
+  },
+  required: ['ok', 'profile'],
+} as const;
+
+const USER_PROFILE_SCHEMA = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean' },
+    profile: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, scope: { type: 'string' } }, required: ['value', 'scope'] } },
+  },
+  required: ['ok', 'profile'],
+} as const;
+
+export const MCP_STRUCTURED_TOOLS = new Set(['gsc_get_cluster', 'gsc_get_context', 'gsc_get_user_profile']);
 
 const READ_ONLY: McpAnnotations = { readOnlyHint: true, idempotentHint: true, destructiveHint: false, openWorldHint: false };
 
@@ -67,6 +124,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'gsc_get_cluster',
     description: 'Get one cluster (related-information group) with its member chunk ids and ownership/role.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    outputSchema: PROFILE_PROJECTION_SCHEMA,
     annotations: READ_ONLY,
   },
   {
@@ -82,12 +140,14 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'gsc_get_context',
     description: 'Get one context view with its explicit member ids.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    outputSchema: PROFILE_PROJECTION_SCHEMA,
     annotations: READ_ONLY,
   },
   {
     name: 'gsc_get_user_profile',
     description: 'Read the user profile: user-confirmed values on the User Profile dimension (technical background, coding preferences, working style). Confirmed-only, per PLAN-8 D-066.',
     inputSchema: { type: 'object', properties: {} },
+    outputSchema: USER_PROFILE_SCHEMA,
     annotations: READ_ONLY,
   },
   {

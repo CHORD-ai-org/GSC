@@ -139,3 +139,47 @@ describe('gsc mcp prompts and resources (INTEGRATION_HARDENING P1)', () => {
     expect(missing.error.code).toBe(-32602);
   });
 });
+
+describe('AGENT_INTEGRATION_RESEARCH P1 — resource templates and structured output', () => {
+  it('advertises resource templates and resolves their API paths', async () => {
+    const handle = createMcpHandler(stubFetch({}), 'http://test', 'tok');
+    const list = (await handle({ jsonrpc: '2.0', id: 10, method: 'resources/list' })) as {
+      result: { resourceTemplates: { uriTemplate: string }[] };
+    };
+    expect(list.result.resourceTemplates.map((t) => t.uriTemplate)).toEqual([
+      'gsc://cluster/{id}', 'gsc://context/{id}', 'gsc://item/{id}',
+    ]);
+
+    const calls: string[] = [];
+    const fetchImpl = async (url: string) => {
+      calls.push(url);
+      return new Response(JSON.stringify({ ok: true, profile: { id: 'clu_1' } }), { status: 200 });
+    };
+    const withFetch = createMcpHandler(fetchImpl, 'http://test', 'tok');
+    const read = (await withFetch({
+      jsonrpc: '2.0', id: 11, method: 'resources/read', params: { uri: 'gsc://cluster/clu_1' },
+    })) as { result: { contents: { text: string }[] } };
+    expect(calls[0]).toBe('http://test/api/v1/clusters/clu_1/profile');
+    expect(JSON.parse(read.result.contents[0].text).profile.id).toBe('clu_1');
+  });
+
+  it('returns structuredContent alongside text for projection tools', async () => {
+    const payload = { ok: true, profile: { id: 'clu_1', four_asks: {}, boundary: {} } };
+    const handle = createMcpHandler(stubFetch({ '/api/v1/clusters/clu_1/profile': payload }), 'http://test', 'tok');
+    const res = (await handle({
+      jsonrpc: '2.0', id: 12, method: 'tools/call',
+      params: { name: 'gsc_get_cluster', arguments: { id: 'clu_1' } },
+    })) as { result: { structuredContent: typeof payload; content: { text: string }[] } };
+    expect(res.result.structuredContent).toEqual(payload);
+    expect(JSON.parse(res.result.content[0].text)).toEqual(payload);
+  });
+
+  it('keeps plain text-only output for un-schema tools', async () => {
+    const handle = createMcpHandler(stubFetch({ '/api/v1/items/i1': { ok: true, item: {} } }), 'http://test', 'tok');
+    const res = (await handle({
+      jsonrpc: '2.0', id: 13, method: 'tools/call',
+      params: { name: 'gsc_get_chunk', arguments: { id: 'i1' } },
+    })) as { result: { structuredContent?: unknown } };
+    expect(res.result.structuredContent).toBeUndefined();
+  });
+});

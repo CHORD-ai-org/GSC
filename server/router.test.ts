@@ -377,3 +377,16 @@ describe('M-2 /api/meta/mcp (shared MCP tool registry)', () => {
     expect(res.body).not.toMatch(/token_[a-z0-9]/i);
   });
 });
+
+describe('AGENT_INTEGRATION_RESEARCH P1 — /api/v1 frozen contract surface', () => {
+  it('serves canonical and v1 paths identically (alias, not a second router)', async () => {
+    for (const path of ['/api/v1/healthz', '/api/v1/api-docs', '/api/v1/meta/mcp']) {
+      const a = fakeRes();
+      const b = fakeRes();
+      await router(fakeReq('GET', path.replace('/api/v1', '/api')) as IncomingMessage, a as unknown as ServerResponse, () => {});
+      await router(fakeReq('GET', path) as IncomingMessage, b as unknown as ServerResponse, () => {});
+      expect(b.statusCode, path).toBe(a.statusCode);
+      expect(JSON.parse(b.body), path).toEqual(JSON.parse(a.body));
+    }
+  });
+});

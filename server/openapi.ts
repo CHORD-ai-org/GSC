@@ -210,7 +210,7 @@ export function buildOpenApi(): Record<string, unknown> {
     info: {
       title: 'GSC API',
       version: '1.0.0',
-      description: 'Global Shared Context — persistent information infrastructure. Auth: `Authorization: Bearer <token>` (read/rw scopes). All machine-generated interpretations are proposals until confirmed.',
+      description: 'Global Shared Context — persistent information infrastructure. Auth: `Authorization: Bearer <token>` (read/rw scopes). All machine-generated interpretations are proposals until confirmed. Contract surface: `/api/v1/*` is FROZEN for external agents (2026-11-28); internal `/api/*` may evolve. This document describes canonical `/api/*` paths — each is reachable identically under `/api/v1`.',
     },
     servers: [{ url: 'http://127.0.0.1:8788', description: 'Local API server' }],
     components: {
