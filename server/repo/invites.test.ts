@@ -33,7 +33,12 @@ describe('E7 — local invite codes', () => {
     const cluster = await createCluster(handle.db, { title: 'Invite fixture 2', description: '' } as Parameters<typeof createCluster>[1], owner.id);
     const code = createInviteCode(dir, { clusterId: cluster.id }).code;
     expect((await redeemInviteCode(handle.db, dir, `${code.slice(0, -2)}xx`, 'Bad')).ok).toBe(false);
-    expect((await redeemInviteCode(handle.db, dir, 'garbage', 'Bad')).reason).toBe('invalid');
-    expect((await redeemInviteCode(handle.db, dir, '', 'Bad')).reason).toBe('invalid');
+    /* 联合类型必须先收窄 ok 才能取 reason；直接 .reason 会让 `npm run check` 红。 */
+    const garbage = await redeemInviteCode(handle.db, dir, 'garbage', 'Bad');
+    expect(garbage.ok).toBe(false);
+    if (!garbage.ok) expect(garbage.reason).toBe('invalid');
+    const empty = await redeemInviteCode(handle.db, dir, '', 'Bad');
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.reason).toBe('invalid');
   });
 });

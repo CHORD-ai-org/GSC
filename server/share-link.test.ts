@@ -24,7 +24,7 @@ function fakeRes() {
   const res = { statusCode: 200, body: '', headers: {} as Record<string, string>,
     setHeader(this: { headers: Record<string, string> }, k: string, v: string) { this.headers[k.toLowerCase()] = String(v); },
     end(this: { body: string }, c?: string) { this.body = c ?? ''; },
-  } as unknown as ServerResponse & { body: string };
+  } as unknown as ServerResponse & { body: string; headers: Record<string, string> };
   return res;
 }
 async function call(method: string, url: string, body?: unknown) {
