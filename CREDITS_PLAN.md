@@ -173,7 +173,7 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 | A2 AC 扣费 | ✅ 完成（2026-12-01） | 请求级 `withAcContext` + `chatComplete` 统一观察器；`server/agent/ac-context.ts`；4 测试通过 |
 | B 查询 API | ✅ 完成（2026-12-01） | `GET /api/billing/balance` + `GET /api/billing/usage`；4 测试通过 |
 | C1 额度卡+流水 | ✅ 完成（2026-12-01） | 三余额卡 + 流水列表 + 分页加载；CDP 截图验证 |
-| D 全链验收 | ❌ 未开始 | 无 Sandbox 全链测试 |
+| D1 硬停含 pack | ✅ 完成（2026-12-01） | `getAcBalance().available` 口径；3 router 级测试通过 |
 
 ### 11.2 A2 — AC 扣费接线（必须先做）
 
@@ -224,8 +224,8 @@ PayPal `reference_id` 第四段携带 order id + 3 条测试。全量 311 passed
 
 ### 11.5 D — 硬停与全链验收
 
-改 `server/router.ts:2277-2287`：硬停从「只比对 entitlement」改为「比对 entitlement + pack 余额」。
-口径：`available = max(0, entitlement.ac_allowance − usedThisPeriod) + creditPackBalance`，`available <= 0` 才 429。
+**已落地**：`server/router.ts` 硬停改用 `getAcBalance().available <= 0`；BT 仍按 entitlement 单独判。
+不再出现「买了 pack 仍被 429」。免费用户（无 entitlement）也可能因 500 AC 用尽而 429。
 
 **出口**：Sandbox 支付 → webhook → 余额增长 → agent 消耗 → 流水增长 → 耗尽 429，全链无 JS 错误。
 

@@ -2308,20 +2308,25 @@ export function createApiRouter(config: Config, db: Database) {
       }
     }
 
-    // PAYMENT_SYSTEM_PLAN batch C: metered quota hard-stop for authenticated agents.
+    // PAYMENT_SYSTEM_PLAN batch C + CREDITS_PLAN D: metered quota hard-stop.
     // Browser (DEFAULT_USER_ID) browsing stays free; billing/webhook paths are exempt.
+    // AC uses the unified balance (subscription allowance - used + purchased packs),
+    // so a user who bought a pack is NOT hard-stopped at the subscription limit.
     if (viewerId !== DEFAULT_USER_ID && !path.startsWith('/api/billing/')) {
-      const ent = await getEntitlement(db, viewerId);
+      const [balance, ent] = await Promise.all([
+        getAcBalance(db, viewerId),
+        getEntitlement(db, viewerId),
+      ]);
+      let btLimited = false;
       if (ent) {
-        const since = (ent as unknown as Record<string, unknown>).period_start as Date;
-        const usedBt = await usageSince(db, viewerId, since, 'bt');
-        const usedAc = await usageSince(db, viewerId, since, 'ac');
-        const limit = usedAc >= ent.ac_allowance ? 'ac' : usedBt >= ent.bt_allowance_bytes ? 'bt' : null;
-        if (limit) {
-          res.setHeader('x-gsc-limit', limit);
-          sendJson(res, 429, apiError('rate_limited', `Quota exhausted (${limit}); upgrade or add credit`));
-          return;
-        }
+        const usedBt = await usageSince(db, viewerId, ent.period_start, 'bt');
+        btLimited = usedBt >= ent.bt_allowance_bytes;
+      }
+      const limit = balance.available <= 0 ? 'ac' : btLimited ? 'bt' : null;
+      if (limit) {
+        res.setHeader('x-gsc-limit', limit);
+        sendJson(res, 429, apiError('rate_limited', `Quota exhausted (${limit}); upgrade or add credit`));
+        return;
       }
     }
 
