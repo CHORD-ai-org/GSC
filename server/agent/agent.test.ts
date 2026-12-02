@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase, type DatabaseHandle } from '../persistence/client.ts';
 import { migrationSql } from '../persistence/migrate.ts';
 import { createItem, getItem, listItems } from '../repo/items.ts';
-import { createProposal, listProposals, resolveProposalApplying } from '../repo/proposals.ts';
+import { createProposal, listProposals, resolveProposalApplying, checkProposalPending, resolveProposal } from '../repo/proposals.ts';
 import { extractJson } from './llm.ts';
 import { planComparisons, runDetection, similarity } from './detector.ts';
 
@@ -84,6 +84,20 @@ describe('proposal acceptance semantics (D-054)', () => {
     expect(updated?.title).toBe('New semantic name');
     const still = await listItems(handle.db);
     expect(still).toHaveLength(1);
+  });
+
+  it('terminal proposals cannot be re-resolved (state machine)', async () => {
+    const item = await addDoc('State machine', 'body');
+    const proposal = await createProposal(handle.db, {
+      kind: 'semantic_name', target_id: item.id,
+      proposed_value: 'Applied once', source: 'agent',
+    });
+    expect(await checkProposalPending(handle.db, proposal.id)).toBe('ok');
+    await resolveProposalApplying(handle.db, proposal.id, 'accepted');
+    expect(await checkProposalPending(handle.db, proposal.id)).toBe('conflict');
+    // conditional update refuses a second resolve
+    expect(await resolveProposal(handle.db, proposal.id, 'rejected')).toBeUndefined();
+    expect((await listProposals(handle.db)).find((p) => p.id === proposal.id)?.status).toBe('accepted');
   });
 
   it('rejecting leaves data untouched', async () => {

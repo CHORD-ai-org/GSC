@@ -72,10 +72,15 @@ export async function resolveProposal(
 ): Promise<ProposalDTO | undefined> {
   const current = await getProposal(db, id);
   if (!current) return undefined;
-  await db
+  /* State machine: only pending proposals can be resolved. A conditional
+     update makes this atomic (no double-resolve race). Callers distinguish
+     "not found" (undefined) from "already resolved" via resolveProposalOutcome. */
+  const updated = await db
     .update(proposals)
     .set({ status, resolved_at: new Date() })
-    .where(eq(proposals.id, id));
+    .where(and(eq(proposals.id, id), eq(proposals.status, 'pending')))
+    .returning({ id: proposals.id });
+  if (updated.length === 0) return undefined;
   return getProposal(db, id);
 }
 
@@ -85,6 +90,16 @@ export async function resolveProposal(
  * cluster → new Cluster with the target (and related) as members.
  * The rest are review-marked only.
  */
+/** Read-only precondition check for resolution. Returns 'ok' | 'not_found' | 'conflict'.
+    The actual state change happens in resolveProposalApplying (atomic conditional update). */
+export async function checkProposalPending(
+  db: Database, id: string,
+): Promise<'ok' | 'not_found' | 'conflict'> {
+  const current = await getProposal(db, id);
+  if (!current) return 'not_found';
+  return current.status === 'pending' ? 'ok' : 'conflict';
+}
+
 export async function resolveProposalApplying(
   db: Database,
   id: string,

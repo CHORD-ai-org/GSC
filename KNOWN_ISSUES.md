@@ -231,3 +231,11 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **已修**：`28fe351` —— 请求入口解析一次 effective config 注入 ctx；世代缓存写即失效；
   `key_set` 与 `key_verified` 分离，UI 显示「已配置」与「已验证」。
 - **状态**：已解决（非现存阻塞）；旧快照保留在 GOALS_2026-11-23.md 作为历史。
+
+## 2026-12-02 — 后端巡检发现并修复：提案终态可被重复裁决
+
+- 症状：`POST /api/v1/proposals/:id/resolve` 对已 accepted 的提案再发 rejected 返回 200，
+  终态可被翻转，events 留痕混乱。
+- 根因：`server/repo/proposals.ts` 的 `resolveProposal()` 无条件 UPDATE，不检查当前 status。
+- 修复：条件更新（仅 pending）+ `checkProposalPending()` 只读守卫；router 返回 409 conflict。
+- 验证：server/agent/agent.test.ts 新增测试；真机 200 → 409 → 409；全量 349 passed + 1 skipped。

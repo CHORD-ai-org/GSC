@@ -63,7 +63,7 @@ import {
   removeClusterMember,
   updateCluster,
 } from './repo/clusters.ts';
-import { createProposal, listProposals, rejectProposalsBulk, resolveProposalApplying } from './repo/proposals.ts';
+import { createProposal, listProposals, rejectProposalsBulk, resolveProposalApplying, checkProposalPending } from './repo/proposals.ts';
 import { proposeProjectBrief } from './agent/project-brief.ts';
 /* G10 M4/M5 — entity map + export self-check. */
 import { buildProjectExport } from './agent/export.ts';
@@ -1364,7 +1364,12 @@ async function hProposalsCreate(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hProposalResolve(ctx: RouteCtx): Promise<RouteResult> {
   const { db, params, body, viewerId } = ctx;
-  const proposal = await resolveProposalApplying(db, params[0], (body as { status: 'accepted' | 'rejected' }).status, viewerId);
+  const status = (body as { status: 'accepted' | 'rejected' }).status;
+  /* State machine: a resolved proposal cannot be re-resolved (409). */
+  const outcome = await checkProposalPending(db, params[0]);
+  if (outcome === 'not_found') return fail('not_found', 'Proposal not found');
+  if (outcome === 'conflict') return fail('conflict', 'Proposal already resolved');
+  const proposal = await resolveProposalApplying(db, params[0], status, viewerId);
   if (!proposal) return fail('not_found', 'Proposal not found');
   return ok({ ok: true, proposal });
 }
