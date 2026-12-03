@@ -129,6 +129,17 @@ export type DeleteItemResponse = { ok: true; deleted: true };
 export type ClusterListResponse = { ok: true; clusters: ClusterDetailDTO[] };
 export type ClusterDetailResponse = { ok: true; cluster: ClusterDetailDTO };
 export type DeleteClusterResponse = { ok: true; deleted: true };
+/** G10 M5：导出 + 自检（三项必须能真的失败，见 server/agent/export.ts）。 */
+export type ProjectExportCheck = { name: string; ok: boolean; detail: string };
+export type ProjectExportDTO = {
+  project: { id: string; title: string; description: string };
+  materials: { id: string; title: string; source: string; excerpt: string }[];
+  competency_questions: { id: string; question: string; answered: boolean; sources: number }[];
+  self_check: ProjectExportCheck[];
+  ready: boolean;
+  markdown: string;
+};
+export type ProjectExportResponse = { ok: true; export: ProjectExportDTO };
 export type ProposalListResponse = { ok: true; proposals: ProposalDTO[] };
 export type ProposalDetailResponse = { ok: true; proposal: ProposalDTO };
 export type UrlIngestResponse = { ok: true; url: string; title: string; text: string };
@@ -142,6 +153,7 @@ export type AgentSuggestResponse = {
 };
 export type AgentDetectResponse = { ok: true; report: { dedupe: number; metadata: number; association: number } };
 export type ApiResponse =
+  | ProjectExportResponse
   | ItemListResponse
   | ItemDetailResponse
   | EventListResponse
@@ -873,4 +885,9 @@ export function createToken(name: string, scope: 'read' | 'rw'): Promise<TokenCr
 }
 export function revokeToken(id: string): Promise<{ ok: true; deleted: true }> {
   return request<{ ok: true; deleted: true }>(`/api/tokens/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** G10 M5：取项目导出（含三项自检与 markdown）。自检不通过时 ready=false。 */
+export function getProjectExport(clusterId: string): Promise<ProjectExportResponse> {
+  return request<ProjectExportResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/export`);
 }

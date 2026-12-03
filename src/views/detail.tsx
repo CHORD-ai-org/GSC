@@ -1,6 +1,7 @@
 import { humanizeProposalValue } from './pages.tsx';
 import { narrate, type FeedLine } from '../lib/narrate.ts';
-import { listEventsFor } from '../services/api.ts';
+import { listEventsFor, getProjectExport } from '../services/api.ts';
+import type { ProjectExportDTO } from '../services/api.ts';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../components/ui.tsx';
@@ -763,14 +764,40 @@ export function ClusterDetailView({
 
   /* 语义名提案（就地裁决）：挂在此 cluster 的 pending semantic_name。 */
   const nameProposals = pendingProposals.filter((pr) => pr.kind === 'semantic_name' && (pr.target_id === detail.id || pr.related_id === detail.id));
+  /* G10 M5：导出前自检。三项任一不过就不给下载（否则「自检」只是装饰）。 */
+  const [exportState, setExportState] = useState<ProjectExportDTO | 'loading' | null>(null);
+  async function runExportCheck() {
+    if (!detail) return;
+    setExportState('loading');
+    try {
+      const res = await getProjectExport(detail.id);
+      setExportState(res.export);
+    } catch {
+      setExportState(null);
+    }
+  }
+  function downloadExport() {
+    if (!detail || !exportState || exportState === 'loading') return;
+    const blob = new Blob([exportState.markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${detail.title.replace(/[\\/:*?"<>|]/g, '_')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   /* G10 M3：项目定义提案——展示 3 条问题与来源，人裁决后才落成真条目。 */
   const briefProposals = pendingProposals
     .filter((pr) => pr.kind === 'project_brief')
     .map((pr) => {
-      let payload: { summary?: string; boundaries?: string[]; generated_by?: string; questions?: { question: string; axis: string; done_looks_like?: string; source_ids?: string[] }[] } | null;
+      let payload: { cluster_id?: string; summary?: string; boundaries?: string[]; generated_by?: string; questions?: { question: string; axis: string; done_looks_like?: string; source_ids?: string[] }[] } | null;
       try { payload = JSON.parse(pr.proposed_value); } catch { payload = null; }
       return { ...pr, payload };
-    });
+    })
+    /* 提案挂在项目的锚点条目上，而 pendingProposals 是全局的：不按 cluster 过滤，
+       别的项目的起草卡会串到这个项目页（2026-12-02 实测踩到）。 */
+    .filter((pr) => !pr.payload?.cluster_id || pr.payload.cluster_id === detail?.id);
 
   return (
     <DetailShell
@@ -1023,6 +1050,33 @@ export function ClusterDetailView({
         ) : (
           <div className={styles.hint} style={{ marginTop: 10 }}>{t('cq.limit', { n: CQ_LIMIT })}</div>
         )}
+      </Block>
+
+      <Block title="导出交接文档">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Button small onClick={() => void runExportCheck()}>
+            {exportState === 'loading' ? '自检中…' : '检查并导出'}
+          </Button>
+          <span className={styles.hint}>导出前自检三项：来源、覆盖率、未裁决冲突</span>
+        </div>
+        {exportState && exportState !== 'loading' ? (
+          <div style={{ marginTop: 10 }}>
+            {exportState.self_check.map((c) => (
+              <div key={c.name} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12.5, padding: '3px 0' }}>
+                <span style={{ width: 16, flex: 'none' }}>{c.ok ? '✅' : '⚠️'}</span>
+                <span style={{ flex: 'none', minWidth: 118 }}>{c.name}</span>
+                <span style={{ flex: 1, color: 'var(--ink-3)', fontSize: 11.5 }}>{c.detail}</span>
+              </div>
+            ))}
+            <div style={{ marginTop: 8 }}>
+              {exportState.ready ? (
+                <Button small onClick={downloadExport}>下载 .md</Button>
+              ) : (
+                <span className={styles.hint}>自检未通过：先处理上面的 ⚠️ 项再导出</span>
+              )}
+            </div>
+          </div>
+        ) : null}
       </Block>
 
       <Block title={t('detail.sharing')}>

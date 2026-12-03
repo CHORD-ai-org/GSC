@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { createDatabase } from '../persistence/client.ts';
+import { migrationSql } from '../persistence/migrate.ts';
+import { createItem } from '../repo/items.ts';
+import { addClusterMember, createCluster } from '../repo/clusters.ts';
+import { createRelation } from '../repo/relations.ts';
+import { createProposal } from '../repo/proposals.ts';
+import { buildProjectExport } from './export.ts';
+
+/**
+ * G10 M5：导出前的三项自检必须能真的失败。
+ * 覆盖率按 answers 关系算（与项目页同源），溯源率不拿 origin 兜底。
+ */
+async function fixture(opts: { cqCount: number; materials: { withSource: boolean }[]; linkFirstN: number }) {
+  const h = createDatabase();
+  await h.exec(migrationSql());
+  const cluster = await createCluster(h.db, { title: '导出验收项目', description: '一句话目标' });
+  const cqs = [];
+  for (let i = 0; i < opts.cqCount; i += 1) {
+    const cq = await createItem(h.db, {
+      type: 'object.competency_question',
+      title: `能力问题 ${i + 1}`,
+      domain: 'knowledge',
+      origin: 'user',
+      fields: { question: `问题 ${i + 1}？`, axis: 'info', done_looks_like: '能说清' },
+    });
+    await addClusterMember(h.db, cluster.id, cq.id);
+    cqs.push(cq);
+  }
+  const materials = [];
+  for (const [i, m] of opts.materials.entries()) {
+    const item = await createItem(h.db, {
+      type: 'raw.document',
+      title: `材料 ${i + 1}`,
+      domain: 'knowledge',
+      origin: 'import',
+      source_label: m.withSource ? `访谈-${i + 1}` : '',
+      fields: { content_text: `正文 ${i + 1}` },
+    });
+    await addClusterMember(h.db, cluster.id, item.id);
+    materials.push(item);
+  }
+  for (let i = 0; i < opts.linkFirstN && i < cqs.length; i += 1) {
+    await createRelation(h.db, {
+      kind: 'answers', from_id: cqs[i].id, to_id: materials[i % materials.length].id, created_by: 'user',
+    });
+  }
+  return { h, cluster, cqs, materials };
+}
+
+describe('project export self-check (G10 M5)', () => {
+  it('passes when coverage and attribution hold, and renders markdown', async () => {
+    const { h, cluster } = await fixture({
+      cqCount: 3,
+      materials: [{ withSource: true }, { withSource: true }],
+      linkFirstN: 2,
+    });
+    const exp = await buildProjectExport(h.db, cluster.id);
+    expect(exp).toBeDefined();
+    expect(exp!.self_check.find((c) => c.name === 'cq_coverage')?.ok).toBe(true);
+    expect(exp!.self_check.find((c) => c.name === 'source_attribution')?.ok).toBe(true);
+    expect(exp!.ready).toBe(true);
+    expect(exp!.markdown).toContain('# 导出验收项目');
+    expect(exp!.markdown).toContain('2/3 已答');
+    expect(exp!.markdown).toContain('来源：访谈-1');
+  });
+
+  it('fails coverage when fewer than 60% of questions are answered', async () => {
+    const { h, cluster } = await fixture({
+      cqCount: 3,
+      materials: [{ withSource: true }],
+      linkFirstN: 1,
+    });
+    const exp = await buildProjectExport(h.db, cluster.id);
+    const check = exp!.self_check.find((c) => c.name === 'cq_coverage');
+    expect(check?.ok).toBe(false);
+    expect(exp!.ready).toBe(false);
+  });
+
+  it('fails attribution when cited materials carry no source label', async () => {
+    const { h, cluster } = await fixture({
+      cqCount: 2,
+      materials: [{ withSource: false }, { withSource: false }],
+      linkFirstN: 2,
+    });
+    const exp = await buildProjectExport(h.db, cluster.id);
+    const check = exp!.self_check.find((c) => c.name === 'source_attribution');
+    expect(check?.ok).toBe(false);
+    expect(check?.detail).toContain('0/2');
+    expect(exp!.ready).toBe(false);
+  });
+
+  it('blocks export while a conflict proposal is pending', async () => {
+    const { h, cluster, materials } = await fixture({
+      cqCount: 2,
+      materials: [{ withSource: true }, { withSource: true }],
+      linkFirstN: 2,
+    });
+    await createProposal(h.db, {
+      kind: 'association',
+      target_id: materials[0].id,
+      related_id: materials[1].id,
+      proposed_value: 'challenges',
+      rationale: '两条材料对同一问题给出相反结论',
+      source: 'agent',
+    });
+    const exp = await buildProjectExport(h.db, cluster.id);
+    expect(exp!.self_check.find((c) => c.name === 'no_unresolved_conflicts')?.ok).toBe(false);
+    expect(exp!.ready).toBe(false);
+  });
+
+  it('treats "no competency questions" as not ready (nothing to hand over)', async () => {
+    const { h, cluster } = await fixture({ cqCount: 0, materials: [{ withSource: true }], linkFirstN: 0 });
+    const exp = await buildProjectExport(h.db, cluster.id);
+    expect(exp!.ready).toBe(false);
+    expect(exp!.self_check.find((c) => c.name === 'cq_coverage')?.ok).toBe(false);
+  });
+});
