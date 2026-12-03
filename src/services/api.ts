@@ -891,3 +891,33 @@ export function revokeToken(id: string): Promise<{ ok: true; deleted: true }> {
 export function getProjectExport(clusterId: string): Promise<ProjectExportResponse> {
   return request<ProjectExportResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/export`);
 }
+
+/* D-128：上传资料（multipart）。不走 request()——它强制 JSON content-type，
+   而 multipart 的 boundary 必须由浏览器自己加。 */
+export type UploadedAsset = {
+  id: string;
+  title: string;
+  mime: string;
+  size: number;
+  class: 'image' | 'document' | 'text' | 'table' | 'audio' | 'video' | 'archive' | 'other';
+  preview: 'image' | 'text' | 'none';
+  retention: 'keep' | 'derive-then-discard';
+  done_processors: string[];
+  pending_processors: string[];
+  file_url: string;
+  original_state: 'kept' | 'discarded';
+};
+export type UploadRejection = { filename: string; reason: string; detail?: string };
+export type UploadResponse = { ok: true; items: UploadedAsset[]; rejected: UploadRejection[] };
+
+export async function uploadFiles(files: File[], opts: { clusterId?: string } = {}): Promise<UploadResponse> {
+  const form = new FormData();
+  for (const file of files) form.append('files', file, file.name);
+  if (opts.clusterId) form.append('cluster_id', opts.clusterId);
+  const res = await fetch('/api/ingest/file', { method: 'POST', body: form });
+  const body = (await res.json()) as UploadResponse | (ApiError & { ok: false });
+  if (!res.ok || body.ok === false) {
+    throw new Error((body as { message?: string }).message ?? `HTTP ${res.status}`);
+  }
+  return body as UploadResponse;
+}

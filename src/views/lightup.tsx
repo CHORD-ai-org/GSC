@@ -11,7 +11,7 @@ import type { TagDefinitionDTO } from '../lib/tags.ts';
 import { SemanticObjectSheet } from '../components/SemanticObjectSheet.tsx';
 import type { Sheet } from '../components/SemanticObjectSheet.tsx';
 import { useT } from '../lib/i18n.tsx';
-import { captureUrl, listCaptureTasks } from '../services/api.ts';
+import { captureUrl, listCaptureTasks, uploadFiles } from '../services/api.ts';
 import type { CaptureTaskDTO } from '../services/api.ts';
 import styles from './lightup.module.css';
 
@@ -87,6 +87,8 @@ export function LightUpStudio({
   const [url, setUrl] = useState('');
   const [urlOpen, setUrlOpen] = useState(false);
   const [previewNote, setPreviewNote] = useState('');
+  /* D-128：上传结果提示（视觉资产/PDF 走资产条目，不进 composer） */
+  const [uploadNote, setUploadNote] = useState('');
   const [sourceLabel, setSourceLabel] = useState('lightup:text');
   /* Capture center (Web Intel §6.1): real task history under the URL entry. */
   const [captureTasks, setCaptureTasks] = useState<CaptureTaskDTO[]>([]);
@@ -157,15 +159,40 @@ export function LightUpStudio({
     }
   }
 
+  /**
+   * D-128：拖进来的东西分两路——
+   * 图片与 pdf 走上传（成为资产条目，原件留着）；其余按文本读进 composer。
+   * 绝不 file.text() 一切：那是把 png 当字符串解码，字节当场损坏。
+   *   \u2192 图片/PDF 路：uploadFiles() → 资产条目
+   *   \u2192 文本路：读文本进 composer（现有 Light Up 流程不变）
+   */
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
     setLocalError('');
-    let combined = '';
-    for (const file of Array.from(files)) {
-      combined += (combined ? '\n\n' : '') + normalizeText(await file.text());
+    setUploadNote('');
+    const list = Array.from(files);
+    const isAsset = (f: File) => /^image\//.test(f.type) || f.type === 'application/pdf';
+    const assets = list.filter(isAsset);
+    const texts = list.filter((f) => !isAsset(f));
+
+    if (texts.length) {
+      let combined = '';
+      for (const file of texts) {
+        combined += (combined ? '\n\n' : '') + normalizeText(await file.text());
+      }
+      setText((current) => (current ? `${current}\n\n${combined}` : combined));
+      setSourceLabel('lightup:file');
     }
-    setText((current) => (current ? `${current}\n\n${combined}` : combined));
-    setSourceLabel('lightup:file');
+
+    if (assets.length) {
+      try {
+        const res = await uploadFiles(assets);
+        const bad = res.rejected.map((r) => r.filename).join('\u3001');
+        setUploadNote(`已存 ${res.items.length} 份资料${bad ? `\uff1b未接受\uff1a${bad}` : ''}`);
+      } catch (e) {
+        setLocalError(e instanceof Error ? e.message : '上传失败');
+      }
+    }
     if (fileRef.current) fileRef.current.value = '';
   }
 
@@ -332,6 +359,7 @@ export function LightUpStudio({
                 <strong>{t('lu.previewBadge')}</strong> {previewNote}
               </div>
             ) : null}
+            {uploadNote ? <div className={styles.previewBanner}>{uploadNote}</div> : null}
             <textarea
               className={styles.intake}
               placeholder={t('composer.placeholder')}
@@ -397,7 +425,7 @@ export function LightUpStudio({
             ref={fileRef}
             type="file"
             multiple
-            accept=".txt,.md,text/*"
+            accept=".txt,.md,text/*,image/*,application/pdf"
             style={{ display: 'none' }}
             onChange={(e) => void addFiles(e.target.files)}
           />

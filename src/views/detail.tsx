@@ -384,9 +384,25 @@ export function RawDetailView({
 
       <OutlinePanel itemId={item.id} />
 
-      <Block title={t('detail.rawContent')} tag={<SemTag kind="original" />}>
-        <div className={styles.rawContent}>{item.fields.content_text ?? t('detail.noText')}</div>
-      </Block>
+      {String(item.fields.mime_type ?? '').startsWith('image/') && item.fields.storage_ref ? (
+        /* D-128：视觉资产显示原图，而不是把二进制当"正文"渲染。 */
+        <Block title="原图" tag={<SemTag kind="original" />}>
+          <img
+            src={`/api/items/${item.id}/file`}
+            alt={String(item.fields.filename ?? item.title)}
+            style={{ maxWidth: '100%', borderRadius: 10, display: 'block' }}
+          />
+          <div className={styles.hint} style={{ marginTop: 8 }}>
+            {String(item.fields.filename ?? '')}
+            {item.fields.file_size ? ` · ${item.fields.file_size} 字节` : ''}
+            {item.fields.original_state === 'discarded' ? ' · 原文件已释放' : ''}
+          </div>
+        </Block>
+      ) : (
+        <Block title={t('detail.rawContent')} tag={<SemTag kind="original" />}>
+          <div className={styles.rawContent}>{item.fields.content_text ?? t('detail.noText')}</div>
+        </Block>
+      )}
 
       {tags ? <Block title={t('overview.metaTags')}>{tags}</Block> : null}
 

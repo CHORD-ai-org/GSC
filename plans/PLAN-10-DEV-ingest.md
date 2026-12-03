@@ -289,7 +289,8 @@ server/http.ts         ← readMultipart（手写，~90 行，不引 busboy）
 | **P0** | ✅ | `docs/ASSET_MODEL.md`（四个词 + 四条不变量）；`DECISION_LOG` D-128；`relations` 加 `attached_to`；`filecontent.content_text` 改为可选 |
 | **P1** | ✅ | `server/assets/registry.ts`（profile/mime/ext/上限）；`server/storage/store.ts`（BlobStore 门面 + LocalDisk）；migration `0030`/`0031`；`file_size` / `original_state` 字段贯通（schema → FIELD_DEFS → fieldsForType → DTO） |
 | **P2** | ✅ | `server/http-multipart.ts`（手写解析，5 个单测）；`POST /api/ingest/file`；`GET /api/items/:id/file`（404/410 语义、SVG 加固） |
-| P3–P5 | ⏳ | 前端面板、派生管线、引用与导出 |
+| **P3** | ✅ | `api.ts` 的 `uploadFiles()`（FormData，不设 content-type）；`lightup.tsx` 的 `addFiles` 分流（图片/pdf → 上传，文本 → composer）+ 上传结果提示 + accept 扩展；`detail.tsx` 视觉资产渲染 `<img src="/api/items/:id/file">` + 文件名/字节数/原件状态 |
+| P4–P5 | ⏳ | pdf text-layer、丢弃流程、引用与导出 |
 
 **实测（2026-12-03）**
 
@@ -299,6 +300,7 @@ server/http.ts         ← readMultipart（手写，~90 行，不引 busboy）
 | 下载回读 | **md5 一致、3452 字节完全一致**（这是整个功能的核心目标） |
 | 上传 `README.md` | `class=text` / `retention=derive-then-discard` / `done_processors=['text-layer']` / `content_text` 6341 字 / `file_size=6391` |
 | 上传 `setup.exe` | 被拒：`unsupported_mime`（`application/x-msdownload`），未落盘 |
+| 详情页渲染 | `gsc-logo.png` 条目显示原图（naturalWidth 394×294，非裂图）+ 「gsc-logo.png · 3452 字节」（`ui-prototype/shots/p10-asset-detail.png`） |
 
 **四个真踩到的坑**
 
@@ -306,5 +308,12 @@ server/http.ts         ← readMultipart（手写，~90 行，不引 busboy）
 2. **`file_size` 用 integer 列会让写入静默丢失**：字段体系是字符串映射，INSERT 带 `'6391'` 进 int 列后读回 null。改 TEXT（`0031` 做类型转换，已跑的库也能升级）。
 3. **DTO 只收字符串**：`toDTO` 原逻辑 `if (typeof value === 'string')` 会把 number 列丢掉；已补 number → String。
 4. **写操作必须声明幂等**：`pipeline.test.ts` 会遍历所有路由断言 `idem`。文件上传的 body 是 multipart（无法做 JSON 指纹）且同一文件上传两次应各建一条，已在测试的例外清单里登记理由。
+
+**P3 的一个坑（浪费了半小时）**：起 vite 时漏传 `GSC_API_PORT=8793`，`vite.config` 默认代理到 8788，
+前端所有请求 `ECONNREFUSED`，列表永远停在骨架屏——现象很像「我的改动弄坏了列表」。
+以后验证 UI 前先确认代理端口。
+
+**未做真机验证的一项**：Light Up 里真实拖拽文件的交互（headless 无法真拖）。上传链路已用 curl 验过，但
+「拖进去 → 看到提示」这一段需要人手点一次。
 
 **一处仍然没做**：pdf 的 `text-layer` 只在 profile 里登记了（`pending_processors`），还没实现抽取——上传 pdf 现在是"有原件、无正文"的状态，P4 补。
