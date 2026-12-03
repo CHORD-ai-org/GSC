@@ -67,6 +67,12 @@ export type ItemFields = {
   definition?: string;
   notes?: string;
   claim?: string;
+  /** G10 M4：实体类别（person / system / concept）。只有 object.concept 用；decision 用类型本身区分。 */
+  entity_kind?: string;
+  /** D-128：资产条目——原文件字节数（字符串存，读时 Number()）。 */
+  file_size?: string;
+  /** D-128：资产条目——原件状态 kept / discarded；空 = 无原文件。 */
+  original_state?: string;
   reasoning?: string;
   name?: string;
   steps?: string;
@@ -116,7 +122,8 @@ const requiredByType: Record<ItemType, readonly (keyof ItemFields)[]> = {
   'raw.document': ['content_text'],
   'raw.message': ['content_text', 'author'],
   'raw.evidence': ['content_text', 'locator'],
-  'raw.filecontent': ['filename', 'content_text'],
+  /* D-128：视觉资产没有逐字文本，content_text 改为可选；filename 仍必填（来源可追溯）。 */
+  'raw.filecontent': ['filename'],
   'object.concept': ['definition'],
   'object.hypothesis': ['claim'],
   'object.methodology': ['name', 'steps'],
@@ -160,8 +167,10 @@ export function fieldsForType(type: ItemType): ItemFields {
     'raw.document': { content_text: '', author: '' },
     'raw.message': { content_text: '', author: '', captured_at: '' },
     'raw.evidence': { content_text: '', locator: '', measured_at: '' },
-    'raw.filecontent': { filename: '', content_text: '', storage_ref: '', mime_type: '' },
-    'object.concept': { definition: '', notes: '' },
+    /* D-128：资产条目额外记大小与原件状态。 */
+    'raw.filecontent': { filename: '', content_text: '', storage_ref: '', mime_type: '', file_size: '', original_state: '' },
+    /* G10 M4：entity_kind 只允许写，不要求填（人/系统/概念用来区分，decision 用类型本身）。 */
+    'object.concept': { definition: '', notes: '', entity_kind: '' },
     'object.hypothesis': { claim: '', reasoning: '', notes: '' },
     'object.methodology': { name: '', steps: '', intended_use: '', notes: '' },
     'object.decision': { statement: '', reasoning: '', alternatives: '', consequences: '', notes: '' },

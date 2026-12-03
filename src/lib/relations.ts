@@ -8,6 +8,8 @@ export const RELATION_KINDS = [
   'mentions',
   /* G10 M2：材料回答能力问题（CQ → 条目）。CQ 的覆盖率就是这条边的存在性。 */
   'answers',
+  /* D-128：附件关系（母条目 → 资产条目）。附件不占 cluster_members 的位置。 */
+  'attached_to',
 ] as const;
 
 export type RelationKind = (typeof RELATION_KINDS)[number];

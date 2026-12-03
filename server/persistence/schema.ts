@@ -25,6 +25,10 @@ export const itemContent = pgTable('item_content', {
   captured_at: text('captured_at'),
   measured_at: text('measured_at'),
   definition: text('definition'),
+  entity_kind: text('entity_kind'),
+  /* D-128：资产条目——原文件大小与原件状态（kept / discarded）。 */
+  file_size: text('file_size'),
+  original_state: text('original_state'),
   notes: text('notes'),
   claim: text('claim'),
   reasoning: text('reasoning'),

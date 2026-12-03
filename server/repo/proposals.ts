@@ -256,6 +256,54 @@ export async function resolveProposalApplying(
         action: 'updated',
         detail: `project_brief | ${payload ? payload.questions.length : 0} questions`,
       });
+    } else if (existing.kind === 'entity_map') {
+      /* G10 M4：实体地图落成真条目。entity.kind=decision → object.decision，
+         其余 → object.concept + entity_kind 字段（人/系统不新建类型）。 */
+      const payload = parseEntityMapPayload(existing.proposed_value);
+      const clusterId = payload?.cluster_id || existing.related_id || '';
+      if (payload && clusterId) {
+        const nameToId = new Map<string, string>();
+        for (const e of payload.entities) {
+          const isDecision = e.kind === 'decision';
+          const item = await createItem(t, {
+            type: isDecision ? 'object.decision' : 'object.concept',
+            title: e.name.slice(0, 80),
+            domain: 'knowledge',
+            origin: 'agent',
+            fields: isDecision
+              ? { statement: e.name, reasoning: e.definition }
+              : { definition: e.definition, entity_kind: e.kind as 'person' | 'system' | 'concept' },
+          });
+          await addClusterMember(t, clusterId, item.id);
+          nameToId.set(e.name.toLowerCase(), item.id);
+          for (const sid of e.source_ids) {
+            try {
+              await createRelation(t, {
+                kind: 'derived_from', from_id: item.id, to_id: sid,
+                note: 'entity map source', created_by: 'agent',
+              }, actorId);
+            } catch { /* 来源已删：实体仍在 */ }
+          }
+        }
+        for (const r of payload.relations) {
+          const fromId = nameToId.get(r.from.toLowerCase());
+          const toId = nameToId.get(r.to.toLowerCase());
+          if (!fromId || !toId) continue;
+          try {
+            await createRelation(t, {
+              kind: r.kind, from_id: fromId, to_id: toId,
+              note: 'entity map relation', created_by: 'agent',
+            }, actorId);
+          } catch { /* 重复边或非法组合：跳过 */ }
+        }
+      }
+      await appendEvent(t, {
+        item_id: existing.target_id,
+        actor: 'agent',
+        actor_id: actorId ?? null,
+        action: 'updated',
+        detail: `entity_map | ${payload ? payload.entities.length : 0} entities`,
+      });
     }
     return resolved;
   }) as Promise<ProposalDTO | undefined>;
@@ -327,4 +375,55 @@ export async function rejectProposalsBulk(
     if (result) ids.push(p.id);
   }
   return { rejected: ids.length, ids };
+}
+
+/** G10 M4：实体地图载荷。结构不对就整体放弃，不做半套。 */
+type EntityMapPayload = {
+  cluster_id: string;
+  entities: { kind: 'person' | 'system' | 'concept' | 'decision'; name: string; definition: string; source_ids: string[] }[];
+  relations: { kind: 'supports' | 'challenges' | 'derived_from' | 'related_to'; from: string; to: string }[];
+};
+
+function parseEntityMapPayload(value: string): EntityMapPayload | null {
+  try {
+    const b = JSON.parse(value) as Record<string, unknown>;
+    const rows = Array.isArray(b.entities) ? b.entities : [];
+    const entities: EntityMapPayload['entities'] = [];
+    for (const raw of rows) {
+      if (typeof raw !== 'object' || raw === null) continue;
+      const e = raw as Record<string, unknown>;
+      const name = typeof e.name === 'string' ? e.name.trim() : '';
+      if (!name) continue;
+      const kind = ['person', 'system', 'concept', 'decision'].includes(String(e.kind))
+        ? (e.kind as EntityMapPayload['entities'][number]['kind'])
+        : 'concept';
+      entities.push({
+        kind,
+        name,
+        definition: typeof e.definition === 'string' ? e.definition : '',
+        source_ids: Array.isArray(e.source_ids) ? e.source_ids.filter((x): x is string => typeof x === 'string') : [],
+      });
+    }
+    if (entities.length === 0) return null;
+    const relRows = Array.isArray(b.relations) ? b.relations : [];
+    const relations: EntityMapPayload['relations'] = [];
+    for (const raw of relRows) {
+      if (typeof raw !== 'object' || raw === null) continue;
+      const r = raw as Record<string, unknown>;
+      const from = typeof r.from === 'string' ? r.from : '';
+      const to = typeof r.to === 'string' ? r.to : '';
+      if (!from || !to) continue;
+      const kind = ['supports', 'challenges', 'derived_from', 'related_to'].includes(String(r.kind))
+        ? (r.kind as EntityMapPayload['relations'][number]['kind'])
+        : 'related_to';
+      relations.push({ kind, from, to });
+    }
+    return {
+      cluster_id: typeof b.cluster_id === 'string' ? b.cluster_id : '',
+      entities,
+      relations,
+    };
+  } catch {
+    return null;
+  }
 }
