@@ -79,7 +79,7 @@
   </section>
 
   <!-- ───────────── 01 · 统领全局 ───────────── -->
-  <section class="pivot" id="pivot" aria-labelledby="pivot-title" data-section="01 / CONTEXT FIELD">
+  <section class="pivot sheet" id="pivot" aria-labelledby="pivot-title" data-section="01 / CONTEXT FIELD">
     <header class="pivot-head">
       <p class="eyebrow">在这里统领全局</p>
       <p class="pivot-pre">所以，我们推出了</p>
@@ -126,7 +126,7 @@
   </section>
 
   <!-- ───────────── PAGE PREVIEW ───────────── -->
-  <section class="preview" id="preview" aria-labelledby="preview-title" data-section="01 / PREVIEW">
+  <section class="preview sheet" id="preview" aria-labelledby="preview-title" data-section="01 / PREVIEW">
     <div class="preview-head">
       <p class="eyebrow">Page Preview / 产品界面</p>
       <h2 id="preview-title">把分散的信息，<br>组织成一个可持续使用的系统。</h2>
@@ -224,7 +224,7 @@
   </section>
 
   <!-- ───────────── 01 · THE PROBLEM ───────────── -->
-  <section class="chapter chapter--problem" id="problem" aria-labelledby="problem-title" data-section="01 / THE PROBLEM" data-dark="true">
+  <section class="chapter chapter--problem sheet" id="problem" aria-labelledby="problem-title" data-section="01 / THE PROBLEM" data-dark="true">
     <div class="shards" aria-hidden="true">
       <div class="shard-layer" data-depth="0"></div>
       <div class="shard-layer" data-depth="1"></div>
@@ -242,7 +242,7 @@
   </section>
 
   <!-- ───────────── 02 · THE IDEA ───────────── -->
-  <section class="chapter chapter--idea" id="idea" aria-labelledby="idea-title" data-section="02 / THE IDEA">
+  <section class="chapter chapter--idea sheet" id="idea" aria-labelledby="idea-title" data-section="02 / THE IDEA">
     <div class="chapter-inner">
       <p class="chapter-index mono">02 — The Idea</p>
       <div class="idea-grid">
@@ -311,7 +311,7 @@
   </section>
 
   <!-- ───────────── 03 · THE INFRASTRUCTURE ───────────── -->
-  <section class="chapter chapter--infra" id="infrastructure" aria-labelledby="infra-title" data-section="03 / INFRASTRUCTURE">
+  <section class="chapter chapter--infra sheet" id="infrastructure" aria-labelledby="infra-title" data-section="03 / INFRASTRUCTURE">
     <div class="chapter-inner">
       <p class="chapter-index mono">03 — The Infrastructure</p>
       <div class="infra-grid">
@@ -335,7 +335,7 @@
   </section>
 
   <!-- ───────────── 04 · THE EXPERIENCE ───────────── -->
-  <section class="chapter chapter--experience" id="experience" aria-labelledby="exp-title" data-section="04 / THE EXPERIENCE">
+  <section class="chapter chapter--experience sheet" id="experience" aria-labelledby="exp-title" data-section="04 / THE EXPERIENCE">
     <div class="chapter-inner">
       <p class="chapter-index mono">04 — The Experience</p>
       <div class="exp-head">
@@ -389,7 +389,7 @@
   </section>
 
   <!-- ───────────── INTEGRATION STACK ───────────── -->
-  <section class="stack" id="stack" aria-labelledby="stack-title" data-section="05 / INTEGRATION">
+  <section class="stack sheet" id="stack" aria-labelledby="stack-title" data-section="05 / INTEGRATION">
     <div class="stack-head">
       <p class="eyebrow">Agent-side Integration Stack</p>
       <h2 id="stack-title">接入一次。<br>之后它在后台自己工作。</h2>
@@ -456,7 +456,7 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
   </section>
 
   <!-- ───────────── CLUSTER 接力 ───────────── -->
-  <section class="relay" id="relay" aria-labelledby="relay-title" data-section="06 / HANDOFF">
+  <section class="relay sheet" id="relay" aria-labelledby="relay-title" data-section="06 / HANDOFF">
     <div class="relay-head">
       <p class="eyebrow">The Cluster / 接力</p>
       <h2 id="relay-title">一个伟大的项目<br>应该如何接力？</h2>
@@ -516,7 +516,7 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
   </section>
 
   <!-- ───────────── RESEARCH ATLAS ───────────── -->
-  <section class="atlas" id="atlas" aria-labelledby="atlas-title" data-section="07 / ATLAS">
+  <section class="atlas sheet" id="atlas" aria-labelledby="atlas-title" data-section="07 / ATLAS">
     <div class="atlas-head">
       <p class="eyebrow">Research Atlas</p>
       <h2 id="atlas-title">A living research atlas.</h2>
@@ -574,7 +574,7 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
   </section>
 
   <!-- ───────────── CLOSING ───────────── -->
-  <section class="closing" id="closing" aria-labelledby="closing-title" data-section="08 / CLOSING" data-dark="true">
+  <section class="closing sheet" id="closing" aria-labelledby="closing-title" data-section="08 / CLOSING" data-dark="true">
     <div class="closing-inner">
       <p class="eyebrow">The point</p>
       <h2 id="closing-title">Give Intelligence<br>a Shared Context.</h2>
@@ -593,6 +593,20 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
   </section>
 
 </main>
+
+<nav class="layers" aria-label="页面层级">
+  <a href="#hero" data-layer><i></i><span class="mono">首屏</span></a>
+  <a href="#pivot" data-layer><i></i><span class="mono">统领</span></a>
+  <a href="#preview" data-layer><i></i><span class="mono">界面</span></a>
+  <a href="#problem" data-layer><i></i><span class="mono">问题</span></a>
+  <a href="#idea" data-layer><i></i><span class="mono">想法</span></a>
+  <a href="#infrastructure" data-layer><i></i><span class="mono">设施</span></a>
+  <a href="#experience" data-layer><i></i><span class="mono">Agent</span></a>
+  <a href="#stack" data-layer><i></i><span class="mono">接入</span></a>
+  <a href="#relay" data-layer><i></i><span class="mono">接力</span></a>
+  <a href="#atlas" data-layer><i></i><span class="mono">图集</span></a>
+  <a href="#closing" data-layer><i></i><span class="mono">收束</span></a>
+</nav>
 
 <footer class="footer">
   <div class="footer-brand">

@@ -2,7 +2,11 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **官网重构完成（2026-12-04，D-129）**：`site/` 按《GSC 新官网的规划》整体重写——
+> Status: **官网改为层叠滚动（2026-12-04，D-130）**：每个 section 是一个 sheet——负边距压住上一层、顶部圆角 +
+> 向上投影 + 1px 边缘线，旧层从接缝透出；右侧 11 条层索引（current 加长显示名称）。动效切到
+> transitions.dev token（500/400/250/150ms、12px、3px blur 交叉溶解、40ms 错峰），三处微交互：
+> 页签溶解 / 复制成功回弹 / 接力详情交换。禁忌已记：`.sheet` 不加 overflow:hidden、sticky 不放进带动画的祖先。
+> Prior: **官网重构完成（2026-12-04，D-129）**：`site/` 按《GSC 新官网的规划》整体重写——
 > 一条滚动叙事（碎片场首屏 → 统领段 sticky 四态场 → 产品预览四页签 → 01 问题/02 想法/03 设施/04 体验
 > → 接入栈 → Cluster 接力 → Research Atlas → 收束），Editorial Computationalism 视觉；零依赖三文件。
 > 验收：22 张 CDP 截图（1440/834/390 + reduced-motion）、0 JS 错误、overflowX 0、页签/复制/步骤/图集真点击通过。

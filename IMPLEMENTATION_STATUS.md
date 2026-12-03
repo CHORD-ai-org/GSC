@@ -1030,3 +1030,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Next Steps**：域名与部署（等创始人定）；如需真实数据，图集可改读 `/api/v1/clusters`。
 - **Verification**：`node scripts/shot-site-v2.mjs` 22 张截图（1440/834/390 + reduced-motion），
   探针 0 JS 错误、overflowX=0、三 canvas 尺寸正确；CDP 真点击验证页签/复制/接力/图集。
+
+## 2026-12-04 · 层叠滚动与动效 token（D-130）
+
+- `site/` 的十段全部改成 sheet（负边距 28px + 22px 顶部圆角 + 向上投影 + 1px 边缘线），旧层在接缝处露出；
+  右侧层索引 11 条，`mix-blend-mode: difference` 兼容深浅段，≤1180px 隐藏。
+- 动效改为 token 驱动（transitions.dev）：入场 500ms / 12px / 3px blur / 40ms 错峰；页签切换 250ms blur 溶解；
+  复制成功 350ms 回弹；接力详情 150ms 虚化换值。
+- 修：`.relay-detail` 的 `position: sticky` 被后面的基础规则覆盖（grid-template 也被重置为 3 列）→ 合并规则，
+  sticky 恢复，详情栏 253px 高、行程 172px。
+- 验证：22 张截图 0 JS 错误 / 0 横向溢出；页签、复制、接力、图集、relay sticky 全部实测。

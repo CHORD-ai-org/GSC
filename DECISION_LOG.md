@@ -1702,3 +1702,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `scripts/shot-site-v2.mjs` · `site/shots/v2-*.png`。
 - **Status:** `DECIDED` — 2026-12-04，`site/` 已重写；1440/834/390 三档 + reduced-motion 截图验收，
   0 JS 错误、0 横向溢出，页签/复制/接力步骤/图集节点真交互验证通过。
+
+## D-130 — 页面之间的「层」：sheet stack + 动效 token（2026-12-04）
+
+- **Decision:** 官网从「平铺长页」改为**层叠纸张**：每个 section 是一个 sheet（28px 负边距压住上一层、
+  顶部 22px 圆角、向上投影 + 1px 边缘线），上一层的边缘在接缝处露出；右侧加层索引（11 条，当前层
+  加长并显示名称，`mix-blend-mode: difference` 兼容深浅段）。动效改为 transitions.dev 的 token 体系
+  （500/400/250/150ms · cubic-bezier(.22,1,.36,1) · 12px · 3px blur 交叉溶解 · 40ms 错峰）。
+- **Reasoning:** 「层」要能被看见，必须有**边缘 + 投影 + 覆盖关系**三件套；只靠背景色差读不出来。
+  负边距让新层物理压住旧层的 28px，圆角让旧层的底色从两角透出来，投影说明谁在上面。内容高度差异大
+  （0.9–1.6 屏），整段 sticky 堆叠会把长段后半截永久挡在视口外，因此不做整段 pin，只做边界层叠。
+- **Alternatives:** ① 每段 100svh + scroll-snap 整屏翻页（否决：内容读不完，且劫持滚动）；
+  ② 整段 sticky 堆叠（否决：长段被裁）；③ 只改配色做「层次」（否决：无覆盖关系，读不出层）。
+- **Consequences:** `.sheet` 不能加 `overflow: hidden`（会杀掉 pivot 内 sticky 舞台）；带动画的容器
+  不能是 sticky 元素的祖先（transform/filter 会建立包含块）——因此 relay 卡片只对 head/close 做入场，
+  sticky 的 reads/writes 栏保持独立。层索引 ≤1180px 隐藏。
+- **Related:** `SITE_REBUILD_PLAN.md` §7 · `site/styles.css`（`--dur-*` / `--blur-in` / `--sheet-*`）·
+  `site/field.js`（错峰 reveal / pane dissolve / copy success / relay 文本交换）。
+- **Status:** `DECIDED` — 2026-12-04，22 张截图 0 错误 0 溢出；三处微交互（页签溶解、复制成功态、
+  接力详情交换）与 relay sticky 均实测。

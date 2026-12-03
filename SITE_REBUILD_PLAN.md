@@ -65,7 +65,18 @@ Status: `EXECUTED` — 2026-12-04。来源：`OITS Repo/The-Throes/相关笔记/
 - 页面未接入部署（域名/构建），仍是 `site/` 静态三文件 + 本地 8099 预览。
 - 图集在 ≤640px 降级为索引列表，不保留地图视图。
 
-## 6. 红线
+## 6. 层叠滚动（2026-12-04 增补，D-130）
+
+- **层**：`.sheet` = `margin-top: -28px` + `border-radius: 22px 22px 0 0` + 向上投影 + 1px 边缘线。
+  新层压住旧层 28px，旧层从两角与阴影里透出来。首层（pivot）不重叠，避免压住首屏页脚。
+- **索引**：右侧 11 条层刻度，当前层加长并显示名称；`mix-blend-mode: difference` 让深浅段都能读。
+- **动效 token**（transitions.dev）：`--dur-very-slow 500ms` / `--dur-slow 400ms` / `--dur-fast 250ms` /
+  `--dur-quick 150ms`；`cubic-bezier(.22,1,.36,1)`；入场 `12px + 3px blur → 0`；子元素 40ms 错峰。
+- **微交互**：页签切换 blur 溶解（250ms）· 复制成功后按钮反色 + 350ms 回弹 · 接力详情先虚化再换值（150ms）。
+- **禁忌**：`.sheet` 不加 `overflow: hidden`（会杀掉 pivot 的 sticky 舞台）；sticky 元素不要放在
+  带 transform/filter 动画的祖先里（relay 卡片因此只让 head/close 入场）。
+
+## 7. 红线
 
 - 不做卡片拼盘；每段构图不同，靠节奏（深/浅/面/场）区分。
 - 不加假的客户 logo、假指标、假进度百分比；研究状态用文字标签。

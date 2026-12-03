@@ -432,7 +432,15 @@
       tab.tabIndex = on ? 0 : -1;
       if (on && focus) tab.focus();
     });
-    panes.forEach((pane, key) => { if (pane) pane.hidden = key !== id; });
+    panes.forEach((pane, key) => {
+      if (!pane) return;
+      pane.hidden = key !== id;
+      if (key !== id) return;
+      pane.classList.remove('is-entering');
+      // restart the dissolve even when the same pane is reselected
+      void pane.offsetWidth;
+      pane.classList.add('is-entering');
+    });
   }
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.tab));
@@ -464,9 +472,16 @@
 }`;
   function copyText(text, button) {
     const done = () => {
+      if (button.dataset.busy === '1') return;
+      button.dataset.busy = '1';
       const original = button.textContent;
       button.textContent = '已复制';
-      window.setTimeout(() => { button.textContent = original; }, 1600);
+      button.classList.add('is-copied');
+      window.setTimeout(() => {
+        button.textContent = original;
+        button.classList.remove('is-copied');
+        delete button.dataset.busy;
+      }, 1600);
     };
     const fallback = () => {
       const ta = document.createElement('textarea');
@@ -511,9 +526,14 @@
         other.querySelector('button').setAttribute('aria-expanded', String(on));
       });
       const data = relayData[index];
-      if (relayReads) relayReads.textContent = data.reads;
-      if (relayWrites) relayWrites.textContent = data.writes;
-      if (relayLands) relayLands.textContent = data.lands;
+      const detail = document.getElementById('relay-detail');
+      if (detail) detail.classList.add('is-swap');
+      window.setTimeout(() => {
+        if (relayReads) relayReads.textContent = data.reads;
+        if (relayWrites) relayWrites.textContent = data.writes;
+        if (relayLands) relayLands.textContent = data.lands;
+        if (detail) detail.classList.remove('is-swap');
+      }, 130);
     });
   });
 
@@ -544,11 +564,16 @@
     ...document.querySelectorAll('.preview-head, .panel'),
     ...document.querySelectorAll('.chapter-title, .chapter-copy, .idea-figure, .infra-copy, .mesh-wrap, .exp-head, .agent-graph'),
     ...document.querySelectorAll('.stack-head, .stack-card, .quickstart'),
-    ...document.querySelectorAll('.relay-head, .cluster-card'),
+    ...document.querySelectorAll('.relay-head, .cluster-head, .relay-close'),
     ...document.querySelectorAll('.atlas-head, .atlas-map, .atlas-readout'),
     ...document.querySelectorAll('.closing-inner'),
   ];
-  revealTargets.forEach((el) => el.classList.add('pre'));
+  revealTargets.forEach((el) => {
+    el.classList.add('pre');
+    const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+    const index = Math.max(0, siblings.indexOf(el));
+    el.style.setProperty('--rd', `${Math.min(index, 4) * 40}ms`);
+  });
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -565,6 +590,7 @@
   // nav current
   const sectionEls = Array.from(document.querySelectorAll('[data-section]'));
   const navLinks = Array.from(document.querySelectorAll('.nav-links a'));
+  const layerLinks = Array.from(document.querySelectorAll('.layers a'));
   const linkFor = (id) => navLinks.find((a) => a.getAttribute('href') === `#${id}`);
 
   if ('IntersectionObserver' in window) {
@@ -573,6 +599,7 @@
     const parentSpy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
+        layerLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${entry.target.id}`));
         const mapped = map[entry.target.id] || '';
         const target = linkFor(mapped.slice(1));
         if (!target) {

@@ -53,7 +53,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 2611
+    "y": 2583
   },
   "v2-desktop-problem": {
     "title": "GSC — Global Shared Context",
@@ -67,7 +67,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 3575
+    "y": 3519
   },
   "v2-desktop-idea": {
     "title": "GSC — Global Shared Context",
@@ -81,7 +81,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 4465
+    "y": 4381
   },
   "v2-desktop-infra": {
     "title": "GSC — Global Shared Context",
@@ -95,7 +95,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 5160
+    "y": 5048
   },
   "v2-desktop-exp": {
     "title": "GSC — Global Shared Context",
@@ -109,7 +109,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 6009
+    "y": 5869
   },
   "v2-desktop-stack": {
     "title": "GSC — Global Shared Context",
@@ -123,7 +123,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 6871
+    "y": 6703
   },
   "v2-desktop-relay": {
     "title": "GSC — Global Shared Context",
@@ -137,7 +137,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 8324
+    "y": 8128
   },
   "v2-desktop-atlas": {
     "title": "GSC — Global Shared Context",
@@ -151,7 +151,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 9698
+    "y": 9474
   },
   "v2-desktop-closing": {
     "title": "GSC — Global Shared Context",
@@ -165,7 +165,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 10806
+    "y": 10554
   },
   "v2-tablet-hero": {
     "title": "GSC — Global Shared Context",
@@ -207,7 +207,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 7484
+    "y": 7352
   },
   "v2-mobile-pivot": {
     "title": "GSC — Global Shared Context",
@@ -221,7 +221,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最初出现分散的信息碎片。",
     "errs": [],
-    "y": 1188
+    "y": 1224
   },
   "v2-mobile-preview": {
     "title": "GSC — Global Shared Context",
@@ -235,7 +235,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 2501
+    "y": 2509
   },
   "v2-mobile-relay": {
     "title": "GSC — Global Shared Context",
@@ -249,7 +249,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 9489
+    "y": 9329
   },
   "v2-mobile-atlas": {
     "title": "GSC — Global Shared Context",
@@ -263,7 +263,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 11072
+    "y": 10983
   },
   "v2-tablet-pivot": {
     "title": "GSC — Global Shared Context",
@@ -277,7 +277,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "信息逐渐形成结构。",
     "errs": [],
-    "y": 1289
+    "y": 1325
   },
   "v2-tablet-relay": {
     "title": "GSC — Global Shared Context",
@@ -291,7 +291,7 @@
     "activeTab": "资料 Sources",
     "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 9708
+    "y": 9548
   },
   "v2-reduced-motion": {
     "title": "GSC — Global Shared Context",
