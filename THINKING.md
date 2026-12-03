@@ -1,8 +1,13 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-11-29
+> Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **G10 M4 实体地图重做完成（2026-12-02）**：实体不再走 meta_tag，落成 `object.concept`/`object.decision`（人/系统用 `entity_kind` 字段区分，migration 0029）+ `derived_from` 来源边 + 实体间关系，走 `entity_map` 提案；冲突检测改为**只在同一 CQ 的答案材料间**判断（无 key 直接拒绝，不猜）。新端点 `POST /api/clusters/:id/conflicts`。评估：E2 精确率 **0→86%**、召回 **0→60%**（prompt 两轮收紧），E1 三项均达标；golden 已标 approved。**踩坑**：`entity_kind` 误加进 `requiredByType` 导致 concept 创建全 400（6 测红），字段应加在 `fieldsForType`。357 测绿。下一步：云端 R4（等网络）或 E3 冲突正样本。
+> Status: **官网重构完成（2026-12-04，D-129）**：`site/` 按《GSC 新官网的规划》整体重写——
+> 一条滚动叙事（碎片场首屏 → 统领段 sticky 四态场 → 产品预览四页签 → 01 问题/02 想法/03 设施/04 体验
+> → 接入栈 → Cluster 接力 → Research Atlas → 收束），Editorial Computationalism 视觉；零依赖三文件。
+> 验收：22 张 CDP 截图（1440/834/390 + reduced-motion）、0 JS 错误、overflowX 0、页签/复制/步骤/图集真点击通过。
+> 未接部署；图集数据为示意。任务卡与边界见 `SITE_REBUILD_PLAN.md`。
+> Prior: **G10 M4 实体地图重做完成（2026-12-02）**：实体不再走 meta_tag，落成 `object.concept`/`object.decision`（人/系统用 `entity_kind` 字段区分，migration 0029）+ `derived_from` 来源边 + 实体间关系，走 `entity_map` 提案；冲突检测改为**只在同一 CQ 的答案材料间**判断（无 key 直接拒绝，不猜）。新端点 `POST /api/clusters/:id/conflicts`。评估：E2 精确率 **0→86%**、召回 **0→60%**（prompt 两轮收紧），E1 三项均达标；golden 已标 approved。**踩坑**：`entity_kind` 误加进 `requiredByType` 导致 concept 创建全 400（6 测红），字段应加在 `fieldsForType`。357 测绿。下一步：云端 R4（等网络）或 E3 冲突正样本。
 > Prior: **G10 M5 导出与自检落成（2026-12-02）**：`server/agent/export.ts` 产出交接 markdown + 三项自检，**修掉三处假绿**（已答改用 `answers` 关系而非 `done_looks_like` 字段；来源只认 source_label/locator 且只统计被引用的材料；「没有 CQ」判不通过）。项目页加「检查并导出」：全绿才给下载，否则显示 ⚠️ 与原因。顺带修 brief 提案未按 cluster 过滤（A 项目卡片串到 B 项目页）。354 测绿。
 > Prior: **Agent 集成层研究稿（2026-12-01）**：产出 `AGENT_INTEGRATION_RESEARCH.md`（15 节，PROPOSED）。核心结论：MCP 规范已到 `2026-07-28`（无状态、按请求协商、服务器不再发起请求，新增 Tasks/Skills/Apps 三个扩展），现有 MCP 仍是 `initialize` 会话模型＝旧纪元；9 个工具全部只返 text（无 outputSchema/structuredContent），resources 仅 2 个固定 URI，无 HTTP 传输、单 PAT 单身份。建议 MVP 四件：资源模板 / 结构化输出 / `gsc` CLI（init·link·sync-context·doctor）/ v1 冻结声明；Push 与 OAuth 全流程延后。等评审再动手。
 > Prior: **G10 M3 项目生成器落成（2026-11-29）**：DeepSeek key 实测有效（原「LLM key 401」这一唯一外部阻塞解除，`project-brief` 真调用 2s 返回）。项目页可「用材料起草」项目定义——3 条带来源的能力问题 + 一句话目标 + 边界，走 `project_brief` 提案，采用后落成 CQ、拒绝不留痕。M1/M2/M3 全部落地，298 测绿。下一步 M4（实体地图/冲突检测）或 G9 C1（邀请，卡登录）。

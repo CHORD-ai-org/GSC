@@ -51,6 +51,7 @@ try {
           pivotCanvas: p ? p.width + 'x' + p.height : 'none',
           meshCanvas: m ? m.width + 'x' + m.height : 'none',
           tabs: document.querySelectorAll('[role="tab"]').length,
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
           activeTab: (document.querySelector('[role="tab"][aria-selected="true"]') || {}).textContent,
           activeStep: (document.querySelector('.pivot-steps li.is-active h3') || {}).textContent,
           errs: (window.__errs || []).slice(0, 4),
@@ -65,7 +66,8 @@ try {
   }
   const go = (sel, extra = 0) => `(()=>{const el=document.querySelector('${sel}');if(!el)return 'missing';const y=el.getBoundingClientRect().top+window.scrollY+${extra};window.scrollTo({top:y,behavior:'instant'});return y;})()`;
   await shot('v2-desktop-hero', 1440, 900, null, false);
-  await shot('v2-desktop-pivot', 1440, 900, go('.pivot-stage', 260), false);
+  await shot('v2-desktop-pivot-a', 1440, 900, go('#pivot', 120), false);
+  await shot('v2-desktop-pivot-b', 1440, 900, go('#pivot', 900), false);
   await shot('v2-desktop-preview', 1440, 900, go('#preview'), false);
   await shot('v2-desktop-problem', 1440, 900, go('#problem'), false);
   await shot('v2-desktop-idea', 1440, 900, go('#idea'), false);
@@ -78,6 +80,12 @@ try {
   await shot('v2-tablet-hero', 834, 1050, null, false);
   await shot('v2-mobile-hero', 390, 844, null, false);
   await shot('v2-mobile-stack', 390, 844, go('#stack'), false);
+  await shot('v2-mobile-pivot', 390, 844, go('#pivot', 380), false);
+  await shot('v2-mobile-preview', 390, 844, go('#preview'), false);
+  await shot('v2-mobile-relay', 390, 844, go('#relay'), false);
+  await shot('v2-mobile-atlas', 390, 844, go('#atlas'), false);
+  await shot('v2-tablet-pivot', 834, 1050, go('.pivot-stage'), false);
+  await shot('v2-tablet-relay', 834, 1050, go('#relay'), false);
   await shot('v2-reduced-motion', 1440, 900, null, true);
   writeFileSync(path.join(OUT, 'site-v2.probe.json'), JSON.stringify(results, null, 2));
   await send('Target.closeTarget', { targetId }); ws.close();

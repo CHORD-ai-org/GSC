@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-11-29 (conversation entry from Start composer wired — Agent mode now starts a chat, D-125).
+Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1011,3 +1011,22 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   （无 `GoatBed` / `2026-01..2026-11` 固定兜底文案）。
 - benchmark 3 场景各产 1 条模型生成 uiflow：梳理上周会议记录并确认 / 把新来的资料归类 / 清理重复条目。
 - 结果：3/3 generated，0 fallback。旧状态里的「LLM 401」已过期（见 GOALS/E9 订正）。
+
+## 2026-12-04 · 官网重构（D-129，site/）
+
+- **Completed**：`site/` 三文件整体重写——首屏碎片场（canvas，纸片 + 粒子三层）、统领段 sticky 四态场
+  （碎片→点阵→点阵+弧线→同心场，滚动驱动）、产品预览四页签（资料/上下文/关系组/Agent Access）、
+  01–04 四段叙事（深色问题段 / 结构化示意 / 网格曲面 / 三 Agent 汇入一个 Context）、接入栈
+  （MCP·CLI·HTTP·宿主，复制真配置）、Cluster 接力（四角色 + reads/writes 联读）、Research Atlas
+  （圆形领土，移动端降级索引）、收束声明。深色段导航自动反色。
+- **Modified Files**：`site/index.html`、`site/styles.css`、`site/field.js`（全部重写）；
+  `scripts/shot-site-v2.mjs`（新验收脚本）；`SITE_REBUILD_PLAN.md`（新）；`SITE_VISUAL_DIRECTION.md`
+  （构图部分标 SUPERSEDED）；`DECISION_LOG.md`（D-129）；`THINKING.md`。
+- **Design Decisions**：叙事编号沿用规划文档（01–04），统领段与产品预览不编号；动效只表达状态变化；
+  `prefers-reduced-motion` 落静态终态；官网与应用解耦、零依赖、不引入构建步骤。
+- **Assumptions**：产品预览里的示例条目（WorkBuddy 官网重构 / lemma-ai 后端等）取自本仓库真实材料，
+  但规模数字是示意；图集状态为示意。
+- **Known Issues**：字体依赖 Google Fonts；未接部署；图集移动端不保留地图。
+- **Next Steps**：域名与部署（等创始人定）；如需真实数据，图集可改读 `/api/v1/clusters`。
+- **Verification**：`node scripts/shot-site-v2.mjs` 22 张截图（1440/834/390 + reduced-motion），
+  探针 0 JS 错误、overflowX=0、三 canvas 尺寸正确；CDP 真点击验证页签/复制/接力/图集。

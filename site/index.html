@@ -19,14 +19,6 @@
 <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
 <canvas id="field" aria-hidden="true"></canvas>
 
-<div class="readout mono" aria-hidden="true">
-  <span id="readout-section">00 / HERO</span>
-  <span class="readout-sep">·</span>
-  <span id="readout-field">FIELD FRAGMENTED</span>
-  <span class="readout-sep">·</span>
-  <span id="readout-pct">000</span>
-</div>
-
 <header class="nav" id="nav">
   <a class="brand" href="#hero" aria-label="GSC 首页">
     <img src="assets/gsc-logo.svg" alt="GSC" class="brand-logo">
@@ -47,9 +39,9 @@
   <!-- ───────────── 00 · HERO ───────────── -->
   <section class="hero" id="hero" aria-labelledby="hero-title" data-section="00 / HERO">
     <div class="hero-top mono">
-      <span>GSC — Global Shared Context</span>
-      <span class="hero-top-mid">Context Infrastructure</span>
-      <span>00 / 09</span>
+      <span>Context Infrastructure</span>
+      <span class="hero-top-mid">Preserve before interpreting</span>
+      <span>2026</span>
     </div>
 
     <div class="hero-body">
@@ -260,37 +252,58 @@
           <p class="body">不是一句更长的系统提示，也不是一份更大的聊天记录。是一份独立于模型、独立于宿主的上下文：可以被检索、被引用、被交接，也可以在你换掉工具之后继续存在。</p>
         </div>
         <figure class="idea-figure" aria-hidden="true">
-          <svg viewBox="0 0 720 520" fill="none" class="structure-svg">
-            <g class="grid-lines" stroke="#E2E2DC" stroke-width="1">
-              <path d="M0 92H720M0 184H720M0 276H720M0 368H720M0 460H720"/>
-              <path d="M92 0V520M184 0V520M276 0V520M368 0V520M460 0V520M552 0V520M644 0V520"/>
+          <svg viewBox="0 0 760 520" fill="none" class="structure-svg">
+            <text x="16" y="26" class="svg-label">FRAGMENTS / 未组织</text>
+            <text x="430" y="26" class="svg-label">STRUCTURE / 已命名</text>
+            <path d="M376 44V480" stroke="#DEDED7" stroke-width="1" stroke-dasharray="2 6"/>
+
+            <g class="drift" stroke="#D6D6CF" stroke-width="1" fill="#FCFCFA">
+              <rect x="24" y="64" width="54" height="36" transform="rotate(-13 51 82)"/>
+              <rect x="104" y="58" width="54" height="36" transform="rotate(7 131 76)"/>
+              <rect x="182" y="74" width="54" height="36" transform="rotate(-6 209 92)"/>
+              <rect x="256" y="52" width="54" height="36" transform="rotate(12 283 70)"/>
+              <rect x="40" y="150" width="54" height="36" transform="rotate(9 67 168)"/>
+              <rect x="140" y="142" width="54" height="36" transform="rotate(-11 167 160)"/>
+              <rect x="236" y="156" width="54" height="36" transform="rotate(4 263 174)"/>
+              <rect x="28" y="246" width="54" height="36" transform="rotate(-8 55 264)"/>
+              <rect x="112" y="248" width="54" height="36" transform="rotate(14 139 266)"/>
+              <rect x="204" y="262" width="54" height="36" transform="rotate(-4 231 280)"/>
+              <rect x="56" y="344" width="54" height="36" transform="rotate(6 83 362)" class="tile-accent"/>
+              <rect x="166" y="352" width="54" height="36" transform="rotate(-10 193 370)"/>
+              <rect x="246" y="352" width="54" height="36" transform="rotate(9 273 370)"/>
             </g>
-            <g class="tiles">
-              <rect x="92" y="92" width="184" height="88" fill="#FFFFFF" stroke="#D8D8D2"/>
-              <rect x="276" y="92" width="92" height="88" fill="#F1F1ED" stroke="#D8D8D2"/>
-              <rect x="368" y="184" width="184" height="92" fill="#FFFFFF" stroke="#D8D8D2"/>
-              <rect x="184" y="276" width="184" height="88" fill="#F1F1ED" stroke="#D8D8D2"/>
-              <rect x="460" y="276" width="92" height="88" fill="#FFFFFF" stroke="#D8D8D2"/>
-              <rect x="276" y="368" width="184" height="92" fill="#FFFFFF" stroke="#D8D8D2"/>
-              <rect x="460" y="368" width="92" height="92" fill="#536FE8" stroke="#536FE8"/>
+
+            <g class="tiles" stroke="#D8D8D2">
+              <rect x="430" y="90" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="530" y="90" width="90" height="70" fill="#F1F1ED"/>
+              <rect x="630" y="90" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="430" y="170" width="90" height="70" fill="#F1F1ED"/>
+              <rect x="530" y="170" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="630" y="170" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="430" y="250" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="530" y="250" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="630" y="250" width="90" height="70" fill="#F1F1ED"/>
+              <rect x="430" y="330" width="90" height="70" fill="#FFFFFF"/>
+              <rect x="530" y="330" width="90" height="70" fill="#536FE8" stroke="#536FE8"/>
+              <rect x="630" y="330" width="90" height="70" fill="#FFFFFF"/>
             </g>
-            <g class="drift" stroke="#C9C9C2" stroke-width="1">
-              <rect x="34" y="36" width="46" height="30" transform="rotate(-14 57 51)"/>
-              <rect x="596" y="24" width="38" height="24" transform="rotate(9 615 36)"/>
-              <rect x="640" y="300" width="44" height="28" transform="rotate(-7 662 314)"/>
-              <rect x="60" y="430" width="52" height="32" transform="rotate(12 86 446)"/>
-              <rect x="360" y="470" width="40" height="26" transform="rotate(-5 380 483)"/>
+
+            <g class="links" stroke="#C6C6BE" stroke-width="1" stroke-dasharray="2 5">
+              <path d="M51 82 C220 82 300 125 475 125"/>
+              <path d="M263 174 C400 174 560 285 675 285"/>
+              <path d="M193 370 C300 370 380 365 475 365"/>
             </g>
-            <g class="links" stroke="#536FE8" stroke-width="1">
-              <path d="M57 51 L92 92"/><path d="M615 36 L552 184"/><path d="M662 314 L552 276"/>
-              <path d="M86 446 L276 368"/><path d="M380 483 L460 460"/>
-            </g>
+            <path class="link-accent" d="M83 362 C240 362 380 400 575 365" stroke="#536FE8" stroke-width="1"/>
+
             <g class="nodes" fill="#171717">
-              <circle cx="57" cy="51" r="2.5"/><circle cx="615" cy="36" r="2.5"/><circle cx="662" cy="314" r="2.5"/>
-              <circle cx="86" cy="446" r="2.5"/><circle cx="380" cy="483" r="2.5"/>
+              <circle cx="51" cy="82" r="2.5"/><circle cx="263" cy="174" r="2.5"/>
+              <circle cx="193" cy="370" r="2.5"/><circle cx="83" cy="362" r="2.5" fill="#536FE8"/>
+              <circle cx="475" cy="125" r="2.5"/><circle cx="675" cy="285" r="2.5"/>
+              <circle cx="475" cy="365" r="2.5"/><circle cx="575" cy="365" r="2.5" fill="#536FE8"/>
             </g>
-            <text x="92" y="78" class="svg-label">STRUCTURE / v1</text>
-            <text x="476" y="424" class="svg-label svg-label--light">ANCHOR</text>
+            <text x="16" y="500" class="svg-label">同一批信息 · 原文不变</text>
+            <text x="430" y="500" class="svg-label">位置变了 · 关系出现了</text>
+            <text x="575" y="322" class="svg-label svg-label--light" text-anchor="middle">ANCHOR</text>
           </svg>
         </figure>
       </div>
@@ -356,7 +369,7 @@
             <path d="M0 358 C120 358 120 210 236 210"/>
           </g>
           <g stroke="#536FE8" stroke-width="1">
-            <path d="M236 210 C268 210 268 210 300 210"/>
+            <path d="M236 210 C270 210 286 210 342 210"/>
           </g>
           <circle cx="236" cy="210" r="3" fill="#536FE8"/>
         </svg>
@@ -364,7 +377,11 @@
         <div class="context-core">
           <span class="mono">CONTEXT / ONE FIELD</span>
           <strong>你的人和世界，<br>只描述一次。</strong>
-          <span class="mono core-meta">durable · versioned · shared</span>
+          <dl class="core-meta mono">
+            <div><dt>members</dt><dd>61</dd></div>
+            <div><dt>sources</dt><dd>23</dd></div>
+            <div><dt>version</dt><dd>v4</dd></div>
+          </dl>
         </div>
       </div>
       <p class="exp-note mono">读是免费的 · 写只走提案 · 授权范围由令牌决定</p>
@@ -507,40 +524,42 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
     </div>
 
     <div class="atlas-map" id="atlas-map">
-      <svg class="atlas-base" viewBox="0 0 1200 620" fill="none" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="atlas-base" viewBox="0 0 1200 520" fill="none" preserveAspectRatio="none" aria-hidden="true">
         <g stroke="#E6E6E2" stroke-width="1">
-          <path d="M0 155H1200M0 310H1200M0 465H1200M200 0V620M400 0V620M600 0V620M800 0V620M1000 0V620"/>
-        </g>
-        <g class="territories" stroke="#D5D5CE" fill="#F2F2EE">
-          <path d="M170 90 L410 62 L520 150 L470 262 L300 286 L188 214 Z"/>
-          <path d="M620 70 L830 96 L884 214 L760 288 L618 240 L586 148 Z"/>
-          <path d="M146 330 L320 310 L392 402 L330 524 L180 508 L118 420 Z"/>
-          <path d="M508 330 L700 316 L762 420 L690 536 L548 520 L482 428 Z"/>
-          <path d="M846 322 L1046 340 L1102 448 L1010 550 L872 522 L820 420 Z"/>
+          <path d="M0 130H1200M0 260H1200M0 390H1200M200 0V520M400 0V520M600 0V520M800 0V520M1000 0V520"/>
         </g>
         <g class="atlas-links" stroke="#C6C6BE" stroke-width="1" stroke-dasharray="2 5">
-          <path d="M470 190 L590 160"/><path d="M330 300 L300 330"/><path d="M640 420 L690 420"/>
-          <path d="M780 300 L846 360"/><path d="M420 420 L482 420"/>
+          <path d="M300 165 C450 150 620 135 745 120"/>
+          <path d="M290 320 C290 280 296 250 300 215"/>
+          <path d="M600 380 C650 372 690 360 725 344"/>
+          <path d="M790 300 C850 260 900 220 950 180"/>
+        </g>
+        <g stroke="#C9C9C1" stroke-width="1">
+          <path d="M18 0V18M0 18H18"/><path d="M1182 0V18M1200 18H1182"/>
+          <path d="M18 520V502M0 502H18"/><path d="M1182 520V502M1200 502H1182"/>
         </g>
       </svg>
 
-      <button type="button" class="atlas-node" style="--x:24%;--y:27%" data-name="Context Field" data-status="Validating" data-questions="12" data-updated="2 天前" data-note="场的四态与稳定收敛条件">
-        <span class="atlas-dot"></span><span class="atlas-name">Context Field</span><span class="atlas-status mono">Validating</span>
+      <span class="atlas-axis mono">ATLAS / 06 CLUSTERS</span>
+      <span class="atlas-axis atlas-axis--br mono">UPDATED 2026-12</span>
+
+      <button type="button" class="atlas-node" style="--x:26%;--y:32%;--d:112px" data-name="Context Field" data-status="Validating" data-questions="12" data-updated="2 天前" data-note="场的四态与稳定收敛条件">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Context Field</span><span class="atlas-status mono">Validating · 12</span></span>
       </button>
-      <button type="button" class="atlas-node" style="--x:61%;--y:22%" data-name="Information Provenance" data-status="Established" data-questions="15" data-updated="3 周前" data-note="原文保留与来源追溯的最小充分集">
-        <span class="atlas-dot"></span><span class="atlas-name">Information Provenance</span><span class="atlas-status mono">Established</span>
+      <button type="button" class="atlas-node" style="--x:61%;--y:24%;--d:126px" data-name="Information Provenance" data-status="Established" data-questions="15" data-updated="3 周前" data-note="原文保留与来源追溯的最小充分集">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Information Provenance</span><span class="atlas-status mono">Established · 15</span></span>
       </button>
-      <button type="button" class="atlas-node" style="--x:21%;--y:68%" data-name="Agent Memory" data-status="Investigating" data-questions="9" data-updated="5 天前" data-note="跨会话记忆的读取面与裁剪">
-        <span class="atlas-dot"></span><span class="atlas-name">Agent Memory</span><span class="atlas-status mono">Investigating</span>
+      <button type="button" class="atlas-node" style="--x:19%;--y:70%;--d:96px" data-name="Agent Memory" data-status="Investigating" data-questions="9" data-updated="5 天前" data-note="跨会话记忆的读取面与裁剪">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Agent Memory</span><span class="atlas-status mono">Investigating · 9</span></span>
       </button>
-      <button type="button" class="atlas-node" style="--x:52%;--y:70%" data-name="Human–Agent Handoff" data-status="Experimenting" data-questions="11" data-updated="今天" data-note="项目在角色之间的交接协议">
-        <span class="atlas-dot"></span><span class="atlas-name">Human–Agent Handoff</span><span class="atlas-status mono">Experimenting</span>
+      <button type="button" class="atlas-node" style="--x:49%;--y:76%;--d:108px" data-name="Human–Agent Handoff" data-status="Experimenting" data-questions="11" data-updated="今天" data-note="项目在角色之间的交接协议">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Human–Agent Handoff</span><span class="atlas-status mono">Experimenting · 11</span></span>
       </button>
-      <button type="button" class="atlas-node" style="--x:79%;--y:63%" data-name="Shared Identity" data-status="Exploring" data-questions="7" data-updated="6 天前" data-note="一份身份，多个业务系统">
-        <span class="atlas-dot"></span><span class="atlas-name">Shared Identity</span><span class="atlas-status mono">Exploring</span>
+      <button type="button" class="atlas-node" style="--x:79%;--y:60%;--d:88px" data-name="Shared Identity" data-status="Exploring" data-questions="7" data-updated="6 天前" data-note="一份身份，多个业务系统">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Shared Identity</span><span class="atlas-status mono">Exploring · 7</span></span>
       </button>
-      <button type="button" class="atlas-node atlas-node--minor" style="--x:88%;--y:88%" data-name="Local-first Storage" data-status="Exploring" data-questions="5" data-updated="1 周前" data-note="单机可跑，云端同构">
-        <span class="atlas-dot"></span><span class="atlas-name">Local-first Storage</span><span class="atlas-status mono">Exploring</span>
+      <button type="button" class="atlas-node atlas-node--minor" style="--x:88%;--y:80%;--d:78px" data-name="Local-first Storage" data-status="Exploring" data-questions="5" data-updated="1 周前" data-note="单机可跑，云端同构">
+        <span class="atlas-dot"></span><span class="atlas-label"><span class="atlas-name">Local-first Storage</span><span class="atlas-status mono">Exploring · 5</span></span>
       </button>
     </div>
 

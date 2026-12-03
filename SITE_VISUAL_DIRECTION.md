@@ -1,6 +1,10 @@
 # SITE_VISUAL_DIRECTION.md — GSC 官网视觉方向与质量门槛
 
-Status: `EXECUTED` — 2026-11-28（D-110）。创始人选定 **A→B→C 合成方向**；同日指出初版构图
+Status: `SUPERSEDED (composition)` — 2026-12-04（D-129）。**§1 四段构图与 §5/§6 验收记录已作废**，
+现以 `SITE_REBUILD_PLAN.md` 为准；§2 令牌与 §3 质量门槛继续有效（令牌已并入新站 `:root`）。
+原文保留作沿革记录。
+
+Prior status: `EXECUTED` — 2026-11-28（D-110）。创始人选定 **A→B→C 合成方向**；同日指出初版构图
 「制作水准和 google 差别太大」⇒ 质量门槛上调，以下为准。
 
 ## 1. 方向：一条连续滚动叙事

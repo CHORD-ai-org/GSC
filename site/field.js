@@ -60,8 +60,8 @@
       const count = w < 700 ? 260 : w < 1200 ? 460 : 700;
 
       // lattice geometry: a centered grid occupying ~62% x 56%
-      const gw = w * (mode === 'pivot' ? 0.62 : 0.5);
-      const gh = h * (mode === 'pivot' ? 0.58 : 0.6);
+      const gw = w * (mode === 'pivot' ? 0.78 : 0.5);
+      const gh = h * (mode === 'pivot' ? 0.72 : 0.6);
       const cols = Math.max(6, Math.round(Math.sqrt((count * gw) / gh)));
       const rows = Math.max(4, Math.ceil(count / cols));
       const cellW = gw / cols;
@@ -77,22 +77,23 @@
         const col = i % cols;
         const row = Math.floor(i / cols);
         const fx = mode === 'hero'
-          ? (rnd() < 0.72 ? 0.34 + rnd() * 0.64 : 0.02 + rnd() * 0.36) * w
+          ? (rnd() < 0.8 ? 0.42 + rnd() * 0.58 : 0.2 + rnd() * 0.3) * w
           : (0.04 + rnd() * 0.92) * w;
         const fy = mode === 'hero'
           ? (0.04 + rnd() * 0.92) * h
           : (0.05 + rnd() * 0.9) * h;
-        const gx = left + (col + 0.5) * cellW + (rnd() - 0.5) * cellW * 0.3;
-        const gy = top + (row + 0.5) * cellH + (rnd() - 0.5) * cellH * 0.3;
-        const angle = rnd() * Math.PI * 2;
-        const radius = (0.1 + Math.pow(rnd(), 0.7) * 0.38) * Math.min(w, h);
+        const gx = left + (col + 0.5) * cellW + (rnd() - 0.5) * cellW * 0.08;
+        const gy = top + (row + 0.5) * cellH + (rnd() - 0.5) * cellH * 0.08;
+        const ring = i % 4;
+        const angle = i * 2.399963;
+        const radius = (0.15 + ring * 0.085) * Math.min(w, h) * (0.86 + rnd() * 0.11);
         const accentRoll = rnd();
         const accent = accentRoll < (mode === 'hero' ? 0.11 : 0.16);
         const depth = i % 9 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
         this.particles.push({
-          fx, fy, gx, gy, col, row,
-          rx: cx + Math.cos(angle) * radius * 1.35,
-          ry: cy + Math.sin(angle) * radius,
+          fx, fy, gx, gy, col, row, ring,
+          rx: cx + Math.cos(angle) * radius * 1.28,
+          ry: cy + Math.sin(angle) * radius * 0.92,
           size: depth === 2 ? 2.2 + rnd() * 1.1 : depth === 1 ? 1.2 + rnd() * 0.9 : 0.7 + rnd() * 0.7,
           color: accent ? ACCENTS[Math.floor(rnd() * 4)] : GRAYS[depth],
           alpha: depth === 2 ? 0.9 : depth === 1 ? 0.62 : 0.4,
@@ -102,6 +103,28 @@
         });
       }
 
+      this.planes = [];
+      // eslint-disable-next-line no-constant-condition -- 保留结构以便后续加开关
+      if (true) {
+        const planeCount = mode === 'hero' ? (w < 700 ? 7 : 13) : 9;
+        for (let i = 0; i < planeCount; i += 1) {
+          const pw = 26 + rnd() * 96;
+          this.planes.push({
+            x: (mode === 'hero'
+              ? (rnd() < 0.55 ? 0.4 + rnd() * 0.26 : 0.68 + rnd() * 0.3)
+              : 0.06 + rnd() * 0.88) * w,
+            y: (mode === 'hero'
+              ? (rnd() < 0.55 ? 0.06 + rnd() * 0.86 : 0.03 + rnd() * 0.4)
+              : 0.05 + rnd() * 0.9) * h,
+            w: pw,
+            h: pw * (0.5 + rnd() * 0.5),
+            rot: (rnd() - 0.5) * 0.9,
+            a: 0.012 + rnd() * 0.022,
+            phase: rnd() * Math.PI * 2,
+          });
+        }
+      }
+
       this.linkPairs = [];
       for (let i = 0; i < this.particles.length; i += 1) {
         const p = this.particles[i];
@@ -109,7 +132,7 @@
         if (p.row < rows - 1 && i + cols < this.particles.length) this.linkPairs.push([i, i + cols]);
       }
       this.chordPairs = [];
-      for (let i = 0; i < this.particles.length; i += 13) {
+      for (let i = 0; i < this.particles.length; i += 47) {
         this.chordPairs.push([i, (i + Math.floor(this.particles.length / 2)) % this.particles.length]);
       }
       this.center = { x: cx, y: cy };
@@ -122,13 +145,32 @@
       ctx.clearRect(0, 0, w, h);
 
       const t = this.t;
-      const pGrid = smooth(clamp((t - 0.04) / 0.46));
-      const pRing = smooth(clamp((t - 0.56) / 0.44));
       const drift = reduce ? 0 : 1;
+      if (this.planes.length) {
+        for (const pl of this.planes) {
+          const dx = Math.sin(time * 0.00016 + pl.phase) * 10 * drift;
+          const dy = Math.cos(time * 0.00012 + pl.phase) * 8 * drift;
+          ctx.save();
+          ctx.translate(pl.x + dx, pl.y + dy);
+          ctx.rotate(pl.rot);
+          ctx.globalAlpha = pl.a * (1 - smooth(clamp((t - 0.38) / 0.22)));
+          ctx.fillStyle = '#171717';
+          ctx.fillRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
+          ctx.globalAlpha = pl.a * 2.2 * (1 - smooth(clamp((t - 0.38) / 0.22)));
+          ctx.strokeStyle = '#171717';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      const pGrid = smooth(clamp((t - 0.04) / 0.31));
+      const pRing = smooth(clamp((t - 0.78) / 0.22));
 
+      const calm = drift * (1 - pGrid * 0.9);
       const pos = (p) => {
-        const dx = Math.sin(time * 0.00022 * p.speed + p.phase) * 5 * (p.depth + 1) * drift;
-        const dy = Math.cos(time * 0.00018 * p.speed + p.phase) * 5 * (p.depth + 1) * drift;
+        const dx = Math.sin(time * 0.00022 * p.speed + p.phase) * 5 * (p.depth + 1) * calm;
+        const dy = Math.cos(time * 0.00018 * p.speed + p.phase) * 5 * (p.depth + 1) * calm;
         let x = lerp(p.fx + dx, p.gx, pGrid);
         let y = lerp(p.fy + dy, p.gy, pGrid);
         x = lerp(x, p.rx + dx * 0.4, pRing);
@@ -138,11 +180,11 @@
 
       const cache = new Array(this.particles.length);
 
-      // structure: lattice edges
-      if (pGrid > 0.05) {
+      // structure: lattice edges (only once the field starts to organize)
+      if (t > 0.2 && pGrid > 0.05) {
         ctx.lineWidth = 0.6;
         ctx.strokeStyle = '#D2D0C7';
-        ctx.globalAlpha = pGrid * (1 - pRing) * 0.55;
+        ctx.globalAlpha = smooth(clamp((t - 0.24) / 0.16)) * (1 - smooth(clamp((t - 0.78) / 0.1))) * 0.3;
         ctx.beginPath();
         for (const [a, b] of this.linkPairs) {
           if (!cache[a]) cache[a] = pos(this.particles[a]);
@@ -154,8 +196,8 @@
       }
 
       // association: long chords
-      if (t > 0.55) {
-        const alpha = smooth(clamp((t - 0.55) / 0.35)) * 0.42;
+      if (t > 0.5) {
+        const alpha = smooth(clamp((t - 0.52) / 0.1)) * (1 - smooth(clamp((t - 0.8) / 0.08))) * 0.42;
         ctx.lineWidth = 0.6;
         ctx.strokeStyle = '#BEB9D6';
         ctx.globalAlpha = alpha;
@@ -166,16 +208,31 @@
           const [x1, y1] = cache[a];
           const [x2, y2] = cache[b];
           ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 26, x2, y2);
+          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 48, x2, y2);
         }
         ctx.stroke();
+      }
+
+      // the field itself: concentric structure
+      if (t > 0.8) {
+        const a = smooth(clamp((t - 0.8) / 0.2));
+        const { x, y } = this.center;
+        ctx.strokeStyle = '#CFCBE0';
+        ctx.lineWidth = 0.7;
+        for (let ring = 0; ring <= 3; ring += 1) {
+          const rr = (0.15 + ring * 0.085) * Math.min(w, h);
+          ctx.globalAlpha = a * (ring === 0 ? 0.16 : 0.42);
+          ctx.beginPath();
+          ctx.ellipse(x, y, rr * 1.28, rr * 0.92, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       // particles
       for (let i = 0; i < this.particles.length; i += 1) {
         const p = this.particles[i];
         const [x, y] = cache[i] || pos(p);
-        ctx.globalAlpha = p.alpha * (1 - pRing * 0.25);
+        ctx.globalAlpha = p.alpha * (1 - pRing * 0.1) * 0.92;
         ctx.fillStyle = p.color;
         if (p.size < 1.1) {
           ctx.fillRect(x, y, p.size * 1.5, p.size * 1.5);
@@ -329,7 +386,7 @@
         s.style.setProperty('--w', `${size.toFixed(1)}px`);
         s.style.setProperty('--h', `${(size * (0.55 + rnd() * 0.7)).toFixed(1)}px`);
         s.style.setProperty('--r', `${((rnd() - 0.5) * 90).toFixed(1)}deg`);
-        s.style.setProperty('--a', (0.015 + rnd() * (depth === 2 ? 0.05 : 0.03)).toFixed(3));
+        s.style.setProperty('--a', (0.022 + rnd() * (depth === 2 ? 0.07 : 0.038)).toFixed(3));
         frag.appendChild(s);
       }
       layer.appendChild(frag);
@@ -343,6 +400,7 @@
   const heroCanvas = document.getElementById('field');
   const pivotCanvas = document.getElementById('pivot-field');
   const pivotSection = document.getElementById('pivot');
+  const pivotStepsEl = document.getElementById('pivot-steps');
   const pivotSteps = Array.from(document.querySelectorAll('#pivot-steps li'));
   const stageState = document.querySelector('[data-stage="state"]');
   const stageT = document.querySelector('[data-stage="t"]');
@@ -352,10 +410,6 @@
   const telState = document.querySelector('[data-tel="state"]');
   const progressBar = document.getElementById('progress-bar');
   const nav = document.getElementById('nav');
-  const readout = document.querySelector('.readout');
-  const readoutSection = document.getElementById('readout-section');
-  const readoutField = document.getElementById('readout-field');
-  const readoutPct = document.getElementById('readout-pct');
 
   const heroField = heroCanvas ? new Field(heroCanvas, { mode: 'hero', seed: 20261204, startT: 0.12 }) : null;
   const pivotField = pivotCanvas ? new Field(pivotCanvas, { mode: 'pivot', seed: 771903, startT: 0 }) : null;
@@ -508,34 +562,36 @@
     revealTargets.forEach((el) => el.classList.add('in'));
   }
 
-  // nav current + readout label
+  // nav current
   const sectionEls = Array.from(document.querySelectorAll('[data-section]'));
   const navLinks = Array.from(document.querySelectorAll('.nav-links a'));
   const linkFor = (id) => navLinks.find((a) => a.getAttribute('href') === `#${id}`);
 
   if ('IntersectionObserver' in window) {
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const id = entry.target.id;
-        navLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`));
-        if (readoutSection) readoutSection.textContent = entry.target.dataset.section || '';
-        if (readout) readout.classList.toggle('is-hidden', entry.target.dataset.dark === 'true');
-      });
-    }, { rootMargin: '-42% 0px -52% 0px' });
-    sectionEls.forEach((el) => spy.observe(el));
-
-    // highlight the parent nav item for nested sections
-    const map = { hero: '#hero', pivot: '#problem', preview: '#problem', problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', atlas: '#atlas', closing: '#atlas' };
+    // nested sections resolve to the nearest navigable parent
+    const map = { hero: null, pivot: null, preview: null, problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', atlas: '#atlas', closing: null };
     const parentSpy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        const target = linkFor(map[entry.target.id]?.slice(1));
-        if (!target) return;
+        const mapped = map[entry.target.id] || '';
+        const target = linkFor(mapped.slice(1));
+        if (!target) {
+          navLinks.forEach((a) => a.classList.remove('is-current'));
+          return;
+        }
         navLinks.forEach((a) => a.classList.toggle('is-current', a === target));
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     sectionEls.forEach((el) => parentSpy.observe(el));
+
+    // invert the nav over deliberate dark environments
+    const darkSpy = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        nav.classList.toggle('is-dark', entry.target.dataset.dark === 'true');
+      });
+    }, { rootMargin: '0px 0px -90% 0px' });
+    sectionEls.forEach((el) => darkSpy.observe(el));
   }
 
   // mesh reveal
@@ -568,7 +624,6 @@
 
   /* ── scroll loop ───────────────────────────────────────── */
 
-  let lastPct = -1;
   let lastStage = -1;
   let lastHeroState = '';
   let targetHeroT = 0.12;
@@ -586,22 +641,18 @@
 
     if (progressBar) progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
     if (nav) nav.classList.toggle('is-scrolled', scrollY > 24);
-    if (readoutPct) {
-      const p = String(Math.round(pct * 100)).padStart(3, '0');
-      if (p !== lastPct) { readoutPct.textContent = p; lastPct = p; }
-    }
 
     if (hero && heroCanvas) {
       const hr = hero.getBoundingClientRect();
-      const hp = clamp((vh * 0.55 - hr.top) / Math.max(1, hr.height * 0.9));
-      targetHeroT = 0.12 + hp * 0.4;
+      const hp = clamp(scrollY / Math.max(1, hr.height * 0.85));
+      targetHeroT = 0.1 + hp * 0.3;
       heroOpacity = clamp(1 - (scrollY / Math.max(1, hr.height * 0.7)) * 1.1);
       heroCanvas.style.opacity = heroOpacity.toFixed(3);
     }
 
-    if (pivotSection) {
-      const pr = pivotSection.getBoundingClientRect();
-      const raw = clamp((vh * 0.45 - pr.top) / Math.max(1, pr.height + vh * 0.1));
+    if (pivotSection && pivotStepsEl) {
+      const sr = pivotStepsEl.getBoundingClientRect();
+      const raw = clamp((vh * 0.55 - sr.top) / Math.max(1, sr.height - vh * 0.2));
       targetPivotT = smooth(raw);
     }
 
@@ -630,12 +681,11 @@
       pivotField.t = reduce ? targetPivotT : pivotField.t + (targetPivotT - pivotField.t) * 0.07;
       pivotField.draw(now);
 
-      const stage = pivotField.t < 0.2 ? 0 : pivotField.t < 0.5 ? 1 : pivotField.t < 0.78 ? 2 : 3;
+      const stage = pivotField.t < 0.3 ? 0 : pivotField.t < 0.58 ? 1 : pivotField.t < 0.8 ? 2 : 3;
       if (stage !== lastStage) {
         lastStage = stage;
         const name = STAGE_NAMES[stage];
         if (stageState) stageState.textContent = name;
-        if (readoutField) readoutField.textContent = `FIELD ${name.toUpperCase()}`;
         legend.forEach((el, i) => el.classList.toggle('is-on', i === stage));
         pivotSteps.forEach((el, i) => el.classList.toggle('is-active', i === stage));
       }

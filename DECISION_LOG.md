@@ -1682,3 +1682,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   生命周期由 `decideRetention()` 统一判断（顺序：profile-keep → 全局开关 → 无 snapshot → 派生未完成 → 可丢）；
   丢弃前必须写 `source_snapshots` 一行，缺了不许删。模型说明见 `docs/ASSET_MODEL.md`。
 - **Status:** `DECIDED` — 2026-12-03，P0 落地。
+
+## D-129 — 官网重构：Editorial Computationalism 单页叙事（2026-12-04）
+
+- **Decision:** `site/` 按《GSC 新官网的规划》整体重写（HTML/CSS/JS 零依赖）：一条连续滚动叙事
+  （首屏「AI 每次都在重新认识你」→ 统领段四态场 → 产品预览四页签 → 01 问题/02 想法/03 设施/04 体验
+  → 接入栈 → Cluster 接力 → Research Atlas → 收束）；视觉按 GSC Visual Identity v1.0
+  （Editorial Computationalism）。旧站的粒子星野 + 卡片拼盘版式废弃。
+- **Reasoning:** 旧站读起来是通用 AI SaaS：全屏星点、等宽卡片、没有层级转换。规范要求「编辑设计 +
+  计算美学 + 研究图集 + 技术精度」，并明确禁止「装饰性粒子背景」「过度圆角卡片」「无意义网络图」。
+  规划文档已给出布局与叙事骨架，问题在版式与视觉语言，不在配色。
+- **Alternatives:** ① 在旧站上改配色与字号（否决：构图不变，仍是 SaaS 骨架）；② 迁到 React/Vite
+  与应用同栈（否决：官网与应用解耦，静态三文件足够，不引入构建链）。
+- **Consequences:** 叙事编号沿用规划文档（01–04 四段），统领段与产品预览不编号；Context Field
+  四态由滚动进度驱动（碎片→点阵→点阵+弧线→同心场），`prefers-reduced-motion` 落到静态终态；
+  移动端图集降级为索引列表（不压缩地图）；字体走 Google Fonts（Inter / Noto Sans SC / IBM Plex Mono），
+  断网回落系统栈。图集状态取自 Research Cluster 的六种文字标签，是示意而非真实研究数据。
+- **Related:** `SITE_REBUILD_PLAN.md`（任务卡与验收）· `SITE_VISUAL_DIRECTION.md`（令牌，构图部分作废）·
+  `scripts/shot-site-v2.mjs` · `site/shots/v2-*.png`。
+- **Status:** `DECIDED` — 2026-12-04，`site/` 已重写；1440/834/390 三档 + reduced-motion 截图验收，
+  0 JS 错误、0 横向溢出，页签/复制/接力步骤/图集节点真交互验证通过。

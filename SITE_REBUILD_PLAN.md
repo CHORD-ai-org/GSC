@@ -20,7 +20,7 @@ Status: `EXECUTED` — 2026-12-04。来源：`OITS Repo/The-Throes/相关笔记/
   研究图集 → 收束声明与 CTA。
 - **Minimum implementation**：单页连续叙事 + 两个 canvas 场（hero 碎片场 / pivot 四态场）+
   一个静态网格曲面 + 四处可交互（产品预览 tabs、复制配置、接力步骤、图集节点）+ 响应式。
-- **Test method**：`scripts/shot-site.mjs http://127.0.0.1:8099` 出 1440 / 1280 / 768 / 390 /
+- **Test method**：`scripts/shot-site-v2.mjs http://127.0.0.1:8099` 出 1440 / 834 / 390 /
   reduced-motion 截图；探针校验字体、canvas 尺寸、0 JS 错误、tab 与复制按钮可点；逐张对照 §3。
 
 ## 2. 叙事结构（与规划文档一一对应）
@@ -48,7 +48,24 @@ Status: `EXECUTED` — 2026-12-04。来源：`OITS Repo/The-Throes/相关笔记/
 - 字号：display 56–132 / h1 44–88 / h2 32–56 / h3 20–28 / body 16–18 / mono 11–12
 - 拉丁展示字距 -0.04em；中文 -0.02em；行高 0.98–1.6；8pt 节拍；圆角 2–10px（克制）
 
-## 4. 红线
+## 4. 验收记录（2026-12-04）
+
+- 截图：`site/shots/v2-desktop-{hero,pivot-a,pivot-b,preview,problem,idea,infra,exp,stack,relay,atlas,closing}.png`、
+  `v2-tablet-{hero,pivot,relay}.png`、`v2-mobile-{hero,stack,pivot,preview,relay,atlas}.png`、
+  `v2-reduced-motion.png`；探针 `site/shots/site-v2.probe.json`。
+- 探针结果：Inter ✓ / Noto Sans SC ✓ / 三张 canvas 均按元素尺寸初始化 / 0 JS 错误 / 三档 overflowX = 0。
+- 真交互（CDP 点击，非模拟）：四个页签 aria-selected 与唯一可见面板一致、面板高度稳定 494px；
+  复制按钮写入剪贴板并回显「已复制」；接力第 3 步切换 reads/writes；图集第 4 个节点切换读板。
+- 四态实测：t 0.04 碎片 / 0.38 点阵 / 0.68 点阵+弧线 / 0.96 同心场，阶段标签与右侧步骤同步。
+
+## 5. 已知边界
+
+- 字体走 Google Fonts；断网回落系统栈（字形会变，版式不塌）。
+- Research Atlas 的状态/问题数是示意，不是从库里读的真实数字。
+- 页面未接入部署（域名/构建），仍是 `site/` 静态三文件 + 本地 8099 预览。
+- 图集在 ≤640px 降级为索引列表，不保留地图视图。
+
+## 6. 红线
 
 - 不做卡片拼盘；每段构图不同，靠节奏（深/浅/面/场）区分。
 - 不加假的客户 logo、假指标、假进度百分比；研究状态用文字标签。

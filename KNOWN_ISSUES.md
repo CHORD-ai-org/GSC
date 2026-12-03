@@ -239,3 +239,14 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - 根因：`server/repo/proposals.ts` 的 `resolveProposal()` 无条件 UPDATE，不检查当前 status。
 - 修复：条件更新（仅 pending）+ `checkProposalPending()` 只读守卫；router 返回 409 conflict。
 - 验证：server/agent/agent.test.ts 新增测试；真机 200 → 409 → 409；全量 349 passed + 1 skipped。
+
+## 2026-12-04 — 官网（site/）的已知边界
+
+- **字体依赖外网**：Inter / Noto Sans SC / IBM Plex Mono 走 Google Fonts；断网或墙内不可达时回落
+  系统栈（PingFang/雅黑），版式不塌但字形会变。若要长期稳定，后续自托管 WOFF2。
+- **图集是示意**：Research Atlas 的状态与问题数写死在 `index.html` 的 data-* 上，不是 `/api/v1/clusters`
+  的真实读数。要做成活的需加一个只读拉取（云端才有数据，本地库是空的）。
+- **未接部署**：站点仍是 `site/` 三文件 + 本地静态服务（8099）；域名、构建、缓存策略都没动。
+- **移动端图集降级**：≤640px 用索引列表替代地图（圆的 px 尺寸在 350px 宽里必然重叠），
+  这是设计选择，不是待修 bug。
+- **产品预览的规模数字是示意**：条目名称取自本仓库真实材料，块数/条数不是实时统计。
