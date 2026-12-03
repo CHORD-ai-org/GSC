@@ -4,179 +4,155 @@
     "inter": true,
     "noto": true,
     "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
     "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
+    "errs": [],
     "y": 0
   },
   "v2-desktop-pivot": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 260
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 1629
   },
   "v2-desktop-preview": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 2088
   },
   "v2-desktop-problem": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 3052
   },
   "v2-desktop-idea": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 3943
   },
   "v2-desktop-infra": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 4660
   },
   "v2-desktop-exp": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 5509
   },
   "v2-desktop-stack": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 6371
   },
   "v2-desktop-relay": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 7824
   },
   "v2-desktop-atlas": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 9320
   },
   "v2-desktop-closing": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "heroCanvas": "1440x900@0",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
-    "y": 0
+    "activeStep": "最终形成一个完整的 Context Field。",
+    "errs": [],
+    "y": 10537
   },
   "v2-tablet-hero": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
     "heroCanvas": "834x1050@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "pivotCanvas": "759x458",
+    "meshCanvas": "761x482",
     "tabs": 4,
     "activeTab": "资料 Sources",
     "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
+    "errs": [],
     "y": 0
   },
   "v2-mobile-hero": {
@@ -196,28 +172,26 @@
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
-    "heroCanvas": "390x844@1",
+    "heroCanvas": "390x844@0",
     "pivotCanvas": "348x458",
     "meshCanvas": "350x387",
     "tabs": 4,
     "activeTab": "资料 Sources",
-    "activeStep": "最初出现分散的信息碎片。",
+    "activeStep": "最终形成一个完整的 Context Field。",
     "errs": [],
-    "y": 0
+    "y": 7422
   },
   "v2-reduced-motion": {
     "title": "GSC — Global Shared Context",
     "inter": true,
     "noto": true,
     "heroCanvas": "1440x900@1",
-    "pivotCanvas": "300x150",
-    "meshCanvas": "300x150",
+    "pivotCanvas": "751x618",
+    "meshCanvas": "795x580",
     "tabs": 4,
     "activeTab": "资料 Sources",
     "activeStep": "最初出现分散的信息碎片。",
-    "errs": [
-      "Uncaught TypeError: Cannot read properties of undefined (reading 'speed')"
-    ],
+    "errs": [],
     "y": 0
   }
 }
