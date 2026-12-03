@@ -31,6 +31,8 @@ export function toDTO(row: ItemRow, content?: ContentRow): ItemDTO {
     for (const key of FIELD_KEYS) {
       const value = content[key];
       if (typeof value === 'string') fields[key] = value;
+      /* D-128：file_size 是 integer 列，DTO 的字段是字符串（field_size 由 UI 直接显示）。 */
+      else if (typeof value === 'number') fields[key] = String(value);
     }
   }
   return {
