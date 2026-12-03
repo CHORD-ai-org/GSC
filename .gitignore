@@ -32,7 +32,7 @@ data/files/
 data/files.replaced-*/
 backups/
 # Upstream asset repos (nested .git); used art is copied into public/brand/
-assets/
+/assets/
 
 # Editor and OS files
 .DS_Store
