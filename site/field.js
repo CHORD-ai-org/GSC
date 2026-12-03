@@ -1,21 +1,12 @@
-/* GSC context field — deterministic particles, scroll-driven
-   Fragmented → Organized → Shared. No dependencies. */
+/* GSC official site — field engine + interaction.
+   Zero dependencies. Deterministic. Fragmented → Structured → Connected → Field. */
 (() => {
-  const canvas = document.getElementById('field');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+  'use strict';
+
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ACCENTS = ['#378ADD', '#7F77DD', '#1D9E75', '#BA7517'];
-  const GRAYS = ['#C9C7C0', '#B4B2A9', '#9B9A93'];
-  let w = 0;
-  let h = 0;
-  let particles = [];
-  let mx = 0;
-  let my = 0;
-  let px = 0;
-  let py = 0;
-  let target = 0;
-  let current = 0;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => t * t * (3 - 2 * t);
 
   function seeded(seed) {
     let a = seed;
@@ -28,196 +19,661 @@
     };
   }
 
-  function makeParticles() {
-    const rnd = seeded(20261128);
-    const count = w < 700 ? 420 : w < 1200 ? 700 : 1100;
-    particles = Array.from({ length: count }, (_, i) => {
-      const depth = i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0;
-      const cluster = i % 3;
-      const hx = w < 700 ? 0.05 + rnd() * 0.92 : 0.44 + rnd() * 0.64;
-      const hy = w < 700 ? 0.52 + rnd() * 0.48 : 0.03 + rnd() * 0.94;
-      const near = Math.max(0, 1 - Math.hypot(hx - 0.72, hy - 0.5) / 0.55);
-      const sector = Math.floor(((Math.atan2(hy - 0.5, hx - 0.72) + Math.PI) / (Math.PI * 2)) * 4) % 4;
-      const accent = rnd() < 0.08 + near * 0.5;
-      return {
-        depth,
-        color: accent ? ACCENTS[sector] : GRAYS[depth],
-        size: depth === 2 ? 2.1 + rnd() * 1.1 : depth === 1 ? 1.2 + rnd() * 0.8 : 0.6 + rnd() * 0.6,
-        alpha: depth === 2 ? 0.95 : depth === 1 ? 0.72 : 0.45,
-        hx,
-        hy,
-        cx: [0.62, 0.78, 0.92][cluster] + (rnd() - 0.5) * 0.16,
-        cy: [0.32, 0.58, 0.74][cluster] + (rnd() - 0.5) * 0.18,
-        angle: rnd() * Math.PI * 2,
-        rr: 0.07 + rnd() * 0.24,
-        phase: rnd() * Math.PI * 2,
-        speed: 0.12 + rnd() * 0.26,
+  /* ── field ─────────────────────────────────────────────── */
+
+  const GRAYS = ['#C6C4BC', '#B0AEA6', '#94928B'];
+  const ACCENTS = ['#536FE8', '#8A79CE', '#67BFC4', '#D58A56'];
+
+  class Field {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.opts = opts;
+      this.w = 1;
+      this.h = 1;
+      this.t = opts.startT ?? 0;
+      this.particles = [];
+      this.links = [];
+      this.chords = [];
+      this.resize();
+    }
+
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.w = w;
+      this.h = h;
+      this.dpr = dpr;
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.build();
+      this.draw(0);
+    }
+
+    build() {
+      const { w, h } = this;
+      const mode = this.opts.mode || 'hero';
+      const rnd = seeded(this.opts.seed || 20261204);
+      const count = w < 700 ? 260 : w < 1200 ? 460 : 700;
+
+      // lattice geometry: a centered grid occupying ~62% x 56%
+      const gw = w * (mode === 'pivot' ? 0.62 : 0.5);
+      const gh = h * (mode === 'pivot' ? 0.58 : 0.6);
+      const cols = Math.max(6, Math.round(Math.sqrt((count * gw) / gh)));
+      const rows = Math.max(4, Math.ceil(count / cols));
+      const cellW = gw / cols;
+      const cellH = gh / rows;
+      const left = w / 2 - gw / 2 + (mode === 'hero' ? w * 0.1 : 0);
+      const top = h / 2 - gh / 2;
+
+      const cx = left + gw / 2;
+      const cy = top + gh / 2;
+
+      this.particles = [];
+      for (let i = 0; i < count; i += 1) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const fx = mode === 'hero'
+          ? (rnd() < 0.72 ? 0.34 + rnd() * 0.64 : 0.02 + rnd() * 0.36) * w
+          : (0.04 + rnd() * 0.92) * w;
+        const fy = mode === 'hero'
+          ? (0.04 + rnd() * 0.92) * h
+          : (0.05 + rnd() * 0.9) * h;
+        const gx = left + (col + 0.5) * cellW + (rnd() - 0.5) * cellW * 0.3;
+        const gy = top + (row + 0.5) * cellH + (rnd() - 0.5) * cellH * 0.3;
+        const angle = rnd() * Math.PI * 2;
+        const radius = (0.1 + Math.pow(rnd(), 0.7) * 0.38) * Math.min(w, h);
+        const accentRoll = rnd();
+        const accent = accentRoll < (mode === 'hero' ? 0.11 : 0.16);
+        const depth = i % 9 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
+        this.particles.push({
+          fx, fy, gx, gy, col, row,
+          rx: cx + Math.cos(angle) * radius * 1.35,
+          ry: cy + Math.sin(angle) * radius,
+          size: depth === 2 ? 2.2 + rnd() * 1.1 : depth === 1 ? 1.2 + rnd() * 0.9 : 0.7 + rnd() * 0.7,
+          color: accent ? ACCENTS[Math.floor(rnd() * 4)] : GRAYS[depth],
+          alpha: depth === 2 ? 0.9 : depth === 1 ? 0.62 : 0.4,
+          phase: rnd() * Math.PI * 2,
+          speed: 0.1 + rnd() * 0.22,
+          depth,
+        });
+      }
+
+      this.linkPairs = [];
+      for (let i = 0; i < this.particles.length; i += 1) {
+        const p = this.particles[i];
+        if (p.col < cols - 1 && i + 1 < this.particles.length) this.linkPairs.push([i, i + 1]);
+        if (p.row < rows - 1 && i + cols < this.particles.length) this.linkPairs.push([i, i + cols]);
+      }
+      this.chordPairs = [];
+      for (let i = 0; i < this.particles.length; i += 13) {
+        this.chordPairs.push([i, (i + Math.floor(this.particles.length / 2)) % this.particles.length]);
+      }
+      this.center = { x: cx, y: cy };
+      this.cols = cols;
+    }
+
+    draw(time) {
+      const { ctx, w, h } = this;
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+
+      const t = this.t;
+      const pGrid = smooth(clamp((t - 0.04) / 0.46));
+      const pRing = smooth(clamp((t - 0.56) / 0.44));
+      const drift = reduce ? 0 : 1;
+
+      const pos = (p) => {
+        const dx = Math.sin(time * 0.00022 * p.speed + p.phase) * 5 * (p.depth + 1) * drift;
+        const dy = Math.cos(time * 0.00018 * p.speed + p.phase) * 5 * (p.depth + 1) * drift;
+        let x = lerp(p.fx + dx, p.gx, pGrid);
+        let y = lerp(p.fy + dy, p.gy, pGrid);
+        x = lerp(x, p.rx + dx * 0.4, pRing);
+        y = lerp(y, p.ry + dy * 0.4, pRing);
+        return [x, y];
       };
-    });
+
+      const cache = new Array(this.particles.length);
+
+      // structure: lattice edges
+      if (pGrid > 0.05) {
+        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = '#D2D0C7';
+        ctx.globalAlpha = pGrid * (1 - pRing) * 0.55;
+        ctx.beginPath();
+        for (const [a, b] of this.linkPairs) {
+          if (!cache[a]) cache[a] = pos(this.particles[a]);
+          if (!cache[b]) cache[b] = pos(this.particles[b]);
+          ctx.moveTo(cache[a][0], cache[a][1]);
+          ctx.lineTo(cache[b][0], cache[b][1]);
+        }
+        ctx.stroke();
+      }
+
+      // association: long chords
+      if (t > 0.55) {
+        const alpha = smooth(clamp((t - 0.55) / 0.35)) * 0.42;
+        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = '#BEB9D6';
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        for (const [a, b] of this.chordPairs) {
+          if (!cache[a]) cache[a] = pos(this.particles[a]);
+          if (!cache[b]) cache[b] = pos(this.particles[b]);
+          const [x1, y1] = cache[a];
+          const [x2, y2] = cache[b];
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 26, x2, y2);
+        }
+        ctx.stroke();
+      }
+
+      // particles
+      for (let i = 0; i < this.particles.length; i += 1) {
+        const p = this.particles[i];
+        const [x, y] = cache[i] || pos(p);
+        ctx.globalAlpha = p.alpha * (1 - pRing * 0.25);
+        ctx.fillStyle = p.color;
+        if (p.size < 1.1) {
+          ctx.fillRect(x, y, p.size * 1.5, p.size * 1.5);
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (1 - pRing * 0.15), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // the field core
+      if (t > 0.72) {
+        const a = smooth(clamp((t - 0.72) / 0.24));
+        const { x, y } = this.center;
+        ctx.globalAlpha = a * 0.85;
+        ctx.strokeStyle = '#171717';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.arc(x, y, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = a * 0.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#171717';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+    }
   }
 
-  function resize() {
+  /* ── mesh (infrastructure) ─────────────────────────────── */
+
+  function drawMesh(canvas, progress = 1) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth;
-    h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    makeParticles();
-    if (reduce) draw(1, 0, 0, 0, 1);
-  }
-
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const smooth = (t) => t * t * (3 - 2 * t);
-
-  function draw(t, time, parallaxX, parallaxY, fade) {
     ctx.clearRect(0, 0, w, h);
-    if (fade <= 0.01) return;
-    const cx = 0.72 * w;
-    const cy = 0.5 * h;
-    const organize = smooth(Math.min(1, t * 2));
-    const share = smooth(Math.max(0, Math.min(1, (t - 0.5) * 2)));
 
-    if (t > 0.25) {
-      ctx.strokeStyle = '#D3D1C7';
+    const bez = (p0, p1, p2, t) => ({
+      x: (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x,
+      y: (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y,
+    });
+
+    const sheets = [
+      {
+        p0: { x: -w * 0.05, y: h * 0.86 },
+        p1: { x: w * 0.42, y: h * 0.02 },
+        p2: { x: w * 1.04, y: h * 0.34 },
+        width: h * 0.58,
+        alpha: 0.55,
+        rows: 24,
+        cols: 34,
+      },
+      {
+        p0: { x: -w * 0.04, y: h * 0.2 },
+        p1: { x: w * 0.56, y: h * 0.98 },
+        p2: { x: w * 1.02, y: h * 0.66 },
+        width: h * 0.34,
+        alpha: 0.34,
+        rows: 16,
+        cols: 24,
+      },
+    ];
+
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#8A79CE');
+    grad.addColorStop(0.45, '#536FE8');
+    grad.addColorStop(0.78, '#67BFC4');
+    grad.addColorStop(1, '#536FE8');
+
+    const total = sheets.reduce((sum, s) => sum + s.rows + s.cols, 0);
+    let drawn = 0;
+    const budget = Math.ceil(total * clamp(progress));
+
+    for (const s of sheets) {
+      const at = (t) => bez(s.p0, s.p1, s.p2, t);
+      const across = (t) => ({
+        x: Math.sin(t * Math.PI * 0.9) * w * 0.04,
+        y: s.width * (0.22 + 0.78 * Math.sin(Math.PI * t)),
+      });
+      const point = (u, t) => {
+        const a = at(t);
+        const d = across(t);
+        const bulge = Math.sin(Math.PI * u) * Math.sin(Math.PI * t) * h * 0.07;
+        return {
+          x: a.x + d.x * u + Math.sin(Math.PI * t) * w * 0.02 * u,
+          y: a.y + d.y * u - bulge,
+        };
+      };
+
+      ctx.strokeStyle = grad;
       ctx.lineWidth = 0.6;
-      ctx.globalAlpha = fade * Math.min(0.6, (t - 0.25) * 1.3);
-      ctx.beginPath();
-      for (let i = 0; i < particles.length; i += 11) {
-        const p = particles[i];
-        const x = lerp(p.hx * w, p.cx * w, organize);
-        const y = lerp(p.hy * h, p.cy * h, organize);
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo((x + cx) / 2 + 10, (y + cy) / 2 - 10, cx, cy);
-      }
-      ctx.stroke();
-    }
+      ctx.globalAlpha = s.alpha;
 
-    if (share > 0.05) {
-      ctx.strokeStyle = '#E2E0D9';
-      ctx.lineWidth = 0.6;
-      ctx.globalAlpha = fade * share * 0.8;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 0.1 * w, -0.4, Math.PI * 1.35);
-      ctx.arc(cx, cy, 0.18 * w, Math.PI * 0.15, Math.PI * 1.05);
-      ctx.stroke();
-    }
-
-    for (const p of particles) {
-      const driftX = Math.sin(time * 0.00022 * p.speed + p.phase) * 7 * (p.depth + 1);
-      const driftY = Math.cos(time * 0.00017 * p.speed + p.phase) * 7 * (p.depth + 1);
-      const fx = p.hx * w + driftX + parallaxX * (p.depth + 1) * 18;
-      const fy = p.hy * h + driftY + parallaxY * (p.depth + 1) * 18;
-      const ox = lerp(fx, p.cx * w + driftX * 0.4, organize);
-      const oy = lerp(fy, p.cy * h + driftY * 0.4, organize);
-      const x = lerp(ox, cx + Math.cos(p.angle) * p.rr * w + driftX * 0.15, share);
-      const y = lerp(oy, cy + Math.sin(p.angle) * p.rr * h + driftY * 0.15, share);
-      ctx.globalAlpha = fade * p.alpha * (1 - share * 0.12);
-      ctx.fillStyle = p.color;
-      if (p.size < 1) {
-        ctx.fillRect(x, y, p.size * 1.4, p.size * 1.4);
-      } else {
+      // ribs: across the sheet
+      for (let r = 0; r <= s.rows; r += 1) {
+        drawn += 1;
+        if (drawn > budget) break;
+        const t = r / s.rows;
         ctx.beginPath();
-        ctx.arc(x, y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        for (let c = 0; c <= s.cols * 2; c += 1) {
+          const u = c / (s.cols * 2);
+          const p = point(u, t);
+          if (c === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
       }
-    }
-
-    if (share > 0.3) {
-      ctx.globalAlpha = fade * share;
-      ctx.strokeStyle = '#1B1B1A';
-      ctx.lineWidth = 0.7;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#1B1B1A';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-      ctx.fill();
+      // rails: along the sheet
+      for (let c = 0; c <= s.cols; c += 1) {
+        drawn += 1;
+        if (drawn > budget) break;
+        const u = c / s.cols;
+        ctx.beginPath();
+        for (let r = 0; r <= s.rows * 2; r += 1) {
+          const t = r / (s.rows * 2);
+          const p = point(u, t);
+          if (r === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }
 
-  function updateTarget() {
-    const section = document.querySelector('.states');
-    if (!section) return;
-    const rect = section.getBoundingClientRect();
-    const passed = window.innerHeight - rect.top;
-    target = Math.max(0, Math.min(1, passed / (rect.height + window.innerHeight)));
-  }
+  /* ── shards (problem) ──────────────────────────────────── */
 
-  function loop(time) {
-    updateTarget();
-    current += (target - current) * 0.055;
-    px += (mx - px) * 0.04;
-    py += (my - py) * 0.04;
-    let fade = w < 700 ? 0.72 : 1;
-    const states = document.querySelector('.states');
-    const proof = document.querySelector('.proof');
-    const product = document.querySelector('.product');
-    if (states && states.getBoundingClientRect().bottom < 0) fade = Math.min(fade, 0.3);
-    if (proof) {
-      const top = proof.getBoundingClientRect().top;
-      if (top < h) fade = Math.min(fade, 0.28);
-    }
-    if (product) {
-      const top = product.getBoundingClientRect().top;
-      if (top < h) fade = Math.min(fade, Math.max(0.08, top / h));
-    }
-    draw(current, time, px, py, fade);
-    requestAnimationFrame(loop);
-  }
-
-  window.addEventListener('pointermove', (event) => {
-    mx = event.clientX / w - 0.5;
-    my = event.clientY / h - 0.5;
-  }, { passive: true });
-  for (const button of document.querySelectorAll('[data-copy], [data-copy-target]')) {
-    button.addEventListener('click', () => {
-      const target = button.getAttribute('data-copy-target');
-      const source = target ? document.querySelector(target) : null;
-      const text = source ? (source.textContent || '') : (button.getAttribute('data-copy') || '');
-      const copied = () => {
-        const original = button.textContent;
-        button.textContent = 'Copied';
-        setTimeout(() => { button.textContent = original; }, 1400);
-      };
-      // fallback: clipboard API needs a secure context + permission; file:// and
-      // locked-down browsers silently reject it. execCommand still works there.
-      const fallback = () => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        ta.remove();
-        if (ok) copied();
-      };
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).then(copied).catch(fallback);
-      } else {
-        fallback();
+  function buildShards(root) {
+    const layers = Array.from(root.querySelectorAll('.shard-layer'));
+    const rnd = seeded(20261203);
+    layers.forEach((layer, depth) => {
+      const n = [22, 20, 16][depth] || 16;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < n; i += 1) {
+        const s = document.createElement('span');
+        const size = (depth === 2 ? 90 : depth === 1 ? 56 : 34) * (0.5 + rnd() * 1.5);
+        s.style.setProperty('--x', `${(rnd() * 108 - 4).toFixed(2)}%`);
+        s.style.setProperty('--y', `${(rnd() * 108 - 4).toFixed(2)}%`);
+        s.style.setProperty('--w', `${size.toFixed(1)}px`);
+        s.style.setProperty('--h', `${(size * (0.55 + rnd() * 0.7)).toFixed(1)}px`);
+        s.style.setProperty('--r', `${((rnd() - 0.5) * 90).toFixed(1)}deg`);
+        s.style.setProperty('--a', (0.015 + rnd() * (depth === 2 ? 0.05 : 0.03)).toFixed(3));
+        frag.appendChild(s);
       }
+      layer.appendChild(frag);
+    });
+    return layers;
+  }
+
+  /* ── DOM wiring ────────────────────────────────────────── */
+
+  const hero = document.getElementById('hero');
+  const heroCanvas = document.getElementById('field');
+  const pivotCanvas = document.getElementById('pivot-field');
+  const pivotSection = document.getElementById('pivot');
+  const pivotSteps = Array.from(document.querySelectorAll('#pivot-steps li'));
+  const stageState = document.querySelector('[data-stage="state"]');
+  const stageT = document.querySelector('[data-stage="t"]');
+  const legend = Array.from(document.querySelectorAll('.stage-legend span'));
+  const telNodes = document.querySelector('[data-tel="nodes"]');
+  const telDensity = document.querySelector('[data-tel="density"]');
+  const telState = document.querySelector('[data-tel="state"]');
+  const progressBar = document.getElementById('progress-bar');
+  const nav = document.getElementById('nav');
+  const readout = document.querySelector('.readout');
+  const readoutSection = document.getElementById('readout-section');
+  const readoutField = document.getElementById('readout-field');
+  const readoutPct = document.getElementById('readout-pct');
+
+  const heroField = heroCanvas ? new Field(heroCanvas, { mode: 'hero', seed: 20261204, startT: 0.12 }) : null;
+  const pivotField = pivotCanvas ? new Field(pivotCanvas, { mode: 'pivot', seed: 771903, startT: 0 }) : null;
+
+  if (telNodes && heroField) telNodes.textContent = heroField.particles.length.toLocaleString('en-US');
+
+  const shardLayers = document.querySelector('.shards') ? buildShards(document.querySelector('.shards')) : [];
+
+  const mesh = document.getElementById('mesh');
+  let meshProgress = reduce ? 1 : 0;
+  let meshStarted = false;
+
+  // tabs
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const panes = new Map(tabs.map((tab) => [tab.dataset.tab, document.getElementById(tab.getAttribute('aria-controls'))]));
+  function selectTab(id, focus = false) {
+    tabs.forEach((tab) => {
+      const on = tab.dataset.tab === id;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus) tab.focus();
+    });
+    panes.forEach((pane, key) => { if (pane) pane.hidden = key !== id; });
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+    tab.addEventListener('keydown', (event) => {
+      const last = tabs.length - 1;
+      let next = null;
+      if (event.key === 'ArrowRight') next = index === last ? 0 : index + 1;
+      if (event.key === 'ArrowLeft') next = index === 0 ? last : index - 1;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = last;
+      if (next === null) return;
+      event.preventDefault();
+      selectTab(tabs[next].dataset.tab, true);
+    });
+  });
+
+  // copy
+  const MCP_SNIPPET = `{
+  "mcpServers": {
+    "gsc": {
+      "command": "npx",
+      "args": ["tsx", "<GSC_ROOT>/server/mcp/index.ts"],
+      "env": {
+        "GSC_API_URL": "http://127.0.0.1:8788",
+        "GSC_API_TOKEN": "<GSC_API_TOKEN>"
+      }
+    }
+  }
+}`;
+  function copyText(text, button) {
+    const done = () => {
+      const original = button.textContent;
+      button.textContent = '已复制';
+      window.setTimeout(() => { button.textContent = original; }, 1600);
+    };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { if (document.execCommand('copy')) done(); } catch { /* ignore */ }
+      ta.remove();
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+  document.querySelectorAll('[data-copy], [data-copy-snippet]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const snippet = button.getAttribute('data-copy-snippet');
+      const text = snippet === 'mcp' ? MCP_SNIPPET : (button.getAttribute('data-copy') || '');
+      copyText(text, button);
+    });
+  });
+
+  // relay
+  const relayData = [
+    { reads: '6 篇论文 · 4 条上下文', writes: 'findings / f1 · 12 条来源引用', lands: '提案 · 人确认后生效' },
+    { reads: 'findings ×3 · decisions ×2', writes: '技术路线 v1 · 7 个待解问题', lands: '提案 · 人确认后生效' },
+    { reads: '架构决策 ×5 · 接口契约', writes: '实现记录 · 变更说明', lands: '提案 · 人确认后生效' },
+    { reads: '全部成员 · 全部来源', writes: '版本 · 归属 · 授权范围', lands: '不覆盖原文 · 变更留痕' },
+  ];
+  const relayItems = Array.from(document.querySelectorAll('#relay-steps li'));
+  const relayReads = document.getElementById('relay-reads');
+  const relayWrites = document.getElementById('relay-writes');
+  const relayLands = document.getElementById('relay-lands');
+  relayItems.forEach((item, index) => {
+    item.querySelector('button').addEventListener('click', () => {
+      relayItems.forEach((other, i) => {
+        const on = i === index;
+        other.classList.toggle('is-active', on);
+        other.querySelector('button').setAttribute('aria-expanded', String(on));
+      });
+      const data = relayData[index];
+      if (relayReads) relayReads.textContent = data.reads;
+      if (relayWrites) relayWrites.textContent = data.writes;
+      if (relayLands) relayLands.textContent = data.lands;
+    });
+  });
+
+  // atlas
+  const atlasNodes = Array.from(document.querySelectorAll('.atlas-node'));
+  const atlasName = document.getElementById('atlas-readout-name');
+  const atlasStatus = document.getElementById('atlas-readout-status');
+  const atlasQ = document.getElementById('atlas-readout-q');
+  const atlasTime = document.getElementById('atlas-readout-time');
+  const atlasNote = document.getElementById('atlas-readout-note');
+  function selectAtlas(node) {
+    atlasNodes.forEach((other) => other.setAttribute('aria-pressed', String(other === node)));
+    const d = node.dataset;
+    if (atlasName) atlasName.textContent = d.name;
+    if (atlasStatus) atlasStatus.textContent = d.status;
+    if (atlasQ) atlasQ.textContent = `${d.questions} 个问题`;
+    if (atlasTime) atlasTime.textContent = `更新于 ${d.updated}`;
+    if (atlasNote) atlasNote.textContent = d.note;
+  }
+  atlasNodes.forEach((node, index) => {
+    node.setAttribute('aria-pressed', String(index === 0));
+    node.addEventListener('click', () => selectAtlas(node));
+    node.addEventListener('focus', () => selectAtlas(node));
+  });
+
+  // reveal
+  const revealTargets = [
+    ...document.querySelectorAll('.preview-head, .panel'),
+    ...document.querySelectorAll('.chapter-title, .chapter-copy, .idea-figure, .infra-copy, .mesh-wrap, .exp-head, .agent-graph'),
+    ...document.querySelectorAll('.stack-head, .stack-card, .quickstart'),
+    ...document.querySelectorAll('.relay-head, .cluster-card'),
+    ...document.querySelectorAll('.atlas-head, .atlas-map, .atlas-readout'),
+    ...document.querySelectorAll('.closing-inner'),
+  ];
+  revealTargets.forEach((el) => el.classList.add('pre'));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+    revealTargets.forEach((el) => io.observe(el));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('in'));
+  }
+
+  // nav current + readout label
+  const sectionEls = Array.from(document.querySelectorAll('[data-section]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-links a'));
+  const linkFor = (id) => navLinks.find((a) => a.getAttribute('href') === `#${id}`);
+
+  if ('IntersectionObserver' in window) {
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        navLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`));
+        if (readoutSection) readoutSection.textContent = entry.target.dataset.section || '';
+        if (readout) readout.classList.toggle('is-hidden', entry.target.dataset.dark === 'true');
+      });
+    }, { rootMargin: '-42% 0px -52% 0px' });
+    sectionEls.forEach((el) => spy.observe(el));
+
+    // highlight the parent nav item for nested sections
+    const map = { hero: '#hero', pivot: '#problem', preview: '#problem', problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', atlas: '#atlas', closing: '#atlas' };
+    const parentSpy = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const target = linkFor(map[entry.target.id]?.slice(1));
+        if (!target) return;
+        navLinks.forEach((a) => a.classList.toggle('is-current', a === target));
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    sectionEls.forEach((el) => parentSpy.observe(el));
+  }
+
+  // mesh reveal
+  if (mesh) {
+    const drawNow = () => drawMesh(mesh, meshProgress);
+    drawNow();
+    if (!reduce) {
+      const start = () => {
+        if (meshStarted) return;
+        meshStarted = true;
+        const t0 = performance.now();
+        const step = (now) => {
+          meshProgress = clamp((now - t0) / 1500);
+          drawNow();
+          if (meshProgress < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => { if (entry.isIntersecting) { start(); io.disconnect(); } });
+        }, { threshold: 0.2 });
+        io.observe(mesh);
+      } else {
+        start();
+      }
+    }
+    window.addEventListener('resize', () => drawMesh(mesh, meshProgress));
+  }
+
+  /* ── scroll loop ───────────────────────────────────────── */
+
+  let lastPct = -1;
+  let lastStage = -1;
+  let lastHeroState = '';
+  let targetHeroT = 0.12;
+  let targetPivotT = 0;
+  let heroOpacity = 1;
+  let lastTickText = 0;
+
+  const STAGE_NAMES = ['fragmented', 'structured', 'connected', 'field'];
+
+  function measure() {
+    const scrollY = window.scrollY || window.pageYOffset;
+    const vh = window.innerHeight;
+    const docH = document.documentElement.scrollHeight;
+    const pct = clamp(scrollY / Math.max(1, docH - vh));
+
+    if (progressBar) progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
+    if (nav) nav.classList.toggle('is-scrolled', scrollY > 24);
+    if (readoutPct) {
+      const p = String(Math.round(pct * 100)).padStart(3, '0');
+      if (p !== lastPct) { readoutPct.textContent = p; lastPct = p; }
+    }
+
+    if (hero && heroCanvas) {
+      const hr = hero.getBoundingClientRect();
+      const hp = clamp((vh * 0.55 - hr.top) / Math.max(1, hr.height * 0.9));
+      targetHeroT = 0.12 + hp * 0.4;
+      heroOpacity = clamp(1 - (scrollY / Math.max(1, hr.height * 0.7)) * 1.1);
+      heroCanvas.style.opacity = heroOpacity.toFixed(3);
+    }
+
+    if (pivotSection) {
+      const pr = pivotSection.getBoundingClientRect();
+      const raw = clamp((vh * 0.45 - pr.top) / Math.max(1, pr.height + vh * 0.1));
+      targetPivotT = smooth(raw);
+    }
+
+    if (shardLayers.length) {
+      const problem = document.getElementById('problem');
+      if (problem) {
+        const pr = problem.getBoundingClientRect();
+        const p = clamp((vh - pr.top) / (vh + pr.height));
+        shardLayers.forEach((layer, i) => {
+          layer.style.transform = `translate3d(0, ${((p - 0.5) * [46, 74, 108][i]).toFixed(1)}px, 0)`;
+        });
+      }
+    }
+  }
+
+  function paint(now) {
+    if (heroField) {
+      heroField.t = reduce ? targetHeroT : heroField.t + (targetHeroT - heroField.t) * 0.08;
+      if (heroOpacity > 0.01) heroField.draw(now);
+      if (telDensity) telDensity.textContent = (Math.pow(heroField.t, 2) * 0.46).toFixed(2);
+      const state = heroField.t < 0.28 ? 'fragmented' : heroField.t < 0.44 ? 'organizing' : 'structured';
+      if (state !== lastHeroState && telState) { telState.textContent = state; lastHeroState = state; }
+    }
+
+    if (pivotField) {
+      pivotField.t = reduce ? targetPivotT : pivotField.t + (targetPivotT - pivotField.t) * 0.07;
+      pivotField.draw(now);
+
+      const stage = pivotField.t < 0.2 ? 0 : pivotField.t < 0.5 ? 1 : pivotField.t < 0.78 ? 2 : 3;
+      if (stage !== lastStage) {
+        lastStage = stage;
+        const name = STAGE_NAMES[stage];
+        if (stageState) stageState.textContent = name;
+        if (readoutField) readoutField.textContent = `FIELD ${name.toUpperCase()}`;
+        legend.forEach((el, i) => el.classList.toggle('is-on', i === stage));
+        pivotSteps.forEach((el, i) => el.classList.toggle('is-active', i === stage));
+      }
+      if (stageT && now - lastTickText > 120) {
+        lastTickText = now;
+        stageT.textContent = `t ${pivotField.t.toFixed(2)}`;
+      }
+    }
+  }
+
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      measure();
+      if (reduce) paint(performance.now());
     });
   }
 
-  window.addEventListener('resize', resize);
-  resize();
-  /* staggered reveal — meaning: sections arrive, they don't pop */
-  const targets = document.querySelectorAll('.ease-row, .proof-item, .product-frame');
-  if ('IntersectionObserver' in window && !reduce) {
-    const io = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
-      }
-    }, { threshold: 0.12 });
-    for (const el of targets) io.observe(el);
-  } else {
-    for (const el of targets) el.classList.add('in');
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => {
+    heroField?.resize();
+    pivotField?.resize();
+    measure();
+    if (reduce) paint(performance.now());
+  });
+  if (pivotCanvas && 'ResizeObserver' in window) {
+    const ro = new ResizeObserver(() => { pivotField?.resize(); measure(); });
+    ro.observe(pivotCanvas);
   }
-  if (!reduce) requestAnimationFrame(loop);
+
+  measure();
+  if (reduce) {
+    paint(performance.now());
+  } else {
+    const loop = (now) => { paint(now); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
 })();
