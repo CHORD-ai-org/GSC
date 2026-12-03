@@ -1666,3 +1666,19 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** D-042（提案制）· `AUTH_AND_PIPELINES_PLAN.md`「CHORD owns sign-in / 身份共享、业务分离」·
   `GOALS_2026-11-23.md` G11 理解口径 · `AGENT_INTEGRATION_RESEARCH.md` §14 Q2。
 - **Status:** `DECIDED`
+
+## D-128 — 资料与资产模型：原料 / 原文 / 派生 / 附件（2026-12-03，P0）
+
+- **Decision:** 上传进来的文件分四个概念承载：**原料**（磁盘原始字节）、**原文**（条目 `content_text`，
+  派生条目承担）、**派生**（由原料产出的条目）、**附件**（`attached_to` 关系挂在母条目旁，不进 `cluster_members`）。
+  `raw.filecontent` 的 `content_text` 改为**可选**（视觉资产没有逐字文本）。
+- **Reasoning:** 「添加资料」要同时支持「必须保留视觉的文件」与「结构化后丢弃原件的文档」。
+  用字段枚举两种资产会把类型钉死在代码里（加音频/视频要改路由与 UI）；用「一个资产载体 + 可注册的派生管线 +
+  关系表达附属」才能扩展。丢弃原料不等于修改原文——原文是派生条目，受 D-014 保护，因此不冲突。
+- **Alternatives:** ① 新增 `object.asset` 类型（否决：关系/共享/搜索每处都要加分支）；
+  ② 用 `asset_kind` 字段区分视觉/文档（否决：与注册表成两处真相，改注册表时字段不同步）；
+  ③ 附件直接进 `cluster_members`（否决：一份带 8 图的访谈会塞进 9 个成员）。
+- **Consequences:** `requiredByType['raw.filecontent']` 去掉 `content_text`；新增关系种类 `attached_to`；
+  生命周期由 `decideRetention()` 统一判断（顺序：profile-keep → 全局开关 → 无 snapshot → 派生未完成 → 可丢）；
+  丢弃前必须写 `source_snapshots` 一行，缺了不许删。模型说明见 `docs/ASSET_MODEL.md`。
+- **Status:** `DECIDED` — 2026-12-03，P0 落地。
