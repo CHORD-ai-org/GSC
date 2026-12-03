@@ -48,6 +48,8 @@ export type Config = {
   /** 上线：生产由部署步骤单独跑迁移。运行角色只有 DML 权限时必须设 GSC_AUTO_MIGRATE=0，
       否则启动即 `permission denied for schema public` 直接崩。默认开（本地体验不变）。 */
   autoMigrate: boolean;
+  /** D-128：默认保留原件（丢弃不可逆）。验证一轮后再关。 */
+  keepOriginals: boolean;
 };
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
@@ -108,5 +110,6 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     chordJwksUrl: env.GSC_CHORD_JWKS_URL ?? '',
     chordAudience: env.GSC_CHORD_AUDIENCE ?? 'gsc',
     autoMigrate: env.GSC_AUTO_MIGRATE !== '0',
+    keepOriginals: env.GSC_KEEP_ORIGINALS !== '0',
   };
 }

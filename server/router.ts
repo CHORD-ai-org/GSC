@@ -67,7 +67,7 @@ import { createProposal, listProposals, rejectProposalsBulk, resolveProposalAppl
 import { proposeProjectBrief } from './agent/project-brief.ts';
 /* G10 M4/M5 — entity map + export self-check. */
 import { buildProjectExport } from './agent/export.ts';
-import { proposeEntityMap } from './agent/entities.ts';
+import { detectCqConflicts, proposeEntityMap } from './agent/entities.ts';
 import { ensureOutlineNodes, listOutline } from './repo/outline.ts';
 import { suggestTitles } from './agent/titler.ts';
 import {
@@ -151,6 +151,9 @@ import { storeTextFile } from './storage/local.ts';
 import { createAuthz } from './authz.ts';
 import type { RouteCtx, RouteResult, RouteSpec } from './pipeline.ts';
 import { dispatch, fail, knownRoutes, ok } from './pipeline.ts';
+import { MultipartError, readMultipart, type MultipartBody } from './http-multipart.ts';
+import { ingestFileBatch } from './assets/ingest.ts';
+import { makeStore } from './storage/store.ts';
 import { MCP_SERVER_INFO, MCP_TOOLS } from './mcp/tools.ts';
 /* PAYMENT_SYSTEM_PLAN batch B — PayPal channel; usdt reserved, not registered. */
 import { PayPalProvider } from './payments/paypal.ts';
@@ -1061,8 +1064,80 @@ async function hClusterEntities(ctx: RouteCtx): Promise<RouteResult> {
   const role = await ctx.authz.clusterRole(ctx.params[0]);
   if (!role) return fail('not_found', 'Cluster not found');
   if (role === 'view') return fail('forbidden', 'View-only share cannot propose entities');
-  const result = await proposeEntityMap(ctx.db, ctx.params[0]);
-  return ok({ ok: true, ...result }, 201);
+  const cluster = await getCluster(ctx.db, ctx.params[0]);
+  if (!cluster) return fail('not_found', 'Cluster not found');
+  const result = await proposeEntityMap(ctx.config, ctx.db, ctx.params[0], cluster.title);
+  if (!result.ok) return fail('contract', '项目里还没有材料，先放几份再抽实体');
+  return ok({ ...result }, 201);
+}
+
+/* D-128 — 上传资料。multipart 不走 JSON body 中间件，由本 handler 自己读流。 */
+async function hIngestFile(ctx: RouteCtx): Promise<RouteResult> {
+  const ctype = String(ctx.req.headers['content-type'] ?? '');
+  if (!ctype.includes('multipart/form-data')) return fail('contract', '需要 multipart/form-data 请求');
+  let parsed: MultipartBody;
+  try {
+    parsed = await readMultipart(ctx.req, { maxBytes: 80 * 1024 * 1024, maxFiles: 20 });
+  } catch (e) {
+    if (e instanceof MultipartError) return fail('contract', e.message);
+    throw e;
+  }
+  if (parsed.files.length === 0) return fail('contract', '没有收到文件');
+
+  const clusterId = (parsed.fields.cluster_id ?? '').trim() || undefined;
+  if (clusterId) {
+    const role = await ctx.authz.clusterRole(clusterId);
+    if (!role) return fail('not_found', 'Cluster not found');
+    if (role === 'view') return fail('forbidden', 'View-only share cannot add materials');
+  }
+  const result = await ingestFileBatch(ctx.db, ctx.config, parsed.files, { clusterId, ownerId: ctx.viewerId });
+  return ok({ ...result }, 201);
+}
+
+/* D-128 — 原文件字节。非成员一律 404（不泄露存在性）；原件已释放返回 410。 */
+async function hItemFile(ctx: RouteCtx): Promise<RouteResult> {
+  const id = ctx.params[0] ?? '';
+  if (!(await ctx.authz.canViewItem(id))) return fail('not_found', 'Item not found');
+  const item = await getItem(ctx.db, id);
+  if (!item) return fail('not_found', 'Item not found');
+  const ref = String(item.fields?.storage_ref ?? '');
+  if (!ref) return fail('not_found', 'Item has no stored file');
+
+  if (String(item.fields?.original_state ?? '') === 'discarded') {
+    ctx.res.writeHead(410, { 'content-type': 'application/json' });
+    ctx.res.end(JSON.stringify({ ok: false, kind: 'gone', message: '原文件已释放（摘录与元数据仍保留）', retryable: false }));
+    return;
+  }
+
+  let bytes: Buffer;
+  try {
+    ({ bytes } = await makeStore(ctx.config).get(ref));
+  } catch {
+    return fail('not_found', 'File is missing on disk');
+  }
+  const mime = String(item.fields?.mime_type ?? '') || 'application/octet-stream';
+  const svg = mime === 'image/svg+xml';
+  ctx.res.writeHead(200, {
+    'content-type': mime,
+    'content-length': String(bytes.length),
+    'cache-control': 'private, max-age=3600',
+    'x-content-type-options': 'nosniff',
+    ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
+  });
+  ctx.res.end(bytes);
+}
+
+/* G10 M4 — 冲突检测：只在同一能力问题的答案材料之间两两判断，不猜不编。 */
+async function hClusterConflicts(ctx: RouteCtx): Promise<RouteResult> {
+  const role = await ctx.authz.clusterRole(ctx.params[0]);
+  if (!role) return fail('not_found', 'Cluster not found');
+  if (role === 'view') return fail('forbidden', 'View-only share cannot run conflict checks');
+  const result = await detectCqConflicts(ctx.config, ctx.db, ctx.params[0]);
+  if (result.reason === 'no_llm_key') {
+    return fail('contract', '没有可用的模型 key，冲突检测不会靠猜：先配置模型再检查');
+  }
+  if (result.reason === 'no_cq') return fail('contract', '项目里还没有能力问题');
+  return ok({ ...result }, 201);
 }
 
 /* E7 — local invite link: owner mints a signed code, nobody needs CHORD login. */
@@ -2016,6 +2091,7 @@ export const ROUTES: RouteSpec[] = [
       { method: 'DELETE', handler: hContextDelete, idem: true },
     ],
   },
+  { pattern: /^\/api\/clusters\/([^/]+)\/conflicts$/, ops: [{ method: 'POST', handler: hClusterConflicts, idem: true }] },
   { pattern: /^\/api\/contexts\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hContextProfile }] },
   {
     pattern: /^\/api\/contexts\/([^/]+)\/members$/,
@@ -2088,6 +2164,9 @@ export const ROUTES: RouteSpec[] = [
       { method: 'DELETE', handler: hSourceDelete, idem: true },
     ],
   },
+  /* D-128：上传资料 + 读取原文件（不经 JSON body 中间件） */
+  { pattern: /^\/api\/ingest\/file$/, ops: [{ method: 'POST', handler: hIngestFile }] },
+  { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile }] },
   { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync }] },
   { pattern: /^\/api\/ingest\/url$/, ops: [{ method: 'POST', handler: hIngestUrl, body: true, idem: true }] },
   { pattern: /^\/api\/agent\/propose$/, ops: [{ method: 'POST', handler: hAgentPropose, body: true, idem: true }] },

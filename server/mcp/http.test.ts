@@ -19,12 +19,12 @@ function fakeReq(method: string, url: string, body?: unknown, auth?: string): In
   Object.assign(req, { method, url, headers: { ...(auth ? { authorization: `Bearer ${auth}` } : {}) } });
   return req;
 }
-function fakeRes(): ServerResponse & { body: string } {
+function fakeRes(): ServerResponse & { body: string; headers: Record<string, string> } {
   const res = {
     statusCode: 200, body: '', headers: {} as Record<string, string>,
     setHeader(this: { headers: Record<string, string> }, k: string, v: string) { this.headers[k] = String(v); },
     end(this: { body: string }, c?: string) { this.body = c ?? ''; },
-  } as unknown as ServerResponse & { body: string };
+  } as unknown as ServerResponse & { body: string; headers: Record<string, string> };
   return res;
 }
 
