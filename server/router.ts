@@ -154,6 +154,9 @@ import { dispatch, fail, knownRoutes, ok } from './pipeline.ts';
 import { MultipartError, readMultipart, type MultipartBody } from './http-multipart.ts';
 import { ingestFileBatch } from './assets/ingest.ts';
 import { makeStore } from './storage/store.ts';
+import { decideRetention, RETENTION_MESSAGE } from './assets/retention.ts';
+import { profileFor, resolveMime } from './assets/registry.ts';
+import { findAssetSnapshotId, markOriginalDiscarded, recordDiscardedOriginal } from './repo/assets.ts';
 import { MCP_SERVER_INFO, MCP_TOOLS } from './mcp/tools.ts';
 /* PAYMENT_SYSTEM_PLAN batch B — PayPal channel; usdt reserved, not registered. */
 import { PayPalProvider } from './payments/paypal.ts';
@@ -1092,6 +1095,51 @@ async function hIngestFile(ctx: RouteCtx): Promise<RouteResult> {
   }
   const result = await ingestFileBatch(ctx.db, ctx.config, parsed.files, { clusterId, ownerId: ctx.viewerId });
   return ok({ ...result }, 201);
+}
+
+/* D-128 — 释放原件。规则由 decideRetention 判定，不满足就 409 并说明原因（不静默跳过）。 */
+async function hItemDiscardOriginal(ctx: RouteCtx): Promise<RouteResult> {
+  const id = ctx.params[0] ?? '';
+  const denied = await ctx.authz.itemWriteDenied(id);
+  if (denied === 'hidden') return fail('not_found', 'Item not found');
+  if (denied === 'forbidden') return fail('forbidden', 'Read-only share cannot release originals');
+
+  const item = await getItem(ctx.db, id);
+  if (!item) return fail('not_found', 'Item not found');
+
+  const mime = resolveMime(String(item.fields?.mime_type ?? ''), String(item.fields?.filename ?? ''));
+  const profile = profileFor(mime, String(item.fields?.filename ?? ''));
+  const existingSnapshot = await findAssetSnapshotId(ctx.db, id);
+  const pendingProcessors = profile ? profile.processors.filter((p) => p !== 'text-layer' || !item.fields?.content_text) : [];
+
+  /* 先把凭据写出来（缺凭据不许丢），再判能不能丢。顺序在这里是安全边界。 */
+  let snapshotId = existingSnapshot;
+  const store = makeStore(ctx.config);
+  const ref = String(item.fields?.storage_ref ?? '');
+  let bytes: Buffer | null = null;
+  if (ref) {
+    try { bytes = (await store.get(ref)).bytes; } catch { bytes = null; }
+  }
+  if (!snapshotId) {
+    snapshotId = await recordDiscardedOriginal(ctx.db, item, bytes);
+  }
+
+  const decision = decideRetention({
+    profile,
+    originalState: String(item.fields?.original_state ?? ''),
+    hasSnapshot: Boolean(snapshotId),
+    pendingProcessors,
+    keepOriginals: ctx.config.keepOriginals,
+  });
+
+  if (decision.keepOriginal) {
+    const reason = decision.reason;
+    return fail('conflict', `${RETENTION_MESSAGE[reason]}（${reason}）`);
+  }
+
+  if (ref) await store.remove(ref);
+  await markOriginalDiscarded(ctx.db, id);
+  return ok({ ok: true, original_state: 'discarded', snapshot_id: snapshotId, freed_bytes: bytes?.length ?? 0 });
 }
 
 /* D-128 — 原文件字节。非成员一律 404（不泄露存在性）；原件已释放返回 410。 */
@@ -2167,6 +2215,7 @@ export const ROUTES: RouteSpec[] = [
   /* D-128：上传资料 + 读取原文件（不经 JSON body 中间件） */
   { pattern: /^\/api\/ingest\/file$/, ops: [{ method: 'POST', handler: hIngestFile }] },
   { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile }] },
+  { pattern: /^\/api\/items\/([^/]+)\/discard-original$/, ops: [{ method: 'POST', handler: hItemDiscardOriginal, idem: true }] },
   { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync }] },
   { pattern: /^\/api\/ingest\/url$/, ops: [{ method: 'POST', handler: hIngestUrl, body: true, idem: true }] },
   { pattern: /^\/api\/agent\/propose$/, ops: [{ method: 'POST', handler: hAgentPropose, body: true, idem: true }] },
