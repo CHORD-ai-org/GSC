@@ -15,6 +15,7 @@ import type { SourceDTO } from '../../src/lib/sources.ts';
 import { readSecret } from '../storage/secrets.ts';
 import { runGithubSync } from './github.ts';
 import { runSourceSync } from '../intel/pipeline.ts';
+import { runDriveSync } from '../connectors/sync-drive.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -43,11 +44,16 @@ export async function runDueSyncs(
   let failed = 0;
   for (const source of due) {
     try {
-      const token = readSecret(secretsDir, source.id);
-      if (source.kind === 'github') {
-        await runGithubSync(db, source, token);
+      if (source.kind === 'drive' || source.kind === 'dropbox') {
+        /* PLAN-11 M2：Drive 用 oauth_tokens（user 级），走自己的全量/增量逻辑。 */
+        await runDriveSync(db, config, source, { ownerId: source.owner_id ?? 'usr_local' });
       } else {
-        await runSourceSync(db, config, source, token);
+        const token = readSecret(secretsDir, source.id);
+        if (source.kind === 'github') {
+          await runGithubSync(db, source, token);
+        } else {
+          await runSourceSync(db, config, source, token);
+        }
       }
       await markSync(db, source.id, { ok: true });
       ok += 1;

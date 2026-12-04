@@ -28,6 +28,8 @@ function toDTO(row: SourceRow): SourceDTO {
     frequency: row.frequency as SourceFrequency,
     last_sync_at: row.last_sync_at ? row.last_sync_at.toISOString() : '',
     last_error: row.last_error,
+    cursor_at: row.cursor_at ? row.cursor_at.toISOString() : '',
+    owner_id: row.owner_id,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   };
@@ -109,4 +111,15 @@ export async function markSync(
       .set({ last_error: outcome.message, status: 'error', updated_at: now })
       .where(eq(sources.id, id));
   }
+}
+
+/** PLAN-11 M2：推进增量游标。与 markSync 分开——一次同步可能成功但游标没推进（无变化）。 */
+export async function setCursor(db: Database, id: string, cursor: string): Promise<void> {
+  await db.update(sources).set({ cursor, cursor_at: new Date() }).where(eq(sources.id, id));
+}
+
+/** 读游标：同步逻辑需要判断"首次全量"还是"增量"。 */
+export async function getCursor(db: Database, id: string): Promise<string> {
+  const rows = await db.select({ cursor: sources.cursor }).from(sources).where(eq(sources.id, id)).limit(1);
+  return rows[0]?.cursor ?? '';
 }

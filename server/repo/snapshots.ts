@@ -68,3 +68,13 @@ export async function latestSnapshotAtBySource(db: Database): Promise<Map<string
   }
   return map;
 }
+
+/** PLAN-11 M2：增量同步去重——同一个 externalId + 同一个版本 hash 就说明没变，不必下载。 */
+export async function hasSnapshot(db: Database, externalId: string, contentHash: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: sourceSnapshots.id })
+    .from(sourceSnapshots)
+    .where(and(eq(sourceSnapshots.external_id, externalId), eq(sourceSnapshots.content_hash, contentHash)))
+    .limit(1);
+  return rows.length > 0;
+}

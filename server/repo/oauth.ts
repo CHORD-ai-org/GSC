@@ -30,3 +30,15 @@ export async function hasOauthToken(db: Database, userId: string, provider: stri
     .limit(1);
   return rows.length > 0;
 }
+
+export type OauthTokenRecord = { access_token: string; refresh_token: string | null; scope: string | null };
+
+/** PLAN-11：连接器要用 token 调云盘 API，需要读回来（X 只用 has，没读）。 */
+export async function getOauthToken(db: Database, userId: string, provider: string): Promise<OauthTokenRecord | undefined> {
+  const rows = await db
+    .select({ access_token: oauthTokens.access_token, refresh_token: oauthTokens.refresh_token, scope: oauthTokens.scope })
+    .from(oauthTokens)
+    .where(and(eq(oauthTokens.user_id, userId), eq(oauthTokens.provider, provider)))
+    .limit(1);
+  return rows[0];
+}
