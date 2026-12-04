@@ -28,13 +28,14 @@
     constructor(canvas, opts) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.opts = opts;
+      this.opts = opts || {};
       this.w = 1;
       this.h = 1;
-      this.t = opts.startT ?? 0;
+      this.t = this.opts.startT ?? 0;
       this.particles = [];
       this.links = [];
-      this.chords = [];
+      this.arcs = [];
+      this.cards = [];
       this.resize();
     }
 
@@ -56,87 +57,109 @@
     build() {
       const { w, h } = this;
       const mode = this.opts.mode || 'hero';
-      const rnd = seeded(this.opts.seed || 20261204);
-      const count = w < 700 ? 260 : w < 1200 ? 460 : 700;
+      const rnd = seeded(this.opts.seed || 20261205);
+      const count = w < 700 ? 300 : w < 1200 ? (mode === 'hero' ? 620 : 480) : (mode === 'hero' ? 980 : 640);
 
-      // lattice geometry: a centered grid occupying ~62% x 56%
-      const gw = w * (mode === 'pivot' ? 0.78 : 0.5);
+      const gw = w * (mode === 'pivot' ? 0.78 : 0.56);
       const gh = h * (mode === 'pivot' ? 0.72 : 0.6);
       const cols = Math.max(6, Math.round(Math.sqrt((count * gw) / gh)));
       const rows = Math.max(4, Math.ceil(count / cols));
       const cellW = gw / cols;
       const cellH = gh / rows;
-      const left = w / 2 - gw / 2 + (mode === 'hero' ? w * 0.1 : 0);
+      const left = w / 2 - gw / 2 + (mode === 'hero' ? w * 0.07 : 0);
       const top = h / 2 - gh / 2;
 
-      const cx = left + gw / 2;
-      const cy = top + gh / 2;
+      const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+      const GREYS = ['#9C9A92', '#B7B4AB', '#CFCCC3'];
+      const ACCENT = ['#536FE8', '#8A79CE', '#67BFC4', '#D58A56'];
 
+      this.cx = w / 2;
+      this.cy = h / 2;
       this.particles = [];
       for (let i = 0; i < count; i += 1) {
         const col = i % cols;
-        const row = Math.floor(i / cols);
-        const fx = mode === 'hero'
-          ? (rnd() < 0.8 ? 0.42 + rnd() * 0.58 : 0.2 + rnd() * 0.3) * w
-          : (0.04 + rnd() * 0.92) * w;
-        const fy = mode === 'hero'
-          ? (0.04 + rnd() * 0.92) * h
-          : (0.05 + rnd() * 0.9) * h;
-        const gx = left + (col + 0.5) * cellW + (rnd() - 0.5) * cellW * 0.08;
-        const gy = top + (row + 0.5) * cellH + (rnd() - 0.5) * cellH * 0.08;
+        const row = (i / cols) | 0;
+        let fx;
+        let fy;
+        if (mode === 'hero') {
+          if (w < 700) {
+            fx = (0.45 + rnd() * 0.55) * w;
+            fy = (0.42 + rnd() * 0.55) * h;
+          } else if (rnd() < 0.86) {
+            fx = (0.71 + gauss() * 0.19) * w;
+            fy = (0.4 + gauss() * 0.29) * h;
+          } else {
+            fx = (0.26 + rnd() * 0.72) * w;
+            fy = (0.05 + rnd() * 0.9) * h;
+          }
+          fx = Math.min(w * 1.02, Math.max(w * 0.28, fx));
+          fy = Math.min(h * 0.98, Math.max(0, fy));
+        } else {
+          fx = (0.03 + rnd() * 0.94) * w;
+          fy = (0.04 + rnd() * 0.92) * h;
+        }
+        const z = rnd();
+        const accent = rnd() < 0.055;
         const ring = i % 4;
-        const angle = i * 2.399963;
-        const radius = (0.15 + ring * 0.085) * Math.min(w, h) * (0.86 + rnd() * 0.11);
-        const accentRoll = rnd();
-        const accent = accentRoll < (mode === 'hero' ? 0.11 : 0.16);
-        const depth = i % 9 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
         this.particles.push({
-          fx, fy, gx, gy, col, row, ring,
-          rx: cx + Math.cos(angle) * radius * 1.28,
-          ry: cy + Math.sin(angle) * radius * 0.92,
-          size: depth === 2 ? 2.2 + rnd() * 1.1 : depth === 1 ? 1.2 + rnd() * 0.9 : 0.7 + rnd() * 0.7,
-          color: accent ? ACCENTS[Math.floor(rnd() * 4)] : GRAYS[depth],
-          alpha: depth === 2 ? 0.9 : depth === 1 ? 0.62 : 0.4,
+          fx,
+          fy,
+          gx: left + (col + 0.5) * cellW,
+          gy: top + (row + 0.5) * cellH,
+          ang: i * 2.399963,
+          ring,
+          rbase: (0.16 + ring * 0.085) * Math.min(w, h) * (0.9 + rnd() * 0.14),
+          z,
+          size: 1.05 + z * 2.1,
+          alpha: 0.38 + z * 0.5,
+          color: accent ? ACCENT[(rnd() * 4) | 0] : GREYS[(rnd() * 3) | 0],
+          delay: (col / cols) * 0.22 + (row / rows) * 0.16,
           phase: rnd() * Math.PI * 2,
-          speed: 0.1 + rnd() * 0.22,
-          depth,
+          speed: 0.5 + rnd(),
+          col,
+          row,
         });
       }
 
-      this.planes = [];
-      // eslint-disable-next-line no-constant-condition -- 保留结构以便后续加开关
-      if (true) {
-        const planeCount = mode === 'hero' ? (w < 700 ? 7 : 13) : 9;
-        for (let i = 0; i < planeCount; i += 1) {
-          const pw = 26 + rnd() * 96;
-          this.planes.push({
-            x: (mode === 'hero'
-              ? (rnd() < 0.55 ? 0.4 + rnd() * 0.26 : 0.68 + rnd() * 0.3)
-              : 0.06 + rnd() * 0.88) * w,
-            y: (mode === 'hero'
-              ? (rnd() < 0.55 ? 0.06 + rnd() * 0.86 : 0.03 + rnd() * 0.4)
-              : 0.05 + rnd() * 0.9) * h,
-            w: pw,
-            h: pw * (0.5 + rnd() * 0.5),
-            rot: (rnd() - 0.5) * 0.9,
-            a: 0.009 + rnd() * 0.016,
-            phase: rnd() * Math.PI * 2,
-          });
+      this.links = [];
+      for (let i = 0; i < this.particles.length; i += 1) {
+        const p = this.particles[i];
+        if (p.col < cols - 1 && i + 1 < this.particles.length) {
+          this.links.push([i, i + 1, Math.max(p.delay, this.particles[i + 1].delay)]);
+        }
+        if (p.row < rows - 1 && i + cols < this.particles.length) {
+          this.links.push([i, i + cols, Math.max(p.delay, this.particles[i + cols].delay)]);
         }
       }
 
-      this.linkPairs = [];
-      for (let i = 0; i < this.particles.length; i += 1) {
-        const p = this.particles[i];
-        if (p.col < cols - 1 && i + 1 < this.particles.length) this.linkPairs.push([i, i + 1]);
-        if (p.row < rows - 1 && i + cols < this.particles.length) this.linkPairs.push([i, i + cols]);
+      this.arcs = [];
+      for (let k = 0; k < 8; k += 1) {
+        const a = (rnd() * count) | 0;
+        const pa = this.particles[a];
+        const dc = 2 + ((rnd() * 5) | 0);
+        const dr = ((rnd() * 5) | 0) - 2;
+        const b = (pa.row + dr) * cols + (pa.col + dc);
+        if (b < 0 || b >= count) continue;
+        const pb = this.particles[b];
+        const dist = Math.hypot(pb.gx - pa.gx, pb.gy - pa.gy);
+        this.arcs.push([a, b, dist * 0.34]);
       }
-      this.chordPairs = [];
-      for (let i = 0; i < this.particles.length; i += 47) {
-        this.chordPairs.push([i, (i + Math.floor(this.particles.length / 2)) % this.particles.length]);
+
+      this.cards = [];
+      const cardCount = w < 700 ? 0 : 7;
+      for (let i = 0; i < cardCount; i += 1) {
+        this.cards.push({
+          x: (w < 700 ? 0.5 + rnd() * 0.42 : 0.42 + rnd() * 0.54) * w,
+          y: (w < 700 ? 0.56 + rnd() * 0.34 : 0.1 + rnd() * 0.8) * h,
+          w: 42 + rnd() * 46,
+          h: 26 + rnd() * 22,
+          rot: (rnd() - 0.5) * 0.24,
+          phase: rnd() * 6.28,
+        });
       }
-      this.center = { x: cx, y: cy };
+
       this.cols = cols;
+      this.rows = rows;
     }
 
     draw(time) {
@@ -146,121 +169,145 @@
 
       const t = this.t;
       const drift = reduce ? 0 : 1;
-      if (this.planes.length) {
-        for (const pl of this.planes) {
-          const dx = Math.sin(time * 0.00016 + pl.phase) * 10 * drift;
-          const dy = Math.cos(time * 0.00012 + pl.phase) * 8 * drift;
-          ctx.save();
-          ctx.translate(pl.x + dx, pl.y + dy);
-          ctx.rotate(pl.rot);
-          ctx.globalAlpha = pl.a * (1 - smooth(clamp((t - 0.38) / 0.22)));
-          ctx.fillStyle = '#171717';
-          ctx.fillRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
-          ctx.globalAlpha = pl.a * 2.2 * (1 - smooth(clamp((t - 0.38) / 0.22)));
-          ctx.strokeStyle = '#171717';
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
-          ctx.restore();
+      const pGrid = smooth(clamp((t - 0.06) / 0.44));
+      const pRing = smooth(clamp((t - 0.72) / 0.28));
+      const pArc = smooth(clamp((t - 0.46) / 0.2)) * (1 - smooth(clamp((t - 0.76) / 0.12)));
+      const tick = time * 0.00011;
+
+      const local = (p) => clamp((pGrid - p.delay * 0.5) / 0.55);
+      const place = (p) => {
+        const l = local(p);
+        const ease = l * l * (3 - 2 * l);
+        const calm = 1 - l * 0.85;
+        const dx = Math.sin(tick * p.speed + p.phase) * 6 * calm * drift;
+        const dy = Math.cos(tick * p.speed * 0.8 + p.phase) * 5 * calm * drift;
+        let x = lerp(p.fx + dx, p.gx, ease);
+        let y = lerp(p.fy + dy, p.gy, ease);
+        if (pRing > 0) {
+          const spin = p.ang + tick * (p.ring % 2 ? 1.4 : -1.4) * drift;
+          const rx = this.cx + Math.cos(spin) * p.rbase * 1.3;
+          const ry = this.cy + Math.sin(spin) * p.rbase * 0.94;
+          x = lerp(x, rx, pRing);
+          y = lerp(y, ry, pRing);
+        }
+        return [x, y, l];
+      };
+
+      // fragment cards: pieces of paper, gone once structure forms
+      if (this.cards.length) {
+        const ca = (1 - pGrid) * (this.opts.mode === 'hero' ? 0.85 : 0.5);
+        if (ca > 0.01) {
+          for (const c of this.cards) {
+            const float = Math.sin(tick * 0.6 + c.phase) * 3 * drift;
+            ctx.save();
+            ctx.translate(c.x, c.y + float);
+            ctx.rotate(c.rot);
+            ctx.globalAlpha = ca;
+            ctx.strokeStyle = '#B4B0A7';
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h);
+            ctx.globalAlpha = ca * 0.55;
+            ctx.beginPath();
+            ctx.moveTo(-c.w / 2 + 7, -3);
+            ctx.lineTo(c.w / 2 - 7, -3);
+            ctx.moveTo(-c.w / 2 + 7, 5);
+            ctx.lineTo(c.w / 2 - 12, 5);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // the field: three rings, drawn last-ish
+      if (t > 0.62) {
+        const a = smooth(clamp((t - 0.62) / 0.24));
+        ctx.strokeStyle = '#C9C4DC';
+        ctx.lineWidth = 0.7;
+        for (let ring = 0; ring <= 3; ring += 1) {
+          const rr = (0.16 + ring * 0.085) * Math.min(w, h);
+          ctx.globalAlpha = a * (ring === 0 ? 0.14 : 0.36);
+          ctx.beginPath();
+          ctx.ellipse(this.cx, this.cy, rr * 1.3, rr * 0.94, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.globalAlpha = 1;
       }
-      const pGrid = smooth(clamp((t - 0.04) / 0.31));
-      const pRing = smooth(clamp((t - 0.78) / 0.22));
-
-      const calm = drift * (1 - pGrid * 0.9);
-      const pos = (p) => {
-        const dx = Math.sin(time * 0.00022 * p.speed + p.phase) * 5 * (p.depth + 1) * calm;
-        const dy = Math.cos(time * 0.00018 * p.speed + p.phase) * 5 * (p.depth + 1) * calm;
-        let x = lerp(p.fx + dx, p.gx, pGrid);
-        let y = lerp(p.fy + dy, p.gy, pGrid);
-        x = lerp(x, p.rx + dx * 0.4, pRing);
-        y = lerp(y, p.ry + dy * 0.4, pRing);
-        return [x, y];
-      };
 
       const cache = new Array(this.particles.length);
 
-      // structure: lattice edges (only once the field starts to organize)
-      if (t > 0.2 && pGrid > 0.05) {
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = '#D2D0C7';
-        ctx.globalAlpha = smooth(clamp((t - 0.24) / 0.16)) * (1 - smooth(clamp((t - 0.78) / 0.1))) * 0.3;
-        ctx.beginPath();
-        for (const [a, b] of this.linkPairs) {
-          if (!cache[a]) cache[a] = pos(this.particles[a]);
-          if (!cache[b]) cache[b] = pos(this.particles[b]);
-          ctx.moveTo(cache[a][0], cache[a][1]);
-          ctx.lineTo(cache[b][0], cache[b][1]);
-        }
-        ctx.stroke();
-      }
-
-      // association: long chords
-      if (t > 0.5) {
-        const alpha = smooth(clamp((t - 0.52) / 0.1)) * (1 - smooth(clamp((t - 0.8) / 0.08))) * 0.42;
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = '#BEB9D6';
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        for (const [a, b] of this.chordPairs) {
-          if (!cache[a]) cache[a] = pos(this.particles[a]);
-          if (!cache[b]) cache[b] = pos(this.particles[b]);
-          const [x1, y1] = cache[a];
-          const [x2, y2] = cache[b];
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 48, x2, y2);
-        }
-        ctx.stroke();
-      }
-
-      // the field itself: concentric structure
-      if (t > 0.8) {
-        const a = smooth(clamp((t - 0.8) / 0.2));
-        const { x, y } = this.center;
-        ctx.strokeStyle = '#CFCBE0';
+      // lattice: only edges whose both ends have settled
+      if (t > 0.16) {
+        ctx.strokeStyle = '#D0CDC3';
         ctx.lineWidth = 0.7;
-        for (let ring = 0; ring <= 3; ring += 1) {
-          const rr = (0.15 + ring * 0.085) * Math.min(w, h);
-          ctx.globalAlpha = a * (ring === 0 ? 0.16 : 0.42);
+        for (const [ia, ib, delay] of this.links) {
+          const l = clamp((pGrid - delay * 0.5) / 0.55);
+          if (l < 0.6) continue;
+          if (!cache[ia]) cache[ia] = place(this.particles[ia]);
+          if (!cache[ib]) cache[ib] = place(this.particles[ib]);
+          ctx.globalAlpha = ((l - 0.6) / 0.4) * (1 - pRing) * 0.26;
           ctx.beginPath();
-          ctx.ellipse(x, y, rr * 1.28, rr * 0.92, 0, 0, Math.PI * 2);
+          ctx.moveTo(cache[ia][0], cache[ia][1]);
+          ctx.lineTo(cache[ib][0], cache[ib][1]);
           ctx.stroke();
         }
+      }
+
+      // association: a handful of long arcs
+      if (pArc > 0.02) {
+        ctx.strokeStyle = '#8A79CE';
+        ctx.lineWidth = 0.8;
+        ctx.globalAlpha = pArc * 0.34;
+        ctx.beginPath();
+        for (const [ia, ib, bow] of this.arcs) {
+          if (!cache[ia]) cache[ia] = place(this.particles[ia]);
+          if (!cache[ib]) cache[ib] = place(this.particles[ib]);
+          const [x1, y1] = cache[ia];
+          const [x2, y2] = cache[ib];
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2;
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(mx - (y2 - y1) * 0.12, my - bow, x2, y2);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
       // particles
       for (let i = 0; i < this.particles.length; i += 1) {
         const p = this.particles[i];
-        const [x, y] = cache[i] || pos(p);
-        ctx.globalAlpha = p.alpha * (1 - pRing * 0.1) * 0.82;
+        const [x, y, l] = cache[i] || place(p);
+        const size = p.size * (1 - pRing * 0.18);
+        ctx.globalAlpha = p.alpha * (0.5 + 0.5 * Math.min(1, l * 1.6)) * (1 - pRing * 0.06);
         ctx.fillStyle = p.color;
-        if (p.size < 1.1) {
-          ctx.fillRect(x, y, p.size * 1.5, p.size * 1.5);
+        if (size < 1.2) {
+          ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
         } else {
           ctx.beginPath();
-          ctx.arc(x, y, p.size * (1 - pRing * 0.15), 0, Math.PI * 2);
+          ctx.arc(x, y, size / 2 + 0.4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // the field core
-      if (t > 0.72) {
-        const a = smooth(clamp((t - 0.72) / 0.24));
-        const { x, y } = this.center;
-        ctx.globalAlpha = a * 0.85;
+      // core marker
+      if (t > 0.8) {
+        const a = smooth(clamp((t - 0.8) / 0.2));
+        const { cx, cy } = this;
         ctx.strokeStyle = '#171717';
-        ctx.lineWidth = 0.7;
+        ctx.lineWidth = 0.8;
+        ctx.globalAlpha = a * 0.85;
         ctx.beginPath();
-        ctx.arc(x, y, 15, 0, Math.PI * 2);
+        ctx.moveTo(cx - 26, cy); ctx.lineTo(cx - 14, cy);
+        ctx.moveTo(cx + 14, cy); ctx.lineTo(cx + 26, cy);
+        ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy - 14);
+        ctx.moveTo(cx, cy + 14); ctx.lineTo(cx, cy + 26);
         ctx.stroke();
-        ctx.globalAlpha = a * 0.5;
         ctx.beginPath();
-        ctx.arc(x, y, 34, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.globalAlpha = a;
         ctx.fillStyle = '#171717';
         ctx.beginPath();
-        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
