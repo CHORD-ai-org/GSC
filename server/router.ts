@@ -155,6 +155,10 @@ import { MultipartError, readMultipart, type MultipartBody } from './http-multip
 import { ingestFileBatch } from './assets/ingest.ts';
 import { makeStore } from './storage/store.ts';
 import { decideRetention, RETENTION_MESSAGE } from './assets/retention.ts';
+import { newVerifier as newPkceVerifier } from './integrations/google-oauth.ts';
+import { connectorFor } from './connectors/index.ts';
+import { getOauthToken } from './repo/oauth.ts';
+import { runDriveSync } from './connectors/sync-drive.ts';
 import { profileFor, resolveMime } from './assets/registry.ts';
 import { findAssetSnapshotId, markOriginalDiscarded, recordDiscardedOriginal } from './repo/assets.ts';
 import { MCP_SERVER_INFO, MCP_TOOLS } from './mcp/tools.ts';
@@ -1057,7 +1061,7 @@ async function hClusterBriefCreate(ctx: RouteCtx): Promise<RouteResult> {
 
 /* G10 M5 — export only after the three self-checks are computed. */
 async function hClusterExport(ctx: RouteCtx): Promise<RouteResult> {
-  const result = await buildProjectExport(ctx.db, ctx.params[0] ?? '');
+  const result = await buildProjectExport(ctx.db, ctx.params[0] ?? '', makeStore(ctx.config));
   if (!result) return fail('not_found', 'Cluster not found');
   return ok({ ok: true, export: result });
 }
@@ -1387,10 +1391,15 @@ async function hSourceSync(ctx: RouteCtx): Promise<RouteResult> {
   if (!source) return fail('not_found', 'Source not found');
   if (source.status === 'paused') return fail('conflict', 'Source is paused');
   try {
-    const token = readSecret(secretsDir, source.id);
-    const result = source.kind === 'github'
-      ? await runGithubSync(db, source, token)
-      : await runSourceSync(db, config, source, token);
+    /* PLAN-11 M2：drive 用 oauth_tokens（user 级）而不是 source 级 secret。 */
+    const result = source.kind === 'drive' || source.kind === 'dropbox'
+      ? await runDriveSync(db, config, source, { ownerId: ctx.viewerId })
+      : await (async () => {
+          const token = readSecret(secretsDir, source.id);
+          return source.kind === 'github'
+            ? runGithubSync(db, source, token)
+            : runSourceSync(db, config, source, token);
+        })();
     await markSync(db, source.id, { ok: true });
     return ok({ ok: true, result });
   } catch (e) {
@@ -1825,6 +1834,153 @@ async function hTtsSpeak(ctx: RouteCtx): Promise<void> {
   }
 }
 
+/* PLAN-11 · 云端连接器（M1 手动导入 + M3 多 provider）。
+   provider 从路径取（google | dropbox），行为全在 FileConnector 里，这里只做 HTTP 编排。 */
+const connectorVerifierByState = new Map<string, { verifier: string; provider: string; at: number }>();
+
+function connectorRedirectUri(ctx: RouteCtx, provider: string): string {
+  const host = (ctx.req.headers.host as string) ?? '127.0.0.1:8793';
+  return `http://${host}/api/auth/${provider}/callback`;
+}
+
+/** 未配置/未知 provider 都在这里挡掉，各 handler 不再重复判断。 */
+function requireConnector(ctx: RouteCtx): { provider: string; connector: NonNullable<ReturnType<typeof connectorFor>> } {
+  const provider = ctx.params[0] ?? '';
+  const connector = connectorFor(provider);
+  if (!connector) throw new ApiFailure('not_found', `不支持的连接器：${provider}`);
+  if (!connector.configured(ctx.config)) {
+    const env = provider === 'google' ? 'GSC_GOOGLE_CLIENT_ID/SECRET' : 'GSC_DROPBOX_APP_KEY/SECRET';
+    throw new ApiFailure('contract', `${provider} 未配置（${env} 缺失）`);
+  }
+  return { provider, connector };
+}
+
+async function hConnectorStatus(ctx: RouteCtx): Promise<RouteResult> {
+  const provider = ctx.params[0] ?? '';
+  const connector = connectorFor(provider);
+  return ok({
+    ok: true,
+    supported: Boolean(connector),
+    configured: connector ? connector.configured(ctx.config) : false,
+    connected: connector ? await hasOauthToken(ctx.db, ctx.viewerId, provider) : false,
+  });
+}
+
+async function hConnectorStart(ctx: RouteCtx): Promise<void> {
+  let provider = '';
+  let connector: ReturnType<typeof connectorFor>;
+  try {
+    const resolved = requireConnector(ctx);
+    provider = resolved.provider;
+    connector = resolved.connector;
+  } catch {
+    /* 302 型端点的错误也要能看懂：跳回设置页带错误码，而不是吐 JSON。 */
+    ctx.res.statusCode = 302;
+    ctx.res.setHeader('location', `/onboarding?${provider || 'connector'}=unconfigured`);
+    ctx.res.end();
+    return;
+  }
+  const state = randomUUID();
+  const verifier = newPkceVerifier();
+  connectorVerifierByState.set(state, { verifier, provider, at: Date.now() });
+  for (const [k, v] of connectorVerifierByState) if (Date.now() - v.at > 600_000) connectorVerifierByState.delete(k);
+  ctx.res.statusCode = 302;
+  ctx.res.setHeader('location', connector!.authorizeUrl(ctx.config, connectorRedirectUri(ctx, provider), verifier, state));
+  ctx.res.end();
+}
+
+async function hConnectorCallback(ctx: RouteCtx): Promise<void> {
+  const provider = ctx.params[0] ?? '';
+  const uuid = new URL(ctx.req.url ?? '/', 'http://connector');
+  const code = uuid.searchParams.get('code');
+  const state = uuid.searchParams.get('state') ?? '';
+  const entry = connectorVerifierByState.get(state);
+  ctx.res.statusCode = 302;
+  if (!code || !entry || entry.provider !== provider) {
+    ctx.res.setHeader('location', `/onboarding?${provider}=error`);
+    ctx.res.end();
+    return;
+  }
+  try {
+    const connector = connectorFor(provider);
+    if (!connector) throw new Error('unsupported');
+    const token = await connector.exchangeCode(ctx.config, code, entry.verifier, connectorRedirectUri(ctx, provider));
+    await saveOauthToken(ctx.db, ctx.viewerId, provider, token.access_token, token.refresh_token, token.scope);
+    connectorVerifierByState.delete(state);
+    ctx.res.setHeader('location', `/onboarding?${provider}=ok`);
+  } catch {
+    ctx.res.setHeader('location', `/onboarding?${provider}=error`);
+  }
+  ctx.res.end();
+}
+
+/** 取一个能用的 access token。云盘 token 一小时过期，每次刷新最省心（refresh 不耗配额）。 */
+async function connectorAccessToken(ctx: RouteCtx, provider: string, connector: NonNullable<ReturnType<typeof connectorFor>>): Promise<string> {
+  const row = await getOauthToken(ctx.db, ctx.viewerId, provider);
+  if (!row) throw new ApiFailure('unauthorized', `还没连接 ${provider}`);
+  if (!row.refresh_token) return row.access_token;
+  try {
+    const t = await connector.refreshToken(ctx.config, row.refresh_token);
+    await saveOauthToken(ctx.db, ctx.viewerId, provider, t.access_token, row.refresh_token, t.scope ?? row.scope ?? undefined);
+    return t.access_token;
+  } catch {
+    return row.access_token;
+  }
+}
+
+async function hConnectorFiles(ctx: RouteCtx): Promise<RouteResult> {
+  const { provider, connector } = requireConnector(ctx);
+  const token = await connectorAccessToken(ctx, provider, connector);
+  const result = await connector.list(ctx.config, token, {
+    ...(ctx.url.searchParams.get('q') ? { q: ctx.url.searchParams.get('q') as string } : {}),
+    ...(ctx.url.searchParams.get('folder') ? { folder: ctx.url.searchParams.get('folder') as string } : {}),
+    ...(ctx.url.searchParams.get('pageToken') ? { pageToken: ctx.url.searchParams.get('pageToken') as string } : {}),
+  });
+  return ok({ ok: true, provider, ...result });
+}
+
+/** 导入用户勾选的文件：下载字节 → 与本地拖拽完全同一条入库路径（PLAN-10）。 */
+async function hConnectorImport(ctx: RouteCtx): Promise<RouteResult> {
+  const { provider, connector } = requireConnector(ctx);
+  const body = (ctx.body ?? {}) as { files?: unknown; clusterId?: unknown };
+  const picked = Array.isArray(body.files) ? body.files : [];
+  const wanted = picked
+    .map((row) => row as { id?: unknown; name?: unknown; mime?: unknown; mimeType?: unknown; path?: unknown; version?: unknown })
+    .filter((r) => typeof r.id === 'string' && typeof r.name === 'string')
+    .map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      mime: typeof r.mime === 'string' ? r.mime : (typeof r.mimeType === 'string' ? r.mimeType : ''),
+      version: typeof r.version === 'string' ? r.version : '',
+      ...(typeof r.path === 'string' ? { path: r.path } : {}),
+    }));
+  if (wanted.length === 0) return fail('contract', '没有选中任何文件');
+  if (wanted.length > 20) return fail('contract', '一次最多导入 20 个文件');
+
+  const clusterId = typeof body.clusterId === 'string' ? body.clusterId : undefined;
+  if (clusterId) {
+    const role = await ctx.authz.clusterRole(clusterId);
+    if (!role) return fail('not_found', 'Cluster not found');
+    if (role === 'view') return fail('forbidden', 'View-only share cannot add materials');
+  }
+
+  const token = await connectorAccessToken(ctx, provider, connector);
+  const downloaded: { field: string; filename: string; mime: string; bytes: Buffer }[] = [];
+  const rejected: { filename: string; reason: string; detail?: string }[] = [];
+  for (const f of wanted) {
+    try {
+      const got = await connector.download(ctx.config, token, f);
+      downloaded.push({ field: 'files', filename: got.name, mime: got.mime || f.mime, bytes: got.bytes });
+    } catch (e) {
+      rejected.push({ filename: f.name, reason: 'download_failed', detail: e instanceof Error ? e.message.slice(0, 120) : 'unknown' });
+    }
+  }
+  if (downloaded.length === 0) return ok({ ok: true, items: [], rejected }, 201);
+
+  const result = await ingestFileBatch(ctx.db, ctx.config, downloaded, { clusterId, ownerId: ctx.viewerId });
+  return ok({ ok: true, provider, items: result.items, rejected: [...rejected, ...result.rejected] }, 201);
+}
+
 /* U4：X OAuth 2.0（PKCE）——未配置如实上报；verifier 进程级暂存。 */
 const X_PROVIDER = 'x';
 const xVerifierByState = new Map<string, { verifier: string; at: number }>();
@@ -2214,6 +2370,12 @@ export const ROUTES: RouteSpec[] = [
   },
   /* D-128：上传资料 + 读取原文件（不经 JSON body 中间件） */
   { pattern: /^\/api\/ingest\/file$/, ops: [{ method: 'POST', handler: hIngestFile }] },
+  /* PLAN-11：云端连接器（google | dropbox）。加第三家只改 CONNECTORS 表。 */
+  { pattern: /^\/api\/auth\/([a-z]+)\/status$/, ops: [{ method: 'GET', handler: hConnectorStatus }] },
+  { pattern: /^\/api\/auth\/([a-z]+)\/start$/, ops: [{ method: 'GET', handler: hConnectorStart }] },
+  { pattern: /^\/api\/auth\/([a-z]+)\/callback$/, ops: [{ method: 'GET', handler: hConnectorCallback }] },
+  { pattern: /^\/api\/connectors\/([a-z]+)\/files$/, ops: [{ method: 'GET', handler: hConnectorFiles }] },
+  { pattern: /^\/api\/connectors\/([a-z]+)\/import$/, ops: [{ method: 'POST', handler: hConnectorImport, body: true, idem: true }] },
   { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile }] },
   { pattern: /^\/api\/items\/([^/]+)\/discard-original$/, ops: [{ method: 'POST', handler: hItemDiscardOriginal, idem: true }] },
   { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync }] },
