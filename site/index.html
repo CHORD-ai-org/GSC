@@ -10,7 +10,7 @@
 <meta property="og:description" content="AI 每次都在重新认识你。GSC 让它记住。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Source+Serif+4:opsz,wght@8..60,300..600&family=Noto+Serif+SC:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -79,12 +79,23 @@
   </section>
 
   <!-- ───────────── 01 · 统领全局 ───────────── -->
-  <section class="pivot sheet" id="pivot" aria-labelledby="pivot-title" data-section="01 / CONTEXT FIELD">
-    <header class="pivot-head">
-      <p class="eyebrow">在这里统领全局</p>
-      <p class="pivot-pre">所以，我们推出了</p>
-      <h2 class="display-lg" id="pivot-title">Global Shared<br>Context</h2>
-      <p class="pivot-lede">它不是又一个 AI 应用，也不是一段更长的记忆。它是智能系统下面那一层：一份关于你、你的工作、你的世界的共同上下文。</p>
+  <section class="statement sheet" id="lead" aria-labelledby="lead-title" data-section="01 / THE FIELD">
+    <div class="statement-top mono">
+      <span>01 — 统领</span>
+      <span class="statement-mark">Context Field</span>
+    </div>
+    <h2 class="statement-type" id="lead-title">在这里<br>统领全局</h2>
+    <div class="statement-foot">
+      <p class="statement-sub">所以，我们推出了 <em>Global Shared Context</em></p>
+      <p class="statement-lede">它不是又一个 AI 应用，也不是一段更长的记忆。它是智能系统下面那一层：一份关于你、你的工作、你的世界的共同上下文。</p>
+    </div>
+  </section>
+
+  <!-- ───────────── 四态场 ───────────── -->
+  <section class="pivot sheet" id="pivot" aria-labelledby="pivot-title" data-section="02 / CONTEXT FIELD">
+    <header class="pivot-head pivot-head--compact">
+      <p class="eyebrow">The Field / 四种状态</p>
+      <h2 class="pivot-title" id="pivot-title">信息从碎片开始，<br>收敛成一份上下文。</h2>
     </header>
 
     <div class="pivot-stage">
@@ -456,13 +467,20 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
   </section>
 
   <!-- ───────────── CLUSTER 接力 ───────────── -->
-  <section class="relay sheet" id="relay" aria-labelledby="relay-title" data-section="06 / HANDOFF">
-    <div class="relay-head">
-      <p class="eyebrow">The Cluster / 接力</p>
-      <h2 id="relay-title">一个伟大的项目<br>应该如何接力？</h2>
-      <p class="relay-sub">GSC 给出了答案。</p>
+  <section class="statement statement--tight sheet" id="relay" aria-labelledby="relay-title" data-section="08 / HANDOFF">
+    <div class="statement-top mono">
+      <span>The Cluster — 接力</span>
+      <span class="statement-mark">Example Project</span>
     </div>
+    <h2 class="statement-type statement-type--m" id="relay-title">一个伟大的项目<br>应该如何接力？</h2>
+    <div class="statement-foot">
+      <p class="statement-sub">GSC 给出了答案。</p>
+      <p class="statement-lede">四个角色，一份上下文。研究、规划、编码各自只做一段，但谁都能接着上一个人停下的地方往下走。</p>
+    </div>
+  </section>
 
+  <section class="relay sheet" id="relay-card" aria-label="接力示例" data-section="08 / HANDOFF">
+    <p class="eyebrow relay-kicker">The handoff / 四段接力</p>
     <article class="cluster-card">
       <header class="cluster-head">
         <span class="chip mono">Example Project</span>
@@ -596,7 +614,8 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
 
 <nav class="layers" aria-label="页面层级">
   <a href="#hero" data-layer><i></i><span class="mono">首屏</span></a>
-  <a href="#pivot" data-layer><i></i><span class="mono">统领</span></a>
+  <a href="#lead" data-layer><i></i><span class="mono">统领</span></a>
+  <a href="#pivot" data-layer><i></i><span class="mono">四态</span></a>
   <a href="#preview" data-layer><i></i><span class="mono">界面</span></a>
   <a href="#problem" data-layer><i></i><span class="mono">问题</span></a>
   <a href="#idea" data-layer><i></i><span class="mono">想法</span></a>

@@ -119,7 +119,7 @@
             w: pw,
             h: pw * (0.5 + rnd() * 0.5),
             rot: (rnd() - 0.5) * 0.9,
-            a: 0.012 + rnd() * 0.022,
+            a: 0.009 + rnd() * 0.016,
             phase: rnd() * Math.PI * 2,
           });
         }
@@ -232,7 +232,7 @@
       for (let i = 0; i < this.particles.length; i += 1) {
         const p = this.particles[i];
         const [x, y] = cache[i] || pos(p);
-        ctx.globalAlpha = p.alpha * (1 - pRing * 0.1) * 0.92;
+        ctx.globalAlpha = p.alpha * (1 - pRing * 0.1) * 0.82;
         ctx.fillStyle = p.color;
         if (p.size < 1.1) {
           ctx.fillRect(x, y, p.size * 1.5, p.size * 1.5);
@@ -595,11 +595,13 @@
 
   if ('IntersectionObserver' in window) {
     // nested sections resolve to the nearest navigable parent
-    const map = { hero: null, pivot: null, preview: null, problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', atlas: '#atlas', closing: null };
+    const map = { hero: null, lead: null, pivot: null, preview: null, problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: null };
+    const railMap = { hero: '#hero', lead: '#lead', pivot: '#pivot', preview: '#preview', problem: '#problem', idea: '#idea', infrastructure: '#infrastructure', experience: '#experience', stack: '#stack', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: '#closing' };
     const parentSpy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        layerLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${entry.target.id}`));
+        const railHref = railMap[entry.target.id];
+        layerLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === railHref));
         const mapped = map[entry.target.id] || '';
         const target = linkFor(mapped.slice(1));
         if (!target) {

@@ -1721,3 +1721,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `site/field.js`（错峰 reveal / pane dissolve / copy success / relay 文本交换）。
 - **Status:** `DECIDED` — 2026-12-04，22 张截图 0 错误 0 溢出；三处微交互（页签溶解、复制成功态、
   接力详情交换）与 relay sticky 均实测。
+
+## D-131 — 展示字改衬线（Anthropic 取向）+ 重要句子独占整屏（2026-12-04）
+
+- **Decision:** 展示级文字（hero / 章节标题 / 独白 / 收束 / 卡片里的引语）从 Inter 改用
+  **Source Serif 4 + Noto Serif SC**，字重 400；正文与 UI 保持 Inter + Noto Sans SC，技术标注保持
+  IBM Plex Mono。新增 `.statement` 层：一屏只放一句话（「在这里统领全局」「一个伟大的项目应该如何接力？」），
+  字号 clamp(64, 12.2vw, 184)，是整页最大的字；原四态段与接力卡各自退回自己的层。
+- **Reasoning:** 创始人指定「字体使用 anthropic serif」——Anthropic 的排版是 Styrene（无衬线 UI）+
+  Tiempos（衬线标题）的双声部。Tiempos/Copernicus 是商业字体，取最接近的自由替代 Source Serif 4；
+  中文配 Noto Serif SC（思源宋体），同一气质。衬线把「研究机构 / 独立出版物」立住，无衬线的巨大字重
+  则始终像 SaaS。重要句子上整屏、放到最大，是回应「为重要的文字单独预留界面」——一句话独占一屏，
+  不和画布、卡片争注意力。
+- **Alternatives:** ① 继续用 Inter 只调字重（否决：仍是产品页气质）；② Instrument Serif（否决：过高对比、
+  窄，长中文句会碎）；③ 用商业字体本地打包（否决：授权与体积）。
+- **Consequences:** 字体请求多了两个家族（CJK 按 unicode-range 切片，断网回落系统衬线）；衬线行高与字距
+  单独调（-0.035em / 0.87）；`.statement` 与 `.sheet` 同源，仍受「层叠」规则约束；导航「接力」指向
+  独白层，接力卡为 `#relay-card`。
+- **Related:** `SITE_REBUILD_PLAN.md` §8 · `site/index.html`（`#lead` / `#relay`）· `site/styles.css`
+  （`--serif` / `.statement*`）· D-129/D-130。
+- **Status:** `DECIDED` — 2026-12-04，25 张截图 0 错误 0 溢出；独白层 1440/390 两档实测。

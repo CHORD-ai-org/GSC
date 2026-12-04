@@ -76,7 +76,18 @@ Status: `EXECUTED` — 2026-12-04。来源：`OITS Repo/The-Throes/相关笔记/
 - **禁忌**：`.sheet` 不加 `overflow: hidden`（会杀掉 pivot 的 sticky 舞台）；sticky 元素不要放在
   带 transform/filter 动画的祖先里（relay 卡片因此只让 head/close 入场）。
 
-## 7. 红线
+## 7. 字体与整屏独白（2026-12-04 增补，D-131）
+
+- **字体**：展示字 `Source Serif 4` + `Noto Serif SC`（400，字距 -.035em，行高 .87–.98）；
+  正文 `Inter` + `Noto Sans SC`；技术标注 `IBM Plex Mono`。对应 Anthropic 的 Tiempos / Styrene 双声部，
+  用自由字体替代（Tiempos 是商业授权）。
+- **整屏独白 `.statement`**：一屏一句话，`clamp(64px, 12.2vw, 184px)`，是全页最大字号；
+  顶部 mono 索引 + 底部一句说明，除此之外什么都不放。现有两层：`#lead`（在这里统领全局）、
+  `#relay`（一个伟大的项目应该如何接力？），后者小一档（`.statement-type--m`）。
+- **让位规则**：四态场标题降到 26–44px，接力卡不再自带大标题；大字号只属于独白层与首屏。
+- **移动端**：独白层 `min-height: 88svh`，底部说明由两栏改单栏；字重保持 400。
+
+## 8. 红线
 
 - 不做卡片拼盘；每段构图不同，靠节奏（深/浅/面/场）区分。
 - 不加假的客户 logo、假指标、假进度百分比；研究状态用文字标签。

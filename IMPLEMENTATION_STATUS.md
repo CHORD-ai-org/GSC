@@ -1040,3 +1040,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 修：`.relay-detail` 的 `position: sticky` 被后面的基础规则覆盖（grid-template 也被重置为 3 列）→ 合并规则，
   sticky 恢复，详情栏 253px 高、行程 172px。
 - 验证：22 张截图 0 JS 错误 / 0 横向溢出；页签、复制、接力、图集、relay sticky 全部实测。
+
+## 2026-12-04 · 衬线展示字与整屏独白（D-131）
+
+- 展示字换成 Source Serif 4 + Noto Serif SC（400）；正文 Inter，标注 IBM Plex Mono。
+- 新增两个 `.statement` 整屏层：`#lead`（在这里统领全局，全页最大字号 184px）、`#relay`（接力之问）；
+  四态场标题降到 26–44px，接力卡拆成 `#relay-card` 独立层。
+- 修：`.pivot-head--compact` 被后面的 `.pivot-head` 栅格规则覆盖（同权重、后写胜）→ 用双类提高权重。
+- 修：移动端独白底部说明两栏挤成短行 → 改单栏；表格行 meta/time 同行左右分布，行高 100→69px。
+- 验证：25 张截图（1440/834/390 + reduced-motion）0 JS 错误 / 0 横向溢出；层索引在每层正确高亮。

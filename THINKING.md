@@ -2,7 +2,11 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **官网改为层叠滚动（2026-12-04，D-130）**：每个 section 是一个 sheet——负边距压住上一层、顶部圆角 +
+> Status: **官网字体改衬线 + 重要句子独占整屏（2026-12-04，D-131）**：展示字改
+> `Source Serif 4 + Noto Serif SC`（400）对应 Anthropic 的 Tiempos 气质，正文仍 Inter、标注仍 Plex Mono；
+> 新增 `.statement` 层——一屏只放一句，「在这里统领全局」为全页最大字号（clamp 到 184px），
+> 「一个伟大的项目应该如何接力？」同样独占一屏，四态场与接力卡各自退回本层。25 张截图 0 错误 0 溢出。
+> Prior: **官网改为层叠滚动（2026-12-04，D-130）**：每个 section 是一个 sheet——负边距压住上一层、顶部圆角 +
 > 向上投影 + 1px 边缘线，旧层从接缝透出；右侧 11 条层索引（current 加长显示名称）。动效切到
 > transitions.dev token（500/400/250/150ms、12px、3px blur 交叉溶解、40ms 错峰），三处微交互：
 > 页签溶解 / 复制成功回弹 / 接力详情交换。禁忌已记：`.sheet` 不加 overflow:hidden、sticky 不放进带动画的祖先。

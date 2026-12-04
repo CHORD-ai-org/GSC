@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9426;
-const BASE = process.argv[2] || 'http://127.0.0.1:8099';
+const BASE = (process.argv[2] || 'http://127.0.0.1:8099') + '/?v=' + Date.now();
 const OUT = path.resolve(process.cwd(), 'site/shots');
 const PROFILE = path.resolve(process.cwd(), '.chrome-shot/profile-site');
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
@@ -66,8 +66,9 @@ try {
   }
   const go = (sel, extra = 0) => `(()=>{const el=document.querySelector('${sel}');if(!el)return 'missing';const y=el.getBoundingClientRect().top+window.scrollY+${extra};window.scrollTo({top:y,behavior:'instant'});return y;})()`;
   await shot('v2-desktop-hero', 1440, 900, null, false);
-  await shot('v2-desktop-pivot-a', 1440, 900, go('#pivot', 120), false);
-  await shot('v2-desktop-pivot-b', 1440, 900, go('#pivot', 900), false);
+  await shot('v2-desktop-lead', 1440, 900, go('#lead'), false);
+  await shot('v2-desktop-pivot-a', 1440, 900, go('#pivot', 160), false);
+  await shot('v2-desktop-pivot-b', 1440, 900, go('#pivot', 980), false);
   await shot('v2-desktop-preview', 1440, 900, go('#preview'), false);
   await shot('v2-desktop-problem', 1440, 900, go('#problem'), false);
   await shot('v2-desktop-idea', 1440, 900, go('#idea'), false);
@@ -75,11 +76,13 @@ try {
   await shot('v2-desktop-exp', 1440, 900, go('#experience'), false);
   await shot('v2-desktop-stack', 1440, 900, go('#stack'), false);
   await shot('v2-desktop-relay', 1440, 900, go('#relay'), false);
+  await shot('v2-desktop-relay-card', 1440, 900, go('#relay-card'), false);
   await shot('v2-desktop-atlas', 1440, 900, go('#atlas'), false);
   await shot('v2-desktop-closing', 1440, 900, go('#closing'), false);
   await shot('v2-tablet-hero', 834, 1050, null, false);
   await shot('v2-mobile-hero', 390, 844, null, false);
   await shot('v2-mobile-stack', 390, 844, go('#stack'), false);
+  await shot('v2-mobile-lead', 390, 844, go('#lead'), false);
   await shot('v2-mobile-pivot', 390, 844, go('#pivot', 380), false);
   await shot('v2-mobile-preview', 390, 844, go('#preview'), false);
   await shot('v2-mobile-relay', 390, 844, go('#relay'), false);
