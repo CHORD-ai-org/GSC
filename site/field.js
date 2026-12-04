@@ -457,56 +457,6 @@
     });
   });
 
-  // copy
-  const MCP_SNIPPET = `{
-  "mcpServers": {
-    "gsc": {
-      "command": "npx",
-      "args": ["tsx", "<GSC_ROOT>/server/mcp/index.ts"],
-      "env": {
-        "GSC_API_URL": "http://127.0.0.1:8788",
-        "GSC_API_TOKEN": "<GSC_API_TOKEN>"
-      }
-    }
-  }
-}`;
-  function copyText(text, button) {
-    const done = () => {
-      if (button.dataset.busy === '1') return;
-      button.dataset.busy = '1';
-      const original = button.textContent;
-      button.textContent = '已复制';
-      button.classList.add('is-copied');
-      window.setTimeout(() => {
-        button.textContent = original;
-        button.classList.remove('is-copied');
-        delete button.dataset.busy;
-      }, 1600);
-    };
-    const fallback = () => {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { if (document.execCommand('copy')) done(); } catch { /* ignore */ }
-      ta.remove();
-    };
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(fallback);
-    } else {
-      fallback();
-    }
-  }
-  document.querySelectorAll('[data-copy], [data-copy-snippet]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const snippet = button.getAttribute('data-copy-snippet');
-      const text = snippet === 'mcp' ? MCP_SNIPPET : (button.getAttribute('data-copy') || '');
-      copyText(text, button);
-    });
-  });
-
   // relay
   const relayData = [
     { reads: '6 篇论文 · 4 条上下文', writes: 'findings / f1 · 12 条来源引用', lands: '提案 · 人确认后生效' },
@@ -558,6 +508,84 @@
     node.addEventListener('click', () => selectAtlas(node));
     node.addEventListener('focus', () => selectAtlas(node));
   });
+
+  // integration map
+  const intData = {
+    mcp: {
+      kind: 'MCP / stdio',
+      title: '一条命令，写进宿主配置',
+      desc: '重启之后 11 个工具就能用：搜索、取条目、读画像、看变更。写入只产生提案，等你确认。',
+      cmd: 'npx gsc init --host=codex',
+    },
+    cli: {
+      kind: 'CLI / gsc',
+      title: '把一个目录接到一个集群',
+      desc: '记住这个目录属于哪个项目；下次开工，宿主自己把上下文带上，不用你复述。',
+      cmd: 'gsc link clu_xxxx',
+    },
+    http: {
+      kind: 'HTTP / v1',
+      title: '任何语言都能接',
+      desc: 'GET 读条目、集群、画像；写入永远是一个待确认的提案，令牌决定能碰什么。',
+      cmd: 'GET /api/v1/items',
+    },
+    hosts: {
+      kind: '宿主插件 / 4 hosts',
+      title: '会话结束就交回去',
+      desc: 'WorkBuddy、Codex、opencode、Claude Code 的薄壳已经写好：收尾时推送，开工时先读。',
+      cmd: 'gsc sync-context',
+    },
+  };
+  const intNodes = Array.from(document.querySelectorAll('.int-node'));
+  const intPaths = Array.from(document.querySelectorAll('.int-links path'));
+  const intKind = document.getElementById('int-kind');
+  const intTitle = document.getElementById('int-title');
+  const intDesc = document.getElementById('int-desc');
+  const intCmd = document.getElementById('int-cmd');
+  const intPanel = document.querySelector('.integration-panel');
+  function selectInt(key, focus = false) {
+    const data = intData[key];
+    if (!data) return;
+    intNodes.forEach((node) => {
+      const on = node.dataset.int === key;
+      node.classList.toggle('is-on', on);
+      node.setAttribute('aria-pressed', String(on));
+      if (on && focus) node.focus();
+    });
+    intPaths.forEach((path) => path.classList.toggle('is-on', path.dataset.for === key));
+    if (intPanel) intPanel.classList.add('is-swapping');
+    window.setTimeout(() => {
+      if (intKind) intKind.textContent = data.kind;
+      if (intTitle) intTitle.textContent = data.title;
+      if (intDesc) intDesc.textContent = data.desc;
+      if (intCmd) intCmd.textContent = data.cmd;
+      if (intPanel) intPanel.classList.remove('is-swapping');
+    }, 110);
+  }
+  intNodes.forEach((node) => {
+    node.addEventListener('click', () => selectInt(node.dataset.int));
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectInt(node.dataset.int, true);
+      }
+    });
+  });
+
+  // sheet depth: the layer below recedes as the next one covers it
+  const depthSheets = Array.from(document.querySelectorAll('.sheet'))
+    .filter((el) => el.id !== 'pivot' && el.id !== 'relay-card');
+  const measureSheets = () => {
+    for (const el of depthSheets) {
+      let y = 0;
+      let node = el;
+      while (node) { y += node.offsetTop; node = node.offsetParent; }
+      el.__top = y;
+      el.__h = el.offsetHeight;
+    }
+  };
+  measureSheets();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureSheets);
 
   // reveal
   const revealTargets = [
@@ -698,6 +726,21 @@
   }
 
   function paint(now) {
+    // dynamic layering
+    if (!reduce && depthSheets.length) {
+      const vh = window.innerHeight;
+      const sy = window.scrollY || window.pageYOffset;
+      for (const el of depthSheets) {
+        if (el.__top == null) continue;
+        const top = el.__top - sy;
+        const cover = clamp(-top / (el.__h * 0.55));
+        const enter = clamp((top - vh * 0.12) / (vh * 0.88));
+        const shift = cover * 36 + enter * 26;
+        el.style.transform = `translateY(${shift.toFixed(1)}px)`;
+        el.style.setProperty('--dim', (cover * 0.34 + enter * 0.09).toFixed(3));
+      }
+    }
+
     if (heroField) {
       heroField.t = reduce ? targetHeroT : heroField.t + (targetHeroT - heroField.t) * 0.08;
       if (heroOpacity > 0.01) heroField.draw(now);

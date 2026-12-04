@@ -1049,3 +1049,15 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 修：`.pivot-head--compact` 被后面的 `.pivot-head` 栅格规则覆盖（同权重、后写胜）→ 用双类提高权重。
 - 修：移动端独白底部说明两栏挤成短行 → 改单栏；表格行 meta/time 同行左右分布，行高 100→69px。
 - 验证：25 张截图（1440/834/390 + reduced-motion）0 JS 错误 / 0 横向溢出；层索引在每层正确高亮。
+
+## 2026-12-04 · 去矩形、交互接入图、视差层深（D-132）
+
+- 全站撤掉方框：`.panel` / `.cluster-card` / `.relay-detail` / `.atlas-map` / `.stage` / `.idea-figure`
+  的边框与底色改发丝线或透明；`.tag` / `.status` 改成带圆点的文字；按钮与 chip 改胶囊；
+  列表选中态用 `inset 2px` 墨线。
+- 接入段重做：`<svg class="integration-map">` 四节点 + 曲线 + 中心圆，节点可点（键盘可操作），
+  右侧说明同步切换；MCP JSON 与 quickstart 全部移除（`mcpServers` 在页面中已不存在）。
+- 层深：`depthSheets` 每帧算 `cover`（top 越过 0 起算）与 `enter`，写 `translateY` + `--dim`；
+  去掉缩放（实测整层缩放会在两侧露出纸边）。
+- 字重：`.mono` 与全部小标签 500；正文段落 400。
+- 验证：25 张截图 0 JS 错误 / 0 横向溢出；节点点击（HTTP）实测 kind/title/cmd/曲线同步；Access 页签无 JSON。

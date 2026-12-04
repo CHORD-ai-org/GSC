@@ -57,7 +57,7 @@
       </div>
 
       <aside class="hero-side">
-        <p class="hero-lede">GSC 是一层独立的 Context Infrastructure。你散落在对话、文档和项目里的信息，在这里被组织成一份持续存在、可被任何 Agent 读取的上下文。</p>
+        <p class="hero-lede">你说过的话、读过的材料、做过的决定，都在这里。换一个 Agent，它接着用。</p>
         <div class="hero-actions">
           <a class="btn btn-dark" href="#stack">开始使用 <span aria-hidden="true">↗</span></a>
           <a class="link-arrow" href="#pivot">它怎么运转 <span aria-hidden="true">↓</span></a>
@@ -87,7 +87,7 @@
     <h2 class="statement-type" id="lead-title">在这里<br>统领全局</h2>
     <div class="statement-foot">
       <p class="statement-sub">所以，我们推出了 <em>Global Shared Context</em></p>
-      <p class="statement-lede">它不是又一个 AI 应用，也不是一段更长的记忆。它是智能系统下面那一层：一份关于你、你的工作、你的世界的共同上下文。</p>
+      <p class="statement-lede">GSC 不替你聊天。它把你说过的话、读过的材料、做过的决定留下来，下一个 Agent 直接拿去用。</p>
     </div>
   </section>
 
@@ -95,7 +95,7 @@
   <section class="pivot sheet" id="pivot" aria-labelledby="pivot-title" data-section="02 / CONTEXT FIELD">
     <header class="pivot-head pivot-head--compact">
       <p class="eyebrow">The Field / 四种状态</p>
-      <h2 class="pivot-title" id="pivot-title">信息从碎片开始，<br>收敛成一份上下文。</h2>
+      <h2 class="pivot-title" id="pivot-title">碎片先归位，<br>关系才看得见。</h2>
     </header>
 
     <div class="pivot-stage">
@@ -140,13 +140,12 @@
   <section class="preview sheet" id="preview" aria-labelledby="preview-title" data-section="01 / PREVIEW">
     <div class="preview-head">
       <p class="eyebrow">Page Preview / 产品界面</p>
-      <h2 id="preview-title">把分散的信息，<br>组织成一个可持续使用的系统。</h2>
-      <p class="preview-sub">下面四个面看的是同一份上下文。它们不是功能清单——是它可以被查看的四种方式。</p>
+      <h2 id="preview-title">同一份材料，<br>四个面。</h2>
+      <p class="preview-sub">资料、上下文、关系组、权限。页签换的是看法，不是数据。</p>
     </div>
 
     <div class="panel">
       <div class="panel-bar">
-        <span class="panel-dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="mono">gsc / workspace</span>
         <span class="mono panel-bar-right">preview</span>
       </div>
@@ -210,15 +209,8 @@
               <span class="mono">token</span><code>gsc_pat_••••••••••</code>
               <span class="mono scope">gsc.read · gsc.propose</span>
             </div>
-            <pre class="code"><code>{
-  "mcpServers": {
-    "gsc": {
-      "command": "npx",
-      "args": ["tsx", "&lt;GSC_ROOT&gt;/server/mcp/index.ts"]
-    }
-  }
-}</code></pre>
-            <p class="panel-note mono">stdio · 无账号 · 无插件市场</p>
+            <p class="access-desc">配置写进宿主，重启就能用。没有账号，也没有插件市场。</p>
+            <p class="panel-note mono">stdio · 11 tools · 写只走提案</p>
           </div>
           <div class="access-right">
             <p class="mono access-label">11 tools</p>
@@ -260,7 +252,7 @@
         <div class="idea-copy">
           <h2 id="idea-title" class="chapter-title">What if context<br>could outlive<br>conversations?</h2>
           <p class="zh">如果人的信息、知识、项目和历史能够持续存在，并形成可以被理解的结构呢？</p>
-          <p class="body">不是一句更长的系统提示，也不是一份更大的聊天记录。是一份独立于模型、独立于宿主的上下文：可以被检索、被引用、被交接，也可以在你换掉工具之后继续存在。</p>
+          <p class="body">不用把它塞进更长的系统提示，也不用翻聊天记录。上下文放在外面，随时能取；换掉工具，它还在。</p>
         </div>
         <figure class="idea-figure" aria-hidden="true">
           <svg viewBox="0 0 760 520" fill="none" class="structure-svg">
@@ -353,49 +345,45 @@
         <h2 id="exp-title" class="chapter-title">One context.<br>Different agents.</h2>
         <div class="exp-copy">
           <p class="zh">不同 Agent 能够在授权范围内使用共同的 Context，延续彼此的工作。</p>
-          <p class="body">研究 Agent 产出的发现，是规划 Agent 的输入；规划 Agent 的技术决策，是编码 Agent 的前提。换掉其中任何一个，项目不必重来。</p>
+          <p class="body">研究 Agent 把论文和出处留在项目里。规划 Agent 打开就看到，接着写路线。编码 Agent 再打开，先看路线和已经踩过的坑。</p>
         </div>
       </div>
 
       <div class="agent-graph">
         <div class="agent-column">
-          <div class="agent-tile">
+          <div class="agent-row">
             <span class="agent-logo agent-logo--codex"><img src="assets/logos/openai.svg" alt=""></span>
-            <div><strong>Codex</strong><span class="mono">scope · read + propose</span></div>
+            <div><strong>Codex</strong><span class="mono">read + propose</span></div>
           </div>
-          <div class="agent-tile">
+          <div class="agent-row">
             <span class="agent-logo"><img src="assets/logos/opencode.svg" alt=""></span>
-            <div><strong>opencode</strong><span class="mono">scope · read + propose</span></div>
+            <div><strong>opencode</strong><span class="mono">read + propose</span></div>
           </div>
-          <div class="agent-tile">
+          <div class="agent-row">
             <span class="agent-logo"><img src="assets/logos/workbuddy.svg" alt=""></span>
-            <div><strong>WorkBuddy</strong><span class="mono">scope · read + propose</span></div>
+            <div><strong>WorkBuddy</strong><span class="mono">read + propose</span></div>
           </div>
         </div>
 
-        <svg class="agent-links" viewBox="0 0 300 420" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <g stroke="#CFCFC7" stroke-width="1">
+        <svg class="agent-links" viewBox="0 0 360 420" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="#C4C4BC" stroke-width="1">
             <path d="M0 62 C120 62 120 210 236 210"/>
             <path d="M0 210 L236 210"/>
             <path d="M0 358 C120 358 120 210 236 210"/>
           </g>
           <g stroke="#536FE8" stroke-width="1">
-            <path d="M236 210 C270 210 286 210 342 210"/>
+            <path d="M236 210 C280 210 320 210 360 210"/>
           </g>
           <circle cx="236" cy="210" r="3" fill="#536FE8"/>
         </svg>
 
-        <div class="context-core">
-          <span class="mono">CONTEXT / ONE FIELD</span>
-          <strong>你的人和世界，<br>只描述一次。</strong>
-          <dl class="core-meta mono">
-            <div><dt>members</dt><dd>61</dd></div>
-            <div><dt>sources</dt><dd>23</dd></div>
-            <div><dt>version</dt><dd>v4</dd></div>
-          </dl>
+        <div class="context-disc">
+          <span class="mono">ONE FIELD</span>
+          <strong>context</strong>
+          <span class="mono disc-meta">61 members · 23 sources</span>
         </div>
       </div>
-      <p class="exp-note mono">读是免费的 · 写只走提案 · 授权范围由令牌决定</p>
+      <p class="exp-note">你的人和世界，只描述一次。<span class="mono">读免费 · 写只走提案</span></p>
     </div>
   </section>
 
@@ -403,65 +391,51 @@
   <section class="stack sheet" id="stack" aria-labelledby="stack-title" data-section="05 / INTEGRATION">
     <div class="stack-head">
       <p class="eyebrow">Agent-side Integration Stack</p>
-      <h2 id="stack-title">接入一次。<br>之后它在后台自己工作。</h2>
-      <p class="stack-sub">四条通道，同一份上下文。选你手上那个 Agent 已经认识的方式——不需要迁移，也不需要插件市场。</p>
+      <h2 id="stack-title">接一次。<br>之后不用管它。</h2>
+      <p class="stack-sub">MCP、命令行、HTTP、宿主插件。挑你的 Agent 已经会的那种，数据不用搬。点左边看它怎么接。</p>
     </div>
 
-    <div class="stack-grid">
-      <article class="stack-card stack-card--mcp">
-        <header><h3>MCP</h3><span class="mono">stdio · 11 tools</span></header>
-        <p>读写同一套契约。读免费，写只产生提案，等你确认。</p>
-        <pre class="code code--sm"><code>{
-  "mcpServers": {
-    "gsc": { "command": "npx",
-      "args": ["tsx", "&lt;GSC&gt;/server/mcp/index.ts"] }
-  }
-}</code></pre>
-        <button type="button" class="copy-btn" data-copy-snippet="mcp">复制完整配置</button>
-      </article>
+    <div class="integration">
+      <svg class="integration-map" viewBox="0 0 640 500" role="group" aria-label="四种接入方式">
+        <g class="int-links" aria-hidden="true">
+          <path data-for="mcp"     d="M172 66  C300 66 330 250 404 250"/>
+          <path data-for="cli"     d="M172 188 C300 188 330 250 404 250"/>
+          <path data-for="http"    d="M172 312 C300 312 330 250 404 250"/>
+          <path data-for="hosts"   d="M172 434 C300 434 330 250 404 250"/>
+        </g>
 
-      <article class="stack-card">
-        <header><h3>CLI</h3><span class="mono">gsc · 4 命令</span></header>
-        <p>把一个目录接到一个集群，然后让宿主自己带上上下文。</p>
-        <ul class="cmd-list mono">
-          <li><span>gsc init --host=codex</span></li>
-          <li><span>gsc link clu_xxxx</span></li>
-          <li><span>gsc sync-context</span></li>
-          <li><span>gsc doctor</span></li>
-        </ul>
-      </article>
+        <circle class="int-core" cx="505" cy="250" r="94"/>
+        <text class="int-core-label" x="505" y="242" text-anchor="middle">GSC</text>
+        <text class="int-core-meta" x="505" y="266" text-anchor="middle">one context</text>
 
-      <article class="stack-card">
-        <header><h3>HTTP API</h3><span class="mono">Bearer · v1</span></header>
-        <p>任何语言都能接。读取用 GET，写入永远是 POST 一个提案。</p>
-        <ul class="cmd-list mono">
-          <li><span>GET /api/v1/items</span></li>
-          <li><span>GET /api/v1/clusters</span></li>
-          <li><span>GET /api/v1/profile</span></li>
-          <li><span>POST /api/v1/proposals</span></li>
-        </ul>
-      </article>
+        <g class="int-node is-on" data-int="mcp" role="button" tabindex="0" aria-pressed="true">
+          <circle class="int-dot" cx="26" cy="66" r="8"/>
+          <text class="int-name" x="50" y="62">MCP</text>
+          <text class="int-meta" x="50" y="80">stdio · 11 tools</text>
+        </g>
+        <g class="int-node" data-int="cli" role="button" tabindex="0" aria-pressed="false">
+          <circle class="int-dot" cx="26" cy="188" r="8"/>
+          <text class="int-name" x="50" y="184">CLI</text>
+          <text class="int-meta" x="50" y="202">init · link · doctor</text>
+        </g>
+        <g class="int-node" data-int="http" role="button" tabindex="0" aria-pressed="false">
+          <circle class="int-dot" cx="26" cy="312" r="8"/>
+          <text class="int-name" x="50" y="308">HTTP API</text>
+          <text class="int-meta" x="50" y="326">Bearer · v1</text>
+        </g>
+        <g class="int-node" data-int="hosts" role="button" tabindex="0" aria-pressed="false">
+          <circle class="int-dot" cx="26" cy="434" r="8"/>
+          <text class="int-name" x="50" y="430">宿主插件</text>
+          <text class="int-meta" x="50" y="448">4 hosts</text>
+        </g>
+      </svg>
 
-      <article class="stack-card">
-        <header><h3>宿主插件</h3><span class="mono">4 hosts</span></header>
-        <p>已经写好的薄壳：会话结束就把这一段交回去，下次开工先读。</p>
-        <ul class="cmd-list mono">
-          <li><span>WorkBuddy · skill</span></li>
-          <li><span>Codex · notify</span></li>
-          <li><span>opencode · plugin</span></li>
-          <li><span>Claude Code · rules</span></li>
-        </ul>
-      </article>
-    </div>
-
-    <div class="quickstart">
-      <div class="quickstart-head mono"><span>Quickstart / local</span><span>Node ≥ 22 · 无需数据库</span></div>
-      <pre class="code"><code>npm run db:migrate
-npm run api          <span class="dim"># API → 127.0.0.1:8788</span>
-npm run dev          <span class="dim"># UI  → localhost:5174</span></code></pre>
-      <div class="quickstart-foot">
-        <p class="mono">内嵌 PGlite，起步不用装数据库。</p>
-        <button type="button" class="copy-btn" data-copy="npm run db:migrate&#10;npm run api&#10;npm run dev">复制命令</button>
+      <div class="integration-panel">
+        <p class="mono int-kind" id="int-kind">MCP / stdio</p>
+        <h3 id="int-title">一条命令，写进宿主配置</h3>
+        <p id="int-desc">重启之后 11 个工具就能用：搜索、取条目、读画像、看变更。写入只产生提案，等你确认。</p>
+        <p class="int-cmd mono" id="int-cmd">npx gsc init --host=codex</p>
+        <p class="int-foot mono" id="int-foot">本机：npm run api → 127.0.0.1:8788</p>
       </div>
     </div>
   </section>
@@ -475,7 +449,7 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
     <h2 class="statement-type statement-type--m" id="relay-title">一个伟大的项目<br>应该如何接力？</h2>
     <div class="statement-foot">
       <p class="statement-sub">GSC 给出了答案。</p>
-      <p class="statement-lede">四个角色，一份上下文。研究、规划、编码各自只做一段，但谁都能接着上一个人停下的地方往下走。</p>
+      <p class="statement-lede">研究 Agent 把论文和出处留在项目里。规划 Agent 打开就看到，接着写路线。编码 Agent 再打开，先看路线和已经踩过的坑。</p>
     </div>
   </section>
 
@@ -544,7 +518,7 @@ npm run dev          <span class="dim"># UI  → localhost:5174</span></code></p
     <div class="atlas-map" id="atlas-map">
       <svg class="atlas-base" viewBox="0 0 1200 520" fill="none" preserveAspectRatio="none" aria-hidden="true">
         <g stroke="#E6E6E2" stroke-width="1">
-          <path d="M0 130H1200M0 260H1200M0 390H1200M200 0V520M400 0V520M600 0V520M800 0V520M1000 0V520"/>
+          <path d="M0 130H1200M0 260H1200M0 390H1200M200 0V520M400 0V520M600 0V520M800 0V520M1000 0V520M1200 0V520"/>
         </g>
         <g class="atlas-links" stroke="#C6C6BE" stroke-width="1" stroke-dasharray="2 5">
           <path d="M300 165 C450 150 620 135 745 120"/>

@@ -1741,3 +1741,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `SITE_REBUILD_PLAN.md` §8 · `site/index.html`（`#lead` / `#relay`）· `site/styles.css`
   （`--serif` / `.statement*`）· D-129/D-130。
 - **Status:** `DECIDED` — 2026-12-04，25 张截图 0 错误 0 溢出；独白层 1440/390 两档实测。
+
+## D-132 — 去矩形、可交互接入图、视差层深（2026-12-04）
+
+- **Decision:** ① 全站去掉「方框」：面板、卡片、代码块、标签全部改成发丝线与留白，按钮改胶囊，
+  选中态用墨线不用灰底；② 接入段删掉 MCP JSON 与快速开始，换成一张**可点的 SVG**（四节点 → 中心圆，
+  点节点切换右侧说明）；③ 页面加入真实的层深动效：被判离的层向下滞后 36px 并压暗到 34%，下一层压上来；
+  ④ 所有小字（mono、标签、元数据、命令行、表格单元格）统一 500 字重。
+- **Reasoning:** 「矩形」是这套页面最重的 SaaS 痕迹——每段都被切成盒子，层次只剩边框。去掉之后靠
+  字号、留白、发丝线分隔，才像出版物。JSON 贴到落地页等于让人先读配置再理解产品；改成点得动的图，
+  同一件事用「看得见的连接」讲。层深此前是静态的边+影，滚动时没有相对运动，所以「没有层次感」；
+  让被判离的层滞后并压暗，才产生前后关系。
+- **Alternatives:** ① 保留卡片只改圆角（否决：仍是盒子）；② 层深用 scale 缩放（实测：整层缩到 .945 后
+  两侧露出 39px 纸色，像页面变窄 → 改为纯位移 + 压暗）；③ 用 `filter: blur` 做景深（否决：全屏模糊每帧重绘）。
+- **Consequences:** `.sheet::after` 承担压暗（`--dim`），`transform` 只加位移、不加缩放；pivot 与
+  relay-card 因内部 sticky 不参与层深；`#stack` 的旧样式（stack-card / quickstart / code）不再使用；
+  复制 JSON 的交互一并删除。小字 500 后，正文段落仍保持 400。
+- **Related:** `site/index.html`（`.integration-map`）· `site/styles.css`（去矩形段 + `.int-*`）·
+  `site/field.js`（depthSheets / selectInt）· D-130/D-131。
+- **Status:** `DECIDED` — 2026-12-04，25 张截图 0 错误 0 溢出；节点点击、页签、接力、图集实测。
