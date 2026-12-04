@@ -2,13 +2,14 @@ import styles from './brand.module.css';
 
 /* P0 INTERACTION_UX_PLAN: real third-party logos (public/brands/*.svg).
    Monochrome SVGs tinted by per-brand CSS variables — theme-aware. */
-export type BrandKind = 'github' | 'notion' | 'googledrive' | 'x' | 'web' | 'rss' | 'file' | 'mimo' | 'deepseek'
+export type BrandKind = 'github' | 'notion' | 'googledrive' | 'dropbox' | 'x' | 'web' | 'rss' | 'file' | 'mimo' | 'deepseek'
   | 'openai' | 'claude' | 'gemini' | 'kimi' | 'qwen' | 'zhipu' | 'grok';
 
 export const BRAND_LABELS: Record<BrandKind, string> = {
   github: 'GitHub',
   notion: 'Notion',
   googledrive: 'Google Drive',
+  dropbox: 'Dropbox',
   x: 'X',
   web: 'Web',
   rss: 'RSS',

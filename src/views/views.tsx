@@ -13,14 +13,15 @@ const SOURCE_BRANDS: { kind: SourceKind; brand: BrandKind; descKey: string }[] =
   { kind: 'github', brand: 'github', descKey: 'sync.cardGithub' },
   { kind: 'notion', brand: 'notion', descKey: 'sync.cardNotion' },
   { kind: 'drive', brand: 'googledrive', descKey: 'sync.cardDrive' },
+  { kind: 'dropbox', brand: 'dropbox', descKey: 'sync.cardDropbox' },
   { kind: 'x', brand: 'x', descKey: 'sync.cardX' },
   { kind: 'web', brand: 'web', descKey: 'sync.cardWeb' },
   { kind: 'rss', brand: 'rss', descKey: 'sync.cardRss' },
   { kind: 'file', brand: 'file', descKey: 'sync.cardFile' },
 ];
 
-const BRAND_OF: Record<SourceKind, BrandKind> = { github: 'github', notion: 'notion', drive: 'googledrive', x: 'x', web: 'web', rss: 'rss', file: 'file', agent: 'file' };
-const BRAND_LABEL_OF: Record<SourceKind, string> = { github: 'GitHub', notion: 'Notion', drive: 'Google Drive', x: 'X', web: 'Web', rss: 'RSS', file: 'File', agent: 'Agent' };
+const BRAND_OF: Record<SourceKind, BrandKind> = { github: 'github', notion: 'notion', drive: 'googledrive', dropbox: 'dropbox', x: 'x', web: 'web', rss: 'rss', file: 'file', agent: 'file' };
+const BRAND_LABEL_OF: Record<SourceKind, string> = { github: 'GitHub', notion: 'Notion', drive: 'Google Drive', dropbox: 'Dropbox', x: 'X', web: 'Web', rss: 'RSS', file: 'File', agent: 'Agent' };
 
 export function SyncView({
   sources,

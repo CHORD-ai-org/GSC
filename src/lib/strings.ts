@@ -811,6 +811,7 @@ export const STRINGS: Record<string, StringPair> = {
   'sync.cardGithub': { zh: '仓库 issue 与 PR，按 source_label 去重入库', en: 'Repo issues and PRs, deduped into Raw Information' },
   'sync.cardNotion': { zh: '页面与数据库（官方 OAuth 在 B3-1）', en: 'Pages and databases (official OAuth in B3-1)' },
   'sync.cardDrive': { zh: '文档与表格（官方 OAuth 在 B3-1）', en: 'Docs and sheets (official OAuth in B3-1)' },
+  'sync.cardDropbox': { zh: '云盘文件（只读导入）', en: 'Cloud files (read-only import)' },
   'sync.cardX': { zh: '帖子与书签（官方 OAuth 在 B3-1）', en: 'Posts and bookmarks (official OAuth in B3-1)' },
   'sync.cardWeb': { zh: '任意网页，抓取正文并生成提案', en: 'Any web page — fetch text and generate proposals' },
   'sync.cardRss': { zh: 'RSS/Atom 订阅源，增量拉取条目', en: 'RSS/Atom feed — incremental entries' },

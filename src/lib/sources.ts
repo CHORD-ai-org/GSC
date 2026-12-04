@@ -1,4 +1,5 @@
-export const SOURCE_KINDS = ['web', 'rss', 'file', 'github', 'notion', 'drive', 'x', 'agent'] as const;
+/* PLAN-11 M3：dropbox 与 drive 同为连接器来源（kind → provider 的映射在 connectors/sync-connector.ts）。 */
+export const SOURCE_KINDS = ['web', 'rss', 'file', 'github', 'notion', 'drive', 'dropbox', 'x', 'agent'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 export const SOURCE_STATUSES = ['connected', 'paused', 'error'] as const;
@@ -16,6 +17,10 @@ export type SourceDTO = {
   frequency: SourceFrequency;
   last_sync_at: string;
   last_error: string;
+  /** PLAN-11 M2：增量游标时间（有值说明是增量同步，空=还没开始或不支持增量） */
+  cursor_at?: string;
+  /** PLAN-11 M2：云盘类来源要用「owner 的 OAuth token」，这里把归属带出来。 */
+  owner_id?: string;
   created_at: string;
   updated_at: string;
 };

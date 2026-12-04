@@ -2,6 +2,7 @@
 .logo[data-brand='github']{background:var(--brand-github)}
 .logo[data-brand='notion']{background:var(--brand-notion)}
 .logo[data-brand='googledrive']{background:var(--brand-googledrive)}
+.logo[data-brand='dropbox']{background:var(--brand-dropbox)}
 .logo[data-brand='x']{background:var(--brand-x)}
 .logo[data-brand='mimo']{background:var(--brand-mimo)}
 .logo[data-brand='deepseek']{background:var(--brand-deepseek)}
