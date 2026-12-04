@@ -12,11 +12,12 @@ import { getCluster } from '../repo/clusters.ts';
 import { listItems } from '../repo/items.ts';
 import { listProposals } from '../repo/proposals.ts';
 import { listRelationsForItems } from '../repo/relations.ts';
+import type { BlobStore } from '../storage/store.ts';
 
 export type ExportCheck = { name: string; ok: boolean; detail: string };
 export type ProjectExport = {
   project: { id: string; title: string; description: string };
-  materials: { id: string; title: string; source: string; excerpt: string }[];
+  materials: { id: string; title: string; source: string; excerpt: string; mime: string; image?: string }[];
   competency_questions: { id: string; question: string; answered: boolean; sources: number }[];
   self_check: ExportCheck[];
   ready: boolean;
@@ -24,8 +25,25 @@ export type ProjectExport = {
 };
 
 const COVERAGE_TARGET = 0.6;
+/** 导出的 markdown 要自包含：图片内联；超过这个大小的图不内联（否则一份文档几十 MB）。 */
+const INLINE_LIMIT = 500 * 1024;
 
-export async function buildProjectExport(db: Database, clusterId: string): Promise<ProjectExport | undefined> {
+async function inlineImage(store: BlobStore | undefined, ref: string, mime: string): Promise<string | undefined> {
+  if (!store || !ref || !mime.startsWith('image/')) return undefined;
+  try {
+    const { bytes } = await store.get(ref);
+    if (bytes.length > INLINE_LIMIT) return undefined;
+    return `data:${mime};base64,${bytes.toString('base64')}`;
+  } catch {
+    return undefined; /* 原件已释放或丢失：不内联，文档里如实说明 */
+  }
+}
+
+export async function buildProjectExport(
+  db: Database,
+  clusterId: string,
+  assetStore?: BlobStore,
+): Promise<ProjectExport | undefined> {
   const cluster = await getCluster(db, clusterId);
   if (!cluster) return undefined;
 
@@ -47,16 +65,21 @@ export async function buildProjectExport(db: Database, clusterId: string): Promi
     answersByCq.set(r.from_id, list);
   }
 
-  const materials = materialItems.map((i) => {
+  /* D-128 · P5：视觉资产把原图内联进 markdown（base64），导出的文档才能脱离本机打开。 */
+  const materials = await Promise.all(materialItems.map(async (i) => {
     const label = String(i.source_label ?? '').trim();
     const locator = String(i.fields?.locator ?? '').trim();
+    const mime = String(i.fields?.mime_type ?? '');
+    const image = await inlineImage(assetStore, String(i.fields?.storage_ref ?? ''), mime);
     return {
       id: i.id,
       title: i.title,
       source: label || locator || '',
       excerpt: String(i.fields?.content_text ?? i.fields?.definition ?? '').slice(0, 400),
+      mime,
+      ...(image ? { image } : {}),
     };
-  });
+  }));
   const sourceById = new Map(materials.map((m) => [m.id, m.source]));
 
   const competency_questions = cqItems.map((i) => {
@@ -124,7 +147,7 @@ export async function buildProjectExport(db: Database, clusterId: string): Promi
 /** 交接文档：给人读的，按「结论 → 问题 → 材料 → 自检」顺序。 */
 function renderMarkdown(input: {
   project: { title: string; description: string };
-  materials: { title: string; source: string; excerpt: string }[];
+  materials: { title: string; source: string; excerpt: string; mime?: string; image?: string }[];
   competency_questions: { question: string; answered: boolean; sources: number }[];
   self_check: ExportCheck[];
   ready: boolean;
@@ -155,7 +178,13 @@ function renderMarkdown(input: {
     lines.push('_还没有材料。_', '');
   } else {
     for (const m of input.materials) {
-      lines.push(`### ${m.title}`, '', m.source ? `来源：${m.source}` : '来源：未标注', '', m.excerpt || '_（无正文）_', '');
+      lines.push(`### ${m.title}`, '', m.source ? `来源：${m.source}` : '来源：未标注', '');
+      if (m.image) {
+        lines.push(`![${m.title}](${m.image})`, '');
+      } else if ((m.mime ?? '').startsWith('image/')) {
+        lines.push('_（原图未内联：可能已释放或超过 500KB）_', '');
+      }
+      if (m.excerpt) lines.push(m.excerpt, '');
     }
   }
   lines.push('## 导出前自检', '');

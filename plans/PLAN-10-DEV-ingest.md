@@ -290,7 +290,8 @@ server/http.ts         ← readMultipart（手写，~90 行，不引 busboy）
 | **P1** | ✅ | `server/assets/registry.ts`（profile/mime/ext/上限）；`server/storage/store.ts`（BlobStore 门面 + LocalDisk）；migration `0030`/`0031`；`file_size` / `original_state` 字段贯通（schema → FIELD_DEFS → fieldsForType → DTO） |
 | **P2** | ✅ | `server/http-multipart.ts`（手写解析，5 个单测）；`POST /api/ingest/file`；`GET /api/items/:id/file`（404/410 语义、SVG 加固） |
 | **P3** | ✅ | `api.ts` 的 `uploadFiles()`（FormData，不设 content-type）；`lightup.tsx` 的 `addFiles` 分流（图片/pdf → 上传，文本 → composer）+ 上传结果提示 + accept 扩展；`detail.tsx` 视觉资产渲染 `<img src="/api/items/:id/file">` + 文件名/字节数/原件状态 |
-| P4–P5 | ⏳ | pdf text-layer、丢弃流程、引用与导出 |
+| **P4** | ✅（pdf 抽取除外） | `assets/retention.ts`（纯函数判定 + 中文原因）；`repo/assets.ts`（快照凭据 + 标记）；`POST /api/items/:id/discard-original`（先写凭据→再判→再删，顺序即安全边界）；7 个单测 |
+| **P5** | ✅ | `buildProjectExport(db, clusterId, store?)` 把视觉资产内联成 `data:` URI（≤500KB）；超限或已释放则如实标注；测试钉住 `![logo.png](data:image/png;base64,…)` |
 
 **实测（2026-12-03）**
 
@@ -315,5 +316,18 @@ server/http.ts         ← readMultipart（手写，~90 行，不引 busboy）
 
 **未做真机验证的一项**：Light Up 里真实拖拽文件的交互（headless 无法真拖）。上传链路已用 curl 验过，但
 「拖进去 → 看到提示」这一段需要人手点一次。
+
+**P5 实测（2026-12-04）**：「项目生成器验证」加入 gsc-logo.png 后导出，material 里 1 条带 `image`，
+markdown 长度 7663，正则匹配到 `![gsc-logo.png](data:image/png;base64,…)`。
+
+**P4 实测（2026-12-04 凌晨）**
+
+| 用例 | 结果 |
+|---|---|
+| 默认开关下释放文本原件 | **409** `global-keep`：「全局保留开关开着（GSC_KEEP_ORIGINALS=1）」 |
+| 释放图片原件 | **409** `profile-keep`：「视觉内容一旦丢弃无法重建」 |
+| 关开关后释放文本原件 | **200** `freed_bytes=6391` + `snapshot_id`；条目 `original_state=discarded`；**正文仍在 6341 字**；再取原文件 **410** |
+
+第三条正是设计意图：**丢原料，不丢原文**。
 
 **一处仍然没做**：pdf 的 `text-layer` 只在 profile 里登记了（`pending_processors`），还没实现抽取——上传 pdf 现在是"有原件、无正文"的状态，P4 补。

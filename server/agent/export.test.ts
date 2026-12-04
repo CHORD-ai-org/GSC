@@ -116,3 +116,36 @@ describe('project export self-check (G10 M5)', () => {
     expect(exp!.self_check.find((c) => c.name === 'cq_coverage')?.ok).toBe(false);
   });
 });
+
+describe('project export inlines visual assets (D-128 P5)', () => {
+  it('embeds an image as a data URI so the markdown works off-machine', async () => {
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const path = await import('node:path');
+    const { makeStore } = await import('../storage/store.ts');
+    const { readConfig } = await import('../config.ts');
+    const { createDatabase } = await import('../persistence/client.ts');
+    const { migrationSql } = await import('../persistence/migrate.ts');
+    const { createItem } = await import('../repo/items.ts');
+    const { addClusterMember, createCluster } = await import('../repo/clusters.ts');
+
+    const dir = mkdtempSync(path.join(tmpdir(), 'gsc-export-img-'));
+    const config = readConfig({ PGLITE_DIR: path.join(dir, 'db'), STORAGE_DIR: dir });
+    const store = makeStore(config);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const blob = await store.put('raw_logo.png', png, 'image/png');
+
+    const h = createDatabase();
+    await h.exec(migrationSql());
+    const cluster = await createCluster(h.db, { title: '带图项目', description: '' });
+    const logo = await createItem(h.db, {
+      type: 'raw.filecontent', title: 'logo.png', domain: 'knowledge', origin: 'import',
+      source_label: 'logo.png',
+      fields: { filename: 'logo.png', storage_ref: blob.ref, mime_type: 'image/png', file_size: String(png.length) },
+    });
+    await addClusterMember(h.db, cluster.id, logo.id);
+
+    const exp = await buildProjectExport(h.db, cluster.id, store);
+    expect(exp!.markdown).toContain('![logo.png](data:image/png;base64,');
+  });
+});
