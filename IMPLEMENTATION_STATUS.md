@@ -1162,9 +1162,11 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Next Steps**：从 `DOMAIN_INDEX.md` 选 01 / 02 / 03 中一个，先写七要素任务卡与实验卡；
   确定第一个固定 run command 后，再决定是否创建 orx baseline 节点。
 - **Verification**：`npm run rd:check` → `RD workspace check OK`，0 experiments / 0 errors /
-  0 warnings；工作区必需文件 11 项全部存在；相对链接检查通过；`git branch --show-current`
-  = `experiment/rd-foundation`；未运行 `npm test` / `npm run check`（本轮仅文档、脚本与
-  package script 变更，未改产品代码）。
+  0 warnings；工作区必需文件 11 项全部存在；相对链接检查通过；临时 `PLANNED` / `READY`
+  实验卡测试了校验器（PLANNED 可缺分支/运行命令，READY 缺分支/运行命令会失败，测试后已清理）；
+  `git branch --show-current` = `experiment/rd-foundation`；`git status --short` 为空。
+  `npm run check` 尝试运行但当前 worktree 未安装 `node_modules`，`tsc` 不在 PATH（环境未就绪，
+  不是类型错误）；`npm test` 未运行。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 
