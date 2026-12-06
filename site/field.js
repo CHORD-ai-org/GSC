@@ -86,8 +86,8 @@
             fx = (0.45 + rnd() * 0.55) * w;
             fy = (0.42 + rnd() * 0.55) * h;
           } else if (rnd() < 0.86) {
-            fx = (0.71 + gauss() * 0.19) * w;
-            fy = (0.4 + gauss() * 0.29) * h;
+            fx = (0.72 + gauss() * 0.19) * w;
+            fy = (0.36 + gauss() * 0.26) * h;
           } else {
             fx = (0.26 + rnd() * 0.72) * w;
             fy = (0.05 + rnd() * 0.9) * h;
@@ -160,6 +160,9 @@
 
       this.cols = cols;
       this.rows = rows;
+      this.gw = gw;
+      this.gh = gh;
+      this.pivotMode = mode === 'pivot';
     }
 
     draw(time) {
@@ -175,6 +178,12 @@
       const tick = time * 0.00011;
 
       const local = (p) => clamp((pGrid - p.delay * 0.5) / 0.55);
+      const edgeAt = (gx, gy) => {
+        if (!this.pivotMode) return 1;
+        const nx = Math.abs(gx - this.cx) / (this.gw / 2);
+        const ny = Math.abs(gy - this.cy) / (this.gh / 2);
+        return 1 - 0.9 * smooth(clamp((Math.max(nx, ny) - 0.72) / 0.28));
+      };
       const place = (p) => {
         const l = local(p);
         const ease = l * l * (3 - 2 * l);
@@ -245,7 +254,10 @@
           if (l < 0.6) continue;
           if (!cache[ia]) cache[ia] = place(this.particles[ia]);
           if (!cache[ib]) cache[ib] = place(this.particles[ib]);
-          ctx.globalAlpha = ((l - 0.6) / 0.4) * (1 - pRing) * 0.26;
+          const pa = this.particles[ia];
+          const pb = this.particles[ib];
+          const edge = edgeAt((pa.gx + pb.gx) / 2, (pa.gy + pb.gy) / 2);
+          ctx.globalAlpha = ((l - 0.6) / 0.4) * (1 - pRing) * 0.26 * edge;
           ctx.beginPath();
           ctx.moveTo(cache[ia][0], cache[ia][1]);
           ctx.lineTo(cache[ib][0], cache[ib][1]);
@@ -278,7 +290,8 @@
         const p = this.particles[i];
         const [x, y, l] = cache[i] || place(p);
         const size = p.size * (1 - pRing * 0.18);
-        ctx.globalAlpha = p.alpha * (0.5 + 0.5 * Math.min(1, l * 1.6)) * (1 - pRing * 0.06);
+        const edge = edgeAt(p.gx, p.gy);
+        ctx.globalAlpha = p.alpha * (0.5 + 0.5 * Math.min(1, l * 1.6)) * (1 - pRing * 0.06) * edge;
         ctx.fillStyle = p.color;
         if (size < 1.2) {
           ctx.fillRect(Math.round(x), Math.round(y), 1, 1);

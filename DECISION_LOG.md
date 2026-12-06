@@ -1813,3 +1813,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `chord-ai-org.github.io` commit `8ea0b4d` · `site/field.js` · `site/styles.css` · D-129..D-133。
 - **Status:** `DECIDED` — 2026-12-06。构建 14 页通过；`/gsc/` 及其 CSS/JS/三张 logo 全部 200，
   无 JS 错误、无 404；1440 截图确认首屏与整屏独白正常。
+
+## D-135 — 删掉技术读数与解释性说明（2026-12-06）
+
+- **Decision:** 删除首屏的 `field.state / fragments / link.density / persistence` 读数、底部
+  「Scroll ↓ / local-first / proposal-based」一行、产品预览的说明句（「资料、上下文、关系组、权限。
+  页签换的是看法，不是数据。」）、四态场的 `STRUCTURED / t 0.34` 读数与四段图例、四处面板脚注、
+  图集脚注、体验段的「读免费 · 写只走提案」。右栏改回与首屏底部对齐，碎片云上移 4vh。
+- **Reasoning:** 这些是「解释这个界面怎么用」的旁注，读者不需要；它们还让页面看起来像仪器面板而不是出版物。
+  删掉后每段只剩标题、正文、图和一根发丝线。首屏没了读数，右栏若居中会压在碎片云上，所以回到下沿对齐。
+- **Consequences:** `.stage` 里只剩画布；`paint()` 里对读数节点全部走空值分支（无报错）；四态场靠右侧
+  四步文字说明；点阵边缘加渐隐（`edgeAt`），避免结构态变成一个硬边矩形。层影从 0.42 降到 0.26，
+  首屏底部不再出现一条深色带。
+- **Related:** `site/index.html`（删除块）· `site/field.js`（edgeAt）· `site/styles.css`（层影/右栏对齐）·
+  `chord-ai-org.github.io` commit `b0d5c5b`（本条提交）。D-132/D-133。
+- **Status:** `DECIDED` — 2026-12-06。25 张截图 0 错误 0 溢出；CHORD 副本重建 14 页通过，首屏与源站一致。

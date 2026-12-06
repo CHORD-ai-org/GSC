@@ -1078,3 +1078,11 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 修：冷缓存下中文字体晚加载会穿过行遮罩把首屏标题裁成一条 → `.display.is-ready` 控制遮罩与入场动画，
   仅在 `document.fonts.ready` 500ms 内完成时启用。
 - 待办：chord 仓 push（本机无 GitHub 凭据）；CHORD 站点导航暂无 `/gsc/` 入口。
+
+## 2026-12-06 · 删读数与解释旁注（D-135）
+
+- 删除：首屏 telemetry 读数、hero-foot（Scroll / 标语 / local-first）、preview-sub、四态场 readout + legend、
+  四个 panel-note、atlas-foot、exp-note 的「读免费 · 写只走提案」。
+- 首屏右栏改回 `align-self: end`（居中会压在碎片云上），碎片云圆心 y 0.40 → 0.36。
+- 点阵加 `edgeAt` 边缘渐隐（含连线），结构态不再是一个硬边矩形；层影 0.42 → 0.26，首屏底部不再有深色带。
+- 验证：25 张截图 0 错误 0 溢出；CHORD `/gsc/` 重建通过，首屏与源站一致。

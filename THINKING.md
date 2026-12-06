@@ -2,7 +2,10 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **官网已发布到 CHORD Pages 的 /gsc/（2026-12-06，D-134）**：`site/` 整份复制进
+> Status: **删读数与解释旁注（2026-12-06，D-135）**：首屏技术读数、底部 Scroll/标签行、预览说明句、
+> 四态场读数与图例、面板脚注、图集脚注、体验段「读免费…」全部删除；点阵加边缘渐隐，层影从 .42 降到 .26。
+> 25 张截图 0 错误；CHORD 副本已重建同步。待推送两个仓。
+> Prior: **官网已发布到 CHORD Pages 的 /gsc/（2026-12-06，D-134）**：`site/` 整份复制进
 > `chord-ai-org.github.io/public/gsc/`（Astro 原样直出到 `dist/gsc/`），地址
 > `https://chord-ai-org.github.io/gsc/`；同时修掉冷缓存下首屏标题被中文字体切换裁成一条的问题
 > （遮罩与入场只在 `.display.is-ready` 后启用，字体 500ms 内就绪才播）。构建 14 页通过，
