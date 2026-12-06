@@ -98,6 +98,8 @@ GSC/
   docs/
     images/            README screenshots
     agents/            agent onboarding (foragents)
+    rd-map/            R&D map (PROPOSED): 13 domains, phases, dependencies
+  research/            evaluation assets + R&D workspace (methodology, rules, experiments)
   ui-prototype/        interactive static prototype + screenshot archive
   plans/               long-range product plans (internal)
   .env.example         all optional configuration, documented

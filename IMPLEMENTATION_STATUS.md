@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-06 (R&D workspace + `experiment/rd-foundation` branch added — D-134; research plan view artifact added; domain 05 Context Assembly design draft added — D-133; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1061,3 +1061,126 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   去掉缩放（实测整层缩放会在两侧露出纸边）。
 - 字重：`.mono` 与全部小标签 500；正文段落 400。
 - 验证：25 张截图 0 JS 错误 / 0 横向溢出；节点点击（HTTP）实测 kind/title/cmd/曲线同步；Access 页签无 JSON。
+
+## 2026-12-04–05 · GSC 研发地图文档集（docs/rd-map/）
+
+- **Completed**：新增 `docs/rd-map/` 十份文档——总计划（26 张布局图）、总览、五个研发层
+  （01–03 / 04–06 / 07–08 / 09–10 / 11–13）、当前产品工作、优先级与依赖、现状对照。
+  地图状态 `PROPOSED`，不是已批准执行计划；未改代码。
+- **Modified Files**：`docs/rd-map/*.md`（10 个新文件）；`IMPLEMENTATION_STATUS.md`（本节）；
+  `THINKING.md`（任务记录）；`DOCS_MAP.md`（增补索引）；`KNOWN_ISSUES.md`（事实校正 +
+  文档漂移记录）。
+- **Design Decisions**：把「10 个核心研发领域 + 3 个长期研究方向」组织成五层；明确
+  GSC ≠ WAM / RAG / Agent；把「研发地图」与「2026-12-04 现状快照」分开；每个领域给出
+  当前基础、主要缺口、建议的第一个纵向切片和验证信号。
+- **Assumptions**：现状对照基于 2026-12-04 的文档与代码检查；未逐条运行全部测试，
+  代码优先。地图中的阶段顺序和「建议交付」都是 `PROPOSED`，需要逐项确认。
+- **Known Issues**：地图本身是 `PROPOSED`；现状快照会随代码漂移；`docs/rd-map/` 不替代
+  `IMPLEMENTATION_STATUS.md`、`DECISION_LOG.md` 或各专题计划。
+- **Next Steps**：逐项确认 Phase 01 范围；为 01/02/03 写七要素任务卡；补 Context Evaluation
+  任务集与 5 任务 × 3 条件实验设计。
+- **Verification**：10 个 Markdown 文件创建；相对链接检查 0 断链；`git diff --check` 通过；
+  未运行测试（无代码变更）。
+
+### 2026-12-05 · 交互式任务总览（项目 artifact）
+
+- **Completed**：新增单文件 HTML `tasks-dashboard.html`（OpenResearch 项目 artifact），把 13 个
+  研发领域、6 个阶段、5 个研究问题、6 个下一步动作做成可筛选的任务板；含搜索、层级/状态
+  筛选、本机勾选、复制未完成、打印/PDF。
+- **Modified Files**：无仓库文件；`IMPLEMENTATION_STATUS.md`（本节）；`THINKING.md`（任务记录）；
+  `DOCS_MAP.md`（增补 artifact 入口）；`KNOWN_ISSUES.md`（本机勾选与静态快照边界）。
+- **Design Decisions**：放在项目 artifact 而不是 `site/`，避免把内部研发任务混进官网；任务数据
+  全部来自 `docs/rd-map/`，不新增任务；勾选只存 `localStorage`，不写仓库、不改变决策状态。
+- **Assumptions**：现状仍按 2026-12-04 快照；HTML 是 `PROPOSED` 地图的视图，不是批准执行计划。
+- **Known Issues**：状态/计数是静态快照，代码或文档变化后需同步；字体走 Google Fonts，离线
+  回退系统字体；本机勾选不跨浏览器/设备同步。
+- **Next Steps**：用户确认页面结构与字段；如需，再把 HTML 纳入 `docs/rd-map/` 或部署。
+- **Verification**：Chrome headless 渲染 13 张任务卡 / 13 条验证信号 / 5 个问题 / 4 个现状校正；
+  44 个 id 无重复；47 个锚点 0 缺失；1440/500 窗口无横向溢出；搜索、筛选、勾选、重置交互通过；
+  `--print-to-pdf` 生成 PDF；桌面与移动截图检查。
+
+### 2026-12-05 · 扁平任务清单（项目 artifact）
+
+- **Completed**：新增单文件 HTML `tasks-checklist.html`，把 13 个领域切片、5 个研究实验、
+  6 条并行产品线、5 个决策门共 29 项排成一张可打印清单；每项含编号、状态、阶段、依赖、
+  来源、做什么与完成信号；支持搜索、类型/状态/阶段筛选、本机勾选、复制未勾选、打印/PDF。
+- **Modified Files**：无仓库文件；`IMPLEMENTATION_STATUS.md`（本节）、`THINKING.md`、
+  `DOCS_MAP.md`、`KNOWN_ISSUES.md`、`docs/rd-map/README.md`。
+- **Design Decisions**：与 `tasks-dashboard.html` 并存——dashboard 按层看结构，checklist 按项
+  逐条勾；两页数据同源 `docs/rd-map/`，勾选各用独立 `localStorage` key，不写仓库、
+  不改变 `PROPOSED` 状态。
+- **Known Issues**：状态与计数是静态快照；勾选不跨设备；字体走 Google Fonts，离线回退系统字体。
+- **Verification**：29 行（13 + 5 + 6 + 5）；51 个 `id` 无重复；0 个缺失锚点、0 个 JS 错误；
+  1440/500 窗口无横向溢出；搜索、类型/状态/阶段筛选、勾选、重置通过；状态计数与行数一致
+  （部分落地 11 / 早期 5 / 未开始 2）；29 个复选框均有可访问名称；PDF 8 页；桌面与移动截图检查。
+
+### 2026-12-06 · 研发计划视图（项目 artifact）
+
+- **Completed**：新增单文件 HTML `research-plan.html`，用「研发什么 / 如何研发」两轴组织
+  `docs/rd-map/`：5 个优先研究问题、6 个阶段、13 个领域的「要验证的问题 / 第一切片 /
+  具体工作 / 完成信号 / 风险 / 依赖」、5 个决策门、建议启动顺序与非目标；含阶段/类型筛选、
+  全文搜索、本机关注、只看关注、展开全部、打印/PDF。领域 05 的七段组装管线作为「如何研发」
+  的完整样例单独展示。
+- **Modified Files**：无仓库文件；`IMPLEMENTATION_STATUS.md`（本节）、`THINKING.md`、
+  `DOCS_MAP.md`、`KNOWN_ISSUES.md`、`docs/rd-map/README.md`。
+- **Design Decisions**：三页并存，不替换前两页——dashboard 看分层结构，checklist 看扁平任务，
+  research-plan 回答「试验什么、怎么研发」；三页数据同源 `docs/rd-map/`。关注标记只存
+  `localStorage`（`gsc-rd-plan-focus-v1`），不写仓库，不改变 `PROPOSED` 状态。页面不使用
+  Google Fonts 或任何外部脚本，完全离线可读。
+- **Assumptions**：领域 05 设计稿仍为 `PROPOSED`；13 个领域状态按 `08-current-state.md`
+  的 2026-12-04 快照；卡片上的「研究 / 工程 / 设计」是阅读筛选标签，不是正式状态。
+- **Known Issues**：状态/计数是静态快照；关注不跨设备；打印时展开全部细节，PDF 22 页，
+  适合归档不适合快速浏览；三页计数口径不同，数字不可直接对比。
+- **Next Steps**：用户确认第三页是否保留、是否替换前两页、是否需要统一三页入口；确认前
+  不把页面中的建议顺序当成已批准排期。
+- **Verification**：Chrome headless 渲染 13 张领域卡 / 5 个研究问题 / 6 个阶段 / 13 个详情块；
+  0 个重复 `id`、0 个缺失锚点、0 个外部请求、0 个 JS 错误；阶段筛选 P02 = 3、P02 + 研究 = 3、
+  重置 = 13；搜索「cargo」= 06；本机关注写入/刷新保持/清空通过；只看关注 = 05；打印事件
+  展开 13 个详情并恢复；1440/500 窗口无横向溢出；PDF 22 页；桌面与移动截图检查。
+
+### 2026-12-06 · 研发工作区与实验分支（research/rd）
+
+- **Completed**：建立 `research/rd/` 研发操作工作区——`README.md`、`METHODOLOGY.md`
+  （六步研究循环、工程 / 研究双轨、证据阶梯 L0–L5、指标与停止条件、可复现契约）、
+  `OUTPUT_RULES.md`（目录归属、`RD-<domain>-<NNN>` 编号、状态词、证据与提交规则）、
+  `DOMAIN_INDEX.md`（13 领域 → 第一份产出 / 第一个实验 / 依赖）、三个模板
+  （实验卡、评估报告、决策记录）、四个子目录索引；新增零依赖校验脚本
+  `scripts/rd-check.mjs` 与 `npm run rd:check`；新增 git 实验分支
+  `experiment/rd-foundation`。
+- **Modified Files**：`research/README.md`（新）、`research/rd/`（新，约 12 份 Markdown）、
+  `scripts/rd-check.mjs`（新）、`package.json`、`.gitignore`、`DECISION_LOG.md`（D-134）、
+  `DOCS_MAP.md`、`THINKING.md`、`KNOWN_ISSUES.md`、`IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：工作区与研发地图分离——`docs/rd-map/` 仍是 `PROPOSED` 地图，
+  `research/rd/` 只定义怎么工作；实验用 `RD-<domain>-<NNN>` 编号，记录与 fixture 进仓库，
+  大日志 / 原始数据进项目 artifact；OpenResearch 实验树保持为空，等 baseline run command
+  与第一个可证伪假设后再建节点；git-only 实验用 `experiment/...`，orx 节点用 `orx/...`。
+- **Assumptions**：研发地图仍是 `PROPOSED`，不是批准排期；当前 0 实验 / 0 运行；领域 05
+  设计稿仍在评审前；`scripts/rd-check.mjs` 只做结构校验，不判断研究设计质量。
+- **Known Issues**：校验脚本只检查必需文件、命名、状态和字段，不检查科学有效性；还没有
+  真实实验卡可验证；`experiment/rd-foundation` 是本地 git 分支，不是 OpenResearch 实验节点；
+  分支未推送（GitHub publication 未启用）。
+- **Next Steps**：从 `DOMAIN_INDEX.md` 选 01 / 02 / 03 中一个，先写七要素任务卡与实验卡；
+  确定第一个固定 run command 后，再决定是否创建 orx baseline 节点。
+- **Verification**：`npm run rd:check` → `RD workspace check OK`，0 experiments / 0 errors /
+  0 warnings；工作区必需文件 11 项全部存在；相对链接检查通过；`git branch --show-current`
+  = `experiment/rd-foundation`；未运行 `npm test` / `npm run check`（本轮仅文档、脚本与
+  package script 变更，未改产品代码）。
+
+## 2026-12-05 · 领域 05 设计稿（Context Assembly）
+
+- **Completed**：新增 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）——领域 05 第一纵向切片的
+  七要素任务卡、`AssemblyRequest` / `ContextPack` 契约、`request → intent → candidates →
+  filter → rank → compress → package → deliver` 七段管线、reason/why_not 封闭词表、
+  F1–F3 fixture 与 9 条不变量；明确只读、零 LLM、零新表、交付面待定。
+- **Modified Files**：`CONTEXT_ASSEMBLY_DESIGN.md`（新）；`IMPLEMENTATION_STATUS.md`（本节）；
+  `THINKING.md`、`DOCS_MAP.md`、`KNOWN_ISSUES.md`、`DECISION_LOG.md`、
+  `docs/rd-map/README.md`、`docs/rd-map/02-context-engineering.md`（索引与状态同步）。
+- **Design Decisions**：先设计后实现；第一片只做纯函数 `assembleContext(db, request)` 与测试，
+  不加 MCP/HTTP/CLI；`visible_ids` 由调用层传入，组装器不实现 ACL；`ref` 用内容哈希，
+  不含调用时间；`excluded` 只保留过滤前 top-10。
+- **Assumptions**：单用户本地库；候选来自现有子串检索与显式成员；领域 11 的评估协议尚未
+  定义，本稿只留接缝，不宣称「组装优于检索」。
+- **Known Issues**：设计稿未评审；§9 的 7 个 OPEN 问题（交付面、预算单位、outdated 处理、
+  冲突位置、标签候选、模块位置、`visible_ids` 缺省语义）未确认；无代码、无测试运行。
+- **Next Steps**：评审 §9；确认后实现 `server/agent/assembly.ts` + fixture 测试；再选交付面。
+- **Verification**：仅文档变更；未运行 `npm test` / `npm run check`（无代码变更）。

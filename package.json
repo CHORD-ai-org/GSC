@@ -13,6 +13,7 @@
     "mcp:sync-check": "node scripts/sync-mcp-codex.mjs --check",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
+    "rd:check": "node scripts/rd-check.mjs",
     "lint": "eslint .",
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=.env.local server/persistence/migrate.ts",

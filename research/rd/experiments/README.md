@@ -1,0 +1,26 @@
+# Experiments
+
+当前实验数：**0**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+
+## 索引
+
+| ID | 实验 | 领域 | 状态 | 分支 | 结果 |
+|---|---|---|---|---|---|
+| — | 还没有实验 | — | — | — | — |
+
+## 新建一个实验
+
+1. 从 [`../DOMAIN_INDEX.md`](../DOMAIN_INDEX.md) 选一个领域，确认依赖满足。
+2. 复制 [`../templates/EXPERIMENT_CARD.md`](../templates/EXPERIMENT_CARD.md) 到
+   `experiments/RD-<domain>-<NNN>-<slug>/experiment.md`。
+3. 填完问题、假设、基线、指标、停止条件后再写代码。
+4. 开分支 `experiment/RD-<domain>-<NNN>-<slug>`（或使用 orx 生成的 `orx/<slug>`）。
+5. 运行后把结果、证据和决策写回 `experiment.md`，并更新本索引。
+
+## 规则
+
+- 一个目录只放一个实验。
+- 目录名必须匹配 `RD-<两位领域>-<三位序号>-<slug>`。
+- `experiment.md` 是唯一事实来源；报告、图表、日志都是它的证据。
+- 已 `ANSWERED` 的实验不改写；要改就新建子实验。
+- 运行 `npm run rd:check` 校验目录与字段。

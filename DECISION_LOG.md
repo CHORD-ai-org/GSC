@@ -1760,3 +1760,43 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `site/index.html`（`.integration-map`）· `site/styles.css`（去矩形段 + `.int-*`）·
   `site/field.js`（depthSheets / selectInt）· D-130/D-131。
 - **Status:** `DECIDED` — 2026-12-04，25 张截图 0 错误 0 溢出；节点点击、页签、接力、图集实测。
+
+## D-133 — 领域 05 以设计先行启动（2026-12-05）
+
+- **Decision:** 领域 05「Context Construction & Assembly」先产出设计稿
+  `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`），定义规则版第一纵向切片：`AssemblyRequest` /
+  `ContextPack` 契约、七段管线、reason/why_not 词表、F1–F3 fixture 与不变量。评审通过前
+  不写 `server/agent/assembly.ts`，不加 MCP/HTTP/CLI 交付面。
+- **Reasoning:** 地图仍是 `PROPOSED`；领域 05 的完成信号依赖领域 11 的三条件评估，而 11
+  尚未开始。先把契约、边界和验收固定下来，避免实现时把评估口径与权限语义一起写死。
+  规则版零 LLM、零新表、只读，能以最小代价验证「可解释、可复现、预算可控」。
+- **Alternatives:** ① 直接实现完整 pipeline（否决：交付面、预算单位、outdated 语义未定，
+  返工概率高）；② 先做三条件评估（否决：C2 条件还不存在，无法对照）；③ 继续扩投影/导出
+  （否决：解决不了 task-aware 选择与 why_not）。
+- **Consequences:** 新增根目录设计文档 1 份；`docs/rd-map/02-context-engineering.md` §05 与
+  `docs/rd-map/README.md` 增加指针；`KNOWN_ISSUES.md` 更新「无任务感知组装」条目；
+  代码零变更。§9 的 7 个问题（交付面、预算单位、outdated、冲突位置、标签候选、模块位置、
+  `visible_ids` 缺省语义）需在实现前确认。
+- **Related:** `CONTEXT_ASSEMBLY_DESIGN.md` · `docs/rd-map/02-context-engineering.md` ·
+  `CONTEXT_VIEWS.md` · `AGENT_ACCESS_DESIGN.md`。
+- **Status:** `DECIDED` — 2026-12-05（仅流程：设计先行；设计内容本身为 `PROPOSED`）。
+
+## D-134 — 研发工作区、产出规则与实验分支（2026-12-06）
+
+- **Decision:** 建立 `research/rd/` 作为研发操作工作区，包含方法论、产出规则、13 领域索引、
+  实验卡 / 评估报告 / 决策记录模板与结构校验脚本 `scripts/rd-check.mjs`；新开 git 实验分支
+  `experiment/rd-foundation`。暂不创建 OpenResearch 实验树节点：项目还没有 baseline run
+  command，也没有第一个可证伪假设。
+- **Reasoning:** 研发地图仍是 `PROPOSED`，需要先有一个可复查的工作区，把「问题 → 假设 →
+  最小切片 → 基线 → 对照 / 拒绝测试 → 决策」固定下来，再开始具体领域。OpenResearch 节点
+  绑定 run contract；在没有 run command 时建节点会把准备工作和真实实验混在一起。
+- **Alternatives:** ① 只保留 `docs/rd-map/`（否决：没有实验记录与证据规则）；② 直接把实验
+  产物放进 `output/`（否决：`output/` 是生成式管线输出，不是研究记录）；③ 现在就建 orx
+  baseline（否决：没有可跑的假设，节点会变成空壳）。
+- **Consequences:** 后续实验使用 `RD-<domain>-<NNN>` 编号、`research/rd/experiments/` 目录、
+  `experiment/...` 分支（或 orx 生成的 `orx/...` 分支）；`npm run rd:check` 校验结构与字段；
+  OpenResearch 实验树保持为空，等 baseline run command 确定后再建。跨领域决策进本日志，
+  方法论 / 工作区决策进 `research/rd/decisions/`。
+- **Related:** `research/rd/README.md` · `research/rd/METHODOLOGY.md` ·
+  `research/rd/OUTPUT_RULES.md` · `research/rd/DOMAIN_INDEX.md` · `scripts/rd-check.mjs`。
+- **Status:** `DECIDED` — 2026-12-06，用户要求开始研发准备并新开 experiment branch。

@@ -2,6 +2,7 @@
 
 > 2026-11-21 整理 · 仓库 72 份 Markdown 的分类、权威归属、时效标注。
 > 状态标记：✅ 有效 · ⚠️ 过期（结论已被后续事实推翻）· 🔁 被取代（留档）· 📜 历史快照（自带日期，不算过期）。
+> 2026-12-05 追加：`CONTEXT_ASSEMBLY_DESIGN.md`（领域 05 设计稿，`PROPOSED`）。
 
 ## 0. 一分钟结论
 
@@ -95,7 +96,7 @@
 | `PRODUCT_DEPENDENCY_MAP.md` | R1–R4 依赖图 | ✅ |
 | `PRODUCT_ACCEPTANCE_CRITERIA.md` | T101–T402 验收 checkbox | ⚠️ 全未勾，掩盖 R1–R3 已完成 |
 
-## 4. 模型 / 领域设计（13 份，均 ✅）
+## 4. 模型 / 领域设计（14 份）
 
 | 文档 | 一句话 |
 |---|---|
@@ -110,6 +111,7 @@
 | `API_CONTRACT.md` | v1 契约冻结面（D-060） |
 | `SECURITY_MODEL.md` | 威胁面 + 授权模型 + 残余风险 |
 | `CONTEXT_VIEWS.md` | Context Space vs Context View 边界 |
+| `CONTEXT_ASSEMBLY_DESIGN.md` | 领域 05 规则版组装契约（`PROPOSED`） |
 | `WEB_INTELLIGENCE_ARCHITECTURE.md` | 采集组件 + Adapter 契约 + 提取管线 |
 | `COMPONENT_REGISTRY.md` | 15 个逻辑组件登记 |
 
@@ -189,3 +191,20 @@
 
 **P2 — 被取代件归档**（移入 `archive/` 或加 superseded 头）
 `MVP_UI_SPECIFICATION` §1 / `MVP_USER_FLOWS` / `LIGHT_UP_CURRENT_STATE` / `plans/LIGHT_UP_UX_ARTISTRY`（先确认 D-071 覆盖范围）。
+
+## 10. 2026-12-04–06 增补
+
+| 文档 | 一句话 | 状态 |
+|---|---|---|
+| `docs/rd-map/00-master-plan.md` | GSC 总计划：26 张布局图（文档/全景/主线/五层/依赖/对象/存储/采集/Context/Agent/权限/状态/评估/路线/决策门/双轨） | 🆕 `PROPOSED` |
+| `docs/rd-map/`（其余 9 份） | GSC 技术研发地图：10 个核心研发领域 + 3 个长期研究方向；含总览、分层详述、当前产品工作、优先级与依赖、现状对照 | 🆕 `PROPOSED` |
+| `tasks-dashboard.html`（项目 artifact） | 交互式任务总览：13 个领域 / 6 个阶段 / 5 个研究问题 / 6 个下一步；搜索、筛选、本机勾选、打印 | 🆕 `PROPOSED` |
+| `tasks-checklist.html`（项目 artifact） | 扁平任务清单：13 个领域 + 5 个研究实验 + 6 条产品线 + 5 个决策门 = 29 项；搜索、筛选、本机勾选、复制未勾选、打印 | 🆕 `PROPOSED` |
+| `research-plan.html`（项目 artifact） | 研发计划视图：回答「试验/研发什么、如何研发」；5 个研究问题、6 阶段、13 领域的问题/第一切片/完成信号/风险、5 个决策门；阶段/类型筛选、搜索、本机关注、只看关注、打印 | 🆕 `PROPOSED` |
+| `research/rd/`（+ `research/README.md`） | R&D 操作工作区：六步方法论、产出规则、13 领域索引、实验卡 / 评估报告 / 决策模板、实验与 fixture 索引 | 🆕 `ACTIVE` |
+| `scripts/rd-check.mjs` | 校验 R&D 工作区必需文件、实验目录命名、实验卡字段、状态词与重复 ID；`npm run rd:check` | 🆕 |
+
+> 三份 HTML 都是 OpenResearch 项目 artifact，不在本仓库；源数据仍是 `docs/rd-map/`。
+> dashboard / checklist 的完成勾选与 research-plan 的关注标记都只存本机浏览器，不代表项目状态。
+> R&D 工作区入口是 [`research/rd/README.md`](research/rd/README.md)；工作区规则为 `ACTIVE`，
+> 研发地图本身仍为 `PROPOSED`。

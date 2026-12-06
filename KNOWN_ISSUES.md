@@ -1,6 +1,6 @@
 # KNOWN_ISSUES.md — Limitations and Unresolved Problems
 
-Updated: 2026-11-20 (Light Up UX audit recorded).
+Updated: 2026-12-05 (domain 05 design draft added; migration/postgres entries verified; taxonomy drift recorded; R&D map added).
 
 ## Resolved in Phase 01
 
@@ -42,7 +42,7 @@ No unresolved blocker prevents implementation.
 | No WAM, Coworker, or LLM integration | Architectural independence | explicit request |
 | No Thylas code changes | D-003 | integration phase |
 | No automatic extraction or validation | Out of scope | explicit request |
-| No Context Assembly automation | Phase 04 uses explicit assembly | after Phase 04 |
+| No task-aware Context Assembly | `CONTEXT_ASSEMBLY_DESIGN.md` is `PROPOSED`; current reads return projections or explicit views | after design review and first slice |
 | No graph canvas | relation display is Outgoing/Incoming lists | explicit request |
 
 ## Reference-project drift — do not copy stale docs
@@ -69,8 +69,12 @@ Rule: `THYLAS_REFERENCE.md` records verified values. Re-check code before reusin
 
 1. **restore 覆盖模式**（D-074）：本机 safe-delete 钩子拦删除/改名 → restore 退化为「留档+覆盖」；旧关系文件（未知 OID）残留但被 PG 忽略。干净环境走 rename-aside 路径。
 2. **幂等/限流为单进程存储**：多实例部署需共享存储（同 M1 限制）。
-3. postgres 适配器（O2-5）与软删除（O4-1）按 ROADMAP 时序未做。
-4. 迁移无版本表（启动幂等重放，≤10 迁移可靠）；量变时补。
+3. ~~postgres 适配器（O2-5）与软删除（O4-1）按 ROADMAP 时序未做~~ 已实现（2026-12-04 核对）：`DB_ADAPTER=postgres` + `DATABASE_URL` 可用；`items.deleted_at` 软删/恢复/回收站可用。剩余：postgres 生产 TLS CA 校验仍是 TODO（`server/persistence/client.ts`）。
+4. ~~迁移无版本表~~ 已解决（2026-12-04 核对）：`0013_schema_migrations.sql` + `migrate.ts` 使用版本表，启动只跑 pending 文件；回滚演练仍未做。
+
+## Documentation drift — 2026-12-04
+
+1. `STRUCTURED_OBJECT_TAXONOMY.md` 仍列 5 种 object 类型；代码（`src/lib/items.ts`）已有 6 种，含 G10 的 `object.competency_question`。taxonomy 文档待补。
 
 ## Light Up redesign — known UX limitations
 
@@ -250,3 +254,38 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **移动端图集降级**：≤640px 用索引列表替代地图（圆的 px 尺寸在 350px 宽里必然重叠），
   这是设计选择，不是待修 bug。
 - **产品预览的规模数字是示意**：条目名称取自本仓库真实材料，块数/条数不是实时统计。
+
+## 2026-12-05–06 — 交互式研发视图（项目 artifact）的已知边界
+
+- **标记只在本机**：`tasks-dashboard.html` 的完成标记存 `gsc-task-atlas-v1`，
+  `tasks-checklist.html` 存 `gsc-task-list-v1`，`research-plan.html` 的关注标记存
+  `gsc-rd-plan-focus-v1`。三者都只在本机浏览器，不写仓库、不跨设备同步，也不代表项目状态；
+  三页的标记互不影响。
+- **状态是静态快照**：13 个领域的状态、计数、阶段和「下一步」来自 2026-12-04/05 的
+  `docs/rd-map/`；代码或文档变化后需同步。
+- **三页计数口径不同**：`tasks-dashboard.html` 的状态计数只算 13 个领域（8 / 3 / 2）；
+  `tasks-checklist.html` 把 5 个研究实验按关联领域计入，所以是 11 / 5 / 2；
+  `research-plan.html` 只列 13 个领域（8 个部分落地 / 3 个早期 / 2 个未开始），
+  不按实验重复计数。三页都对，但不要直接对比数字。
+- **字体策略不同**：`tasks-dashboard.html` / `tasks-checklist.html` 的 Inter / Noto Serif SC /
+  IBM Plex Mono 走 Google Fonts，离线回退系统字体；`research-plan.html` 只用系统字体，
+  没有外部请求，完全离线可读。
+- **打印长度**：`research-plan.html` 打印时展开全部领域细节，PDF 约 22 页；适合归档，
+  不适合快速浏览。需要短版时用屏幕筛选或只看关注。
+- **不是批准计划**：三页都明确标 `PROPOSED`；勾选、关注、排序或复制清单不改变任何决策状态。
+
+## 2026-12-06 — R&D 工作区的已知边界
+
+- **工作区不等于证据**：`research/rd/` 目前只有方法论、规则、索引和模板，0 个实验、0 次运行；
+  没有任何领域因此升级状态，也没有「已完成」的研究结论。
+- **git 分支不等于 OpenResearch 节点**：`experiment/rd-foundation` 是本地 git 分支；
+  OpenResearch 实验树仍为空。项目还没有固定 run command，因此没有创建 orx baseline 节点。
+- **校验器只查结构**：`npm run rd:check` 检查必需文件、实验目录命名、实验卡字段、状态词、
+  重复 ID 和相对链接；它不判断假设是否可证伪、指标是否合理、样本是否足够。
+- **模板不是实验**：`research/rd/templates/` 里的内容是待填模板；复制后必须替换占位符，
+  否则实验卡只是空壳。
+- **大日志不进仓库**：原始日志、大体积数据、模型输出应放项目 artifact；仓库只留索引。
+  `.gitignore` 已忽略 `research/rd/experiments/*/logs/` 与 `tmp/`。
+- **分支未推送**：GitHub publication 未启用；`experiment/rd-foundation` 目前只在本地 worktree。
+- **地图仍为 PROPOSED**：研发工作区是 `ACTIVE` 流程，不代表 13 个领域或启动顺序已批准；
+  领域 05 设计稿仍为 `PROPOSED`，评审前不改代码。

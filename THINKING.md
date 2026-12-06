@@ -1,8 +1,29 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-04
+> Last updated: 2026-12-06
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
+> Status: **研发工作区已建立（2026-12-06，ACTIVE）**：新增 `research/rd/`——方法论、产出规则、
+> 13 领域索引、实验卡 / 评估报告 / 决策模板与 `npm run rd:check`；新开 git 分支
+> `experiment/rd-foundation`。当前 0 实验 / 0 运行；OpenResearch 实验树仍为空，等 baseline
+> run command 与第一个可证伪假设。领域 05 设计稿仍 `PROPOSED`，评审前不改代码。
+> Prior: **领域 05 设计稿（2026-12-05，PROPOSED）**：新增 `CONTEXT_ASSEMBLY_DESIGN.md`——
+> 规则版 Context Assembly 的七要素任务卡、`AssemblyRequest` / `ContextPack` 契约、七段管线、
+> reason/why_not 词表、F1–F3 fixture 与不变量；只读、零 LLM、零新表，交付面待评审。
+> Prior: **GSC 研发地图文档集（2026-12-05，PROPOSED）**：新增 `docs/rd-map/` 十份文档——总计划
+> （26 张系统/信息/流程/权限/状态/路线布局图）、总览、五个研发层（01–03 / 04–06 / 07–08 /
+> 09–10 / 11–13）、产品工作、优先级与依赖、现状对照；地图状态 `PROPOSED`，不是已批准执行计划。
+> 无代码变更；相对链接 0 断链。
+> 追加：交互式任务总览 `tasks-dashboard.html`（项目 artifact，单文件、无 JS 依赖；13 领域 /
+> 6 阶段 / 5 研究问题 / 6 下一步；搜索、筛选、本机勾选、打印）。
+> 追加：扁平任务清单 `tasks-checklist.html`（项目 artifact；13 领域 + 5 研究 + 6 产品线 +
+> 5 决策门 = 29 项逐条勾选；搜索、筛选、复制未勾选、打印 8 页）。
+> 追加：研发计划视图 `research-plan.html`（项目 artifact；回答「试验/研发什么、如何研发」：
+> 5 个优先研究问题、6 阶段、13 领域的「问题 / 第一切片 / 完成信号 / 风险」、5 个决策门；
+> 阶段 + 类型筛选、搜索、本机关注、只看关注、打印 22 页）。
+> 追加：研发工作区 `research/rd/`（2026-12-06，ACTIVE）——`METHODOLOGY.md` / `OUTPUT_RULES.md` /
+> `DOMAIN_INDEX.md` / 三个模板 / `scripts/rd-check.mjs`；git 分支 `experiment/rd-foundation`；
+> 0 实验 / 0 运行，OpenResearch 实验树仍为空。
+> Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
 > 按钮改胶囊；接入段删掉 MCP JSON，换成四节点→中心圆的可点 SVG（点节点换说明）；层深改成
 > 「判离层滞后 36px + 压暗 34%」的视差（缩放会露纸边，已否）；小字统一 500；「四个角色，一份上下文」
 > 这类并列口号改成具体动作序列。25 张截图 0 错误 0 溢出。
