@@ -2,7 +2,10 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **删读数与解释旁注（2026-12-06，D-135）**：首屏技术读数、底部 Scroll/标签行、预览说明句、
+> Status: **风格重构方案待确认（2026-12-06，`SITE_STYLE_REFACTOR_PLAN.md`，PROPOSED）**：按六张参考图
+> 把官网从浅色编辑风转到暗底 + 浅纸面板；文案与交互不动。参考图与现状截图已归档到 `docs/site-refactor/`。
+> 三点待创始人确认：大块浅色是纸面板还是截图、全暗还是拼贴、素材 01 的用法。
+> Prior: **删读数与解释旁注（2026-12-06，D-135）**：首屏技术读数、底部 Scroll/标签行、预览说明句、
 > 四态场读数与图例、面板脚注、图集脚注、体验段「读免费…」全部删除；点阵加边缘渐隐，层影从 .42 降到 .26。
 > 25 张截图 0 错误；CHORD 副本已重建同步。待推送两个仓。
 > Prior: **官网已发布到 CHORD Pages 的 /gsc/（2026-12-06，D-134）**：`site/` 整份复制进
