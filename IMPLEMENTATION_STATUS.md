@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-06 (R&D workspace + `experiment/rd-foundation` branch added — D-134; research plan view artifact added; domain 05 Context Assembly design draft added — D-133; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-06 (R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1148,7 +1148,7 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `scripts/rd-check.mjs` 与 `npm run rd:check`；新增 git 实验分支
   `experiment/rd-foundation`。
 - **Modified Files**：`research/README.md`（新）、`research/rd/`（新，约 12 份 Markdown）、
-  `scripts/rd-check.mjs`（新）、`package.json`、`.gitignore`、`DECISION_LOG.md`（D-134）、
+  `scripts/rd-check.mjs`（新）、`package.json`、`.gitignore`、`DECISION_LOG.md`（D-137）、
   `DOCS_MAP.md`、`THINKING.md`、`KNOWN_ISSUES.md`、`IMPLEMENTATION_STATUS.md`（本节）。
 - **Design Decisions**：工作区与研发地图分离——`docs/rd-map/` 仍是 `PROPOSED` 地图，
   `research/rd/` 只定义怎么工作；实验用 `RD-<domain>-<NNN>` 编号，记录与 fixture 进仓库，

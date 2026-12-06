@@ -1761,7 +1761,10 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `site/field.js`（depthSheets / selectInt）· D-130/D-131。
 - **Status:** `DECIDED` — 2026-12-04，25 张截图 0 错误 0 溢出；节点点击、页签、接力、图集实测。
 
-## D-133 — 领域 05 以设计先行启动（2026-12-05）
+> 编号说明：本分支基于 `c6df106`；`main` 后来已使用 D-133–D-135。为避免合并时编号冲突，
+> 以下两条决策顺延为 D-136 / D-137。
+
+## D-136 — 领域 05 以设计先行启动（2026-12-05）
 
 - **Decision:** 领域 05「Context Construction & Assembly」先产出设计稿
   `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`），定义规则版第一纵向切片：`AssemblyRequest` /
@@ -1781,7 +1784,7 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `CONTEXT_VIEWS.md` · `AGENT_ACCESS_DESIGN.md`。
 - **Status:** `DECIDED` — 2026-12-05（仅流程：设计先行；设计内容本身为 `PROPOSED`）。
 
-## D-134 — 研发工作区、产出规则与实验分支（2026-12-06）
+## D-137 — 研发工作区、产出规则与实验分支（2026-12-06）
 
 - **Decision:** 建立 `research/rd/` 作为研发操作工作区，包含方法论、产出规则、13 领域索引、
   实验卡 / 评估报告 / 决策记录模板与结构校验脚本 `scripts/rd-check.mjs`；新开 git 实验分支
