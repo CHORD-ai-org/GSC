@@ -59,6 +59,11 @@ Type sources of truth: `src/lib/{items,relations,events,contexts,clusters,propos
 | POST | `/agent/propose` | `{ chunks: [{title,content}] }` | `{ ok, suggestions }` (needs `GSC_LLM_*`) |
 | POST | `/agent/detect` | — | `{ ok, report: { dedupe, metadata, association } }` |
 
+Additive v1 fields (2026-12-05, no breaking change):
+
+- `IngestDoc.external_id?: string` (≤200 chars) — when present, batch uses it as the snapshot external id instead of `agent:<client>:<project>:<session>:<index>`. Lets a client key snapshots by source URL.
+- `IngestBatchResult.item_ids: string[]` — ids of newly created items, aligned with `imported`; empty when every doc was skipped.
+
 ## Consumers
 
 | Consumer | Surface |

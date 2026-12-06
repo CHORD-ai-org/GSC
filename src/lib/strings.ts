@@ -233,6 +233,8 @@ export const STRINGS: Record<string, StringPair> = {
   'overview.pendingCount': { zh: '{n} 条待审', en: '{n} pending' },
   'overview.noProposals': { zh: '没有待审提案。', en: 'No pending proposals.' },
   'overview.pending': { zh: '待审', en: 'pending' },
+  'overview.expandAll': { zh: '展开全部 {n} 条', en: 'Show all {n}' },
+  'overview.collapse': { zh: '收起', en: 'Collapse' },
   'overview.viewAll': { zh: '查看全部提案', en: 'View all proposals' },
   'overview.contexts': { zh: '你的上下文', en: 'Your Contexts' },
   'overview.metaTags': { zh: 'Meta Tags', en: 'Meta Tags' },

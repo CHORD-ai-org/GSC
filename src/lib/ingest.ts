@@ -13,6 +13,8 @@ export type IngestDoc = {
   url?: string;
   author?: string;
   captured_at?: string;
+  /** Additive v1 (2026-12-05): explicit snapshot external id, e.g. browser:<sha256(url)>. */
+  external_id?: string;
 };
 
 export type IngestBatchBody = {
@@ -36,6 +38,8 @@ export function validateIngestBatchBody(value: unknown): value is IngestBatchBod
   if (!Array.isArray(b.docs) || b.docs.length < 1 || b.docs.length > 50) return false;
   return b.docs.every((d) => {
     const doc = d as Record<string, unknown>;
-    return nonEmpty(doc.content_text) && (doc.title === undefined || typeof doc.title === 'string');
+    return nonEmpty(doc.content_text)
+      && (doc.title === undefined || typeof doc.title === 'string')
+      && (doc.external_id === undefined || (nonEmpty(doc.external_id) && doc.external_id.length <= 200));
   });
 }

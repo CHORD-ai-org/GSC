@@ -15,6 +15,8 @@ export type IngestBatchResult = {
   imported: number;
   skipped: number;
   block_proposals: number;
+  /** Additive v1 (2026-12-05): ids of newly created items, aligned with imported docs. */
+  item_ids: string[];
 };
 
 /**
@@ -45,7 +47,7 @@ export async function ingestBatch(
   for (const [i, doc] of batch.docs.entries()) {
     const rawHash = contentHash(doc.content_text);
     const fetched: FetchedDoc = {
-      externalId: `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${i}`,
+      externalId: doc.external_id ?? `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${i}`,
       url: doc.url ?? `agent://${batch.group.client}/${batch.group.project}/${batch.group.session_id}`,
       title: doc.title || `session ${batch.group.session_id}`,
       contentText: doc.content_text,
@@ -88,5 +90,11 @@ export async function ingestBatch(
       console.error('[ingest] block assignment skipped:', e instanceof Error ? e.message : e);
     }
   }
-  return { source_id: source.id, imported, skipped, block_proposals: blockProposals };
+  return {
+    source_id: source.id,
+    imported,
+    skipped,
+    block_proposals: blockProposals,
+    item_ids: newItems.map((item) => item.id),
+  };
 }

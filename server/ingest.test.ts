@@ -101,6 +101,50 @@ describe('G2 batch intake (/api/ingest/batch)', () => {
     }
   });
 
+  it('honors explicit external_id across pages and returns item ids', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+      const group = { client: 'manual', project: 'browser-extension', session_id: 'device-1' };
+      const doc = (title: string, url: string, external_id: string) => ({
+        title, content_text: 'identical body', url, external_id,
+      });
+
+      const first = await call('POST', '/api/ingest/batch', {
+        group, docs: [doc('page A', 'https://a.example', 'browser:aaa')],
+      }, token.token);
+      expect(first.status).toBe(201);
+      expect(first.json.imported).toBe(1);
+      expect(first.json.item_ids).toHaveLength(1);
+
+      // Same body on a different URL must not dedupe when external ids differ.
+      const second = await call('POST', '/api/ingest/batch', {
+        group, docs: [doc('page B', 'https://b.example', 'browser:bbb')],
+      }, token.token);
+      expect(second.status).toBe(201);
+      expect(second.json.imported).toBe(1);
+      expect(second.json.item_ids).toHaveLength(1);
+
+      const replay = await call('POST', '/api/ingest/batch', {
+        group, docs: [doc('page B', 'https://b.example', 'browser:bbb')],
+      }, token.token);
+      expect(replay.json.imported).toBe(0);
+      expect(replay.json.skipped).toBe(1);
+      expect(replay.json.item_ids).toHaveLength(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('proposeBlockAssignment parses the LLM reply into assignments', async () => {
     const config = readConfig({ PGLITE_DIR: './.data/_unused', GSC_LLM_API_KEY: 'test-key' });
     const { proposeBlockAssignment } = await import('./agent/organizer.ts');

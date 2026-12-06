@@ -180,9 +180,9 @@ export function OverviewPage({
   pendingProposals,
   tagSummary,
   onNew,
+  onOpenQueue,
   onOpenItem,
   onOpenCluster,
-  onOpenQueue,
   onPickDay,
   onSeeAll,
   onResolve,
@@ -196,10 +196,10 @@ export function OverviewPage({
   pendingProposals: { id: string; kind: string; proposed_value: string; source: string; created_at: string }[];
   tagSummary: { name: string; count: number }[];
   onNew: () => void;
+  onOpenQueue: () => void;
   onOpenItem: (id: string) => void;
   onOpenContext: (id: string) => void;
   onOpenCluster: (id: string) => void;
-  onOpenQueue: () => void;
   onPickDay: (day: string) => void;
   onSeeAll: () => void;
   onResolve: (id: string, status: 'accepted' | 'rejected') => Promise<void>;
@@ -228,6 +228,8 @@ export function OverviewPage({
       .then((d) => { if (d.ok) setOvFeed((d.feed ?? []) as FeedLine[]); })
       .catch(() => undefined);
   }, []);
+  /* 待处理区块默认收起 3 条，点「展开」看全部——不跳页，就在原地看。 */
+  const [queueExpanded, setQueueExpanded] = useState(false);
   const [view, setView] = useViewMode('overview');
   const rawCount = items.filter((i) => i.type.startsWith('raw.')).length;
   const objCount = items.filter((i) => i.type.startsWith('object.')).length;
@@ -417,7 +419,7 @@ export function OverviewPage({
         <div className={styles.section}>
           <SectionLabel title={t('overview.queue')} count={t('overview.pendingCount', { n: pendingProposals.length })} />
           <div className={styles.proposalGrid}>
-            {pendingProposals.slice(0, 3).map((p) => (
+            {(queueExpanded ? pendingProposals : pendingProposals.slice(0, 3)).map((p) => (
               <div key={p.id} className={styles.proposalCard}>
                 <div className={styles.proposalMain}>
                   <span className={styles.proposalKind}>{PROPOSAL_KIND_LABEL[p.kind] ?? p.kind}</span>
@@ -431,7 +433,15 @@ export function OverviewPage({
               </div>
             ))}
             {pendingProposals.length > 3 ? (
-              <button type="button" className={styles.proposalMore} onClick={onOpenQueue}>{t('overview.viewAll')}</button>
+              <button
+                type="button"
+                className={styles.proposalMore}
+                onClick={() => setQueueExpanded((v) => !v)}
+              >
+                {queueExpanded
+                  ? t('overview.collapse')
+                  : t('overview.expandAll', { n: pendingProposals.length })}
+              </button>
             ) : null}
           </div>
         </div>

@@ -8,6 +8,7 @@ import {
 } from './items.ts';
 import { validateCreateRelationBody } from './relations.ts';
 import { validateCreateContextBody } from './contexts.ts';
+import { validateIngestBatchBody } from './ingest.ts';
 
 describe('item contracts', () => {
   it('accepts a valid concept create body', () => {
@@ -58,6 +59,22 @@ describe('context contracts', () => {
 
   it('rejects incomplete context bodies', () => {
     expect(validateCreateContextBody({ title: 'Knowledge Context' })).toBe(false);
+  });
+});
+
+describe('ingest contracts', () => {
+  const body = (external_id?: unknown) => ({
+    group: { client: 'manual', project: 'browser-extension', session_id: 'device-1' },
+    docs: [{ content_text: 'x', ...(external_id === undefined ? {} : { external_id }) }],
+  });
+
+  it('accepts an explicit external id', () => {
+    expect(validateIngestBatchBody(body('browser:abc'))).toBe(true);
+  });
+
+  it('rejects a non-string or blank external id', () => {
+    expect(validateIngestBatchBody(body(123))).toBe(false);
+    expect(validateIngestBatchBody(body('   '))).toBe(false);
   });
 });
 
