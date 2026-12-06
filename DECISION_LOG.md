@@ -1826,5 +1826,13 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   四步文字说明；点阵边缘加渐隐（`edgeAt`），避免结构态变成一个硬边矩形。层影从 0.42 降到 0.26，
   首屏底部不再出现一条深色带。
 - **Related:** `site/index.html`（删除块）· `site/field.js`（edgeAt）· `site/styles.css`（层影/右栏对齐）·
-  `chord-ai-org.github.io` commit `b0d5c5b`（本条提交）。D-132/D-133。
+  `chord-ai-org.github.io` commit `67e52fa`。D-132/D-133。
 - **Status:** `DECIDED` — 2026-12-06。25 张截图 0 错误 0 溢出；CHORD 副本重建 14 页通过，首屏与源站一致。
+
+## 2026-12-06 — 微信 / 支付宝支付接入（准备）
+
+- **Decision:** 新增境内支付通道，先做扫码单次充值（credit pack）；美元标价、人民币收款（下单锁汇率）；不动现有 PayPal。
+- **Reasoning:** 境内用户无 PayPal 习惯；pack 与现有入账逻辑完全兼容，改造面最小。
+- **Alternatives:** 聚合支付（Ping++ 等）— 放弃，先直连；自动续费 — 延后，需代扣资质。
+- **Consequences:** 需 ICP 备案域名（7–20 天，最长项）；订单表需加 `amount_cny_fen` / `fx_rate`；`Channel` 域扩展。
+- **Status:** `PROPOSED` — 清单见 `WECHAT_ALIPAY_PLAN.md`，未开始实现。
