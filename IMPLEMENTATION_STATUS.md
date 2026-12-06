@@ -1068,3 +1068,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   四态场点阵按行列错峰形成波；关联态改 8 条短弧（曲率由间距推导）；终态四层椭圆 + 轨道粒子 + 中心十字。
 - 删除舞台内 `.stage-grid`（CSS 网格框），场不再被框住；移动端不放纸片、粒子降为纹理。
 - 验证：`crop-stage.mjs` 四态截图（t=0.04/0.38/0.68/0.96）+ 25 张全套截图，0 JS 错误 / 0 横向溢出。
+
+## 2026-12-06 · 官网发布到 CHORD Pages（D-134）
+
+- `site/` 整份复制到 `chord-ai-org.github.io/public/gsc/`：index.html / styles.css / field.js /
+  assets（logo + 三张宿主 logo）；删掉旧版未引用的 `outline-crop.png`、`product.png`。
+- Astro `npm run build` 通过（14 页），`dist/gsc/` 与源站一致；本地 8100 端口验证
+  `/gsc/`、CSS、JS、三张 logo 均 200，0 JS 错误、0 资源失败。
+- 修：冷缓存下中文字体晚加载会穿过行遮罩把首屏标题裁成一条 → `.display.is-ready` 控制遮罩与入场动画，
+  仅在 `document.fonts.ready` 500ms 内完成时启用。
+- 待办：chord 仓 push（本机无 GitHub 凭据）；CHORD 站点导航暂无 `/gsc/` 入口。

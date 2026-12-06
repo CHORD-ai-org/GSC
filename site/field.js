@@ -444,6 +444,21 @@
   /* ── DOM wiring ────────────────────────────────────────── */
 
   const hero = document.getElementById('hero');
+
+  // headline reveal only after the serif face is in: a font swap mid-animation
+  // clips CJK glyphs inside the line mask
+  const display = document.querySelector('.display');
+  if (display) {
+    const started = performance.now();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (performance.now() - started < 500) display.classList.add('is-ready');
+      });
+    } else {
+      display.classList.add('is-ready');
+    }
+  }
+
   const heroCanvas = document.getElementById('field');
   const pivotCanvas = document.getElementById('pivot-field');
   const pivotSection = document.getElementById('pivot');

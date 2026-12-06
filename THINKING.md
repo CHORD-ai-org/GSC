@@ -2,7 +2,12 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **演示动画重做（2026-12-05，D-133）**：`Field` 重写——首屏两瓣碎片云（右半高密度 + 散点，
+> Status: **官网已发布到 CHORD Pages 的 /gsc/（2026-12-06，D-134）**：`site/` 整份复制进
+> `chord-ai-org.github.io/public/gsc/`（Astro 原样直出到 `dist/gsc/`），地址
+> `https://chord-ai-org.github.io/gsc/`；同时修掉冷缓存下首屏标题被中文字体切换裁成一条的问题
+> （遮罩与入场只在 `.display.is-ready` 后启用，字体 500ms 内就绪才播）。构建 14 页通过，
+> `/gsc/` 与全部资源 200，0 JS 错误。chord 仓提交 `8ea0b4d`，待推送。
+> Prior: **演示动画重做（2026-12-05，D-133）**：`Field` 重写——首屏两瓣碎片云（右半高密度 + 散点，
 > 深度分档，桌面带 7 张「纸片」，移动降为纹理）；四态场点阵带错峰波、关联态 8 条短弧（曲率按节点间距）、
 > 终态四层同心椭圆 + 中心十字；删除舞台 CSS 网格框。四态截图 t=0.04/0.38/0.68/0.96 逐一比对，25 张全套 0 错误。
 > Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；

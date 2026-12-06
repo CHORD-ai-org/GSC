@@ -1778,3 +1778,38 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   低进度时未落位的点自动变淡；`reduce` 下不跑循环，直接画静态终态。
 - **Related:** `site/field.js`（Field.build/draw）· `site/index.html`（移除 `.stage-grid`）· D-130/D-132。
 - **Status:** `DECIDED` — 2026-12-05，四态截图逐一比对（t=0.04/0.38/0.68/0.96）+ 首屏 1440/390；25 张全套 0 错误。
+
+## D-134 — ingest v1 追加 external_id 与 item_ids（2026-12-05）
+
+- **Decision:** 在冻结的 v1 契约上做两处 additive 改动：① `IngestDoc.external_id?: string`（非空、≤200 字符）
+  存在时替代 `agent:<client>:<project>:<session>:<index>` 作为快照外部 id；② `IngestBatchResult.item_ids: string[]`
+  返回本次新建条目的 id，与 `imported` 对齐，全部跳过时为空数组。
+- **Reasoning:** 浏览器扩展要按来源 URL 建快照键；沿用默认外部 id 时，同会话不同页面但正文相同会被误判重复。
+  batch 原本不回条目 id，用户选了 Context 后无法可靠加成员，Recent 也无法跳到具体条目。两处都是追加字段，
+  不改既有语义，符合 v1「只做 additive」的冻结规则。
+- **Alternatives:** ① 不改 GSC，按标题查条目猜匹配（否决：关联不可靠，UI 要标「可能不准」）；
+  ② 给扩展单开采集端点（否决：绕开既有快照/提案管线，等于第二套采集逻辑）；
+  ③ 改现有字段含义（否决：破坏冻结契约）。
+- **Consequences:** 老调用方零改动；`external_id` 缺省时行为与以前一致；校验拒绝空串、非字符串与超长值；
+  `item_ids` 只含本次新建条目，重放返回空数组。
+- **Related:** `API_CONTRACT.md`（Additive v1 fields）· `src/lib/ingest.ts` · `server/intel/batch.ts` ·
+  `GSC Browser Extension/PHASE_2_EXEC_PLAN.md` §2/§5。
+- **Status:** `DECIDED` — 2026-12-05，创始人批准；`npm run check` 0 error，`npm test` 399 passed / 1 skipped。
+
+## D-134 — 官网发布到 CHORD Pages 的 /gsc/（2026-12-06）
+
+- **Decision:** 把 `GSC/site/` 的当前版本（衬线 + 层叠 + 交互图 + 重做的场）整体复制到
+  `chord-ai-org.github.io/public/gsc/`（`index.html` / `styles.css` / `field.js` / `assets`），
+  由该仓的 Astro 构建原样拷进 `dist/gsc/`，GitHub Pages 上地址是 `https://chord-ai-org.github.io/gsc/`。
+  旧版的两张未被引用的图（`outline-crop.png` / `product.png`）一并删除。
+- **Reasoning:** 组织主页是 Astro，`public/` 下的文件按原路径直出，不需要把静态站改写进 Astro 组件；
+  `/gsc/` 也没有对应的 `src/pages/gsc.astro`，不会冲突。相对路径（`styles.css`、`assets/…`）在
+  `/gsc/` 下自然成立，不用改任何 URL。
+- **Side fix:** 首屏标题的逐行遮罩（`overflow:hidden` + `rise`）在**冷缓存**下会被中文字体切换裁成一条，
+  因为回退字体的字形溢出 line box。改：遮罩与动画只在 `.display.is-ready` 后启用，`is-ready` 只在
+  `document.fonts.ready` 于 500ms 内完成时加；慢网/离线则直接静态显示，不裁不跳。
+- **Consequences:** 发布走 chord 仓的 Actions（push main 触发），GSC 仓仍保留 `site/` 作为源；
+  两份内容需要手动同步（本次已记录同步方式）。CHORD 站点的导航里没有 `/gsc/` 入口，页面目前是直链可达。
+- **Related:** `chord-ai-org.github.io` commit `8ea0b4d` · `site/field.js` · `site/styles.css` · D-129..D-133。
+- **Status:** `DECIDED` — 2026-12-06。构建 14 页通过；`/gsc/` 及其 CSS/JS/三张 logo 全部 200，
+  无 JS 错误、无 404；1440 截图确认首屏与整屏独白正常。
