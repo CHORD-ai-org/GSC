@@ -102,19 +102,21 @@ if (!exists(rdRoot)) {
         fail(`${name}: invalid Status "${statusMatch[1]}"`);
       }
       if (!/^Domain:\s*\S+/m.test(text)) fail(`${name}: missing Domain line`);
-      if (!/^Branch:\s*\S+/m.test(text)) fail(`${name}: missing Branch line`);
-      if (!/^Run command:\s*\S+/m.test(text)) fail(`${name}: missing Run command line`);
 
       for (const section of requiredSections) {
         if (!text.includes(section)) fail(`${name}: missing section "${section}"`);
       }
 
       const status = statusMatch?.[1];
+      const needsRun = ['READY', 'RUNNING', 'ANSWERED', 'INCONCLUSIVE'].includes(status);
+      if (needsRun) {
+        if (!/^Branch:\s*\S+/m.test(text)) fail(`${name}: ${status} requires a Branch line`);
+        const command = text.match(/^Run command:\s*(.+)$/m)?.[1]?.trim() ?? '';
+        if (!command || command.includes('<fixed')) fail(`${name}: ${status} requires a recorded Run command`);
+      }
       if (status === 'ANSWERED' || status === 'RUNNING') {
         const commit = text.match(/^Commit:\s*(.+)$/m)?.[1]?.trim() ?? '';
         if (!commit || commit.includes('<sha')) fail(`${name}: ${status} requires a recorded Commit`);
-        const command = text.match(/^Run command:\s*(.+)$/m)?.[1]?.trim() ?? '';
-        if (!command || command.includes('<fixed')) fail(`${name}: ${status} requires a recorded Run command`);
       }
     }
   }
