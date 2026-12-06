@@ -79,6 +79,10 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   if (runtimeEnv === 'production' && env.GSC_AUTH_REQUIRED !== '1') {
     throw new Error('GSC_AUTH_REQUIRED=1 is required with GSC_ENV=production (the API would otherwise be unauthenticated).');
   }
+  // C1: TLS without certificate verification must never reach production.
+  if (runtimeEnv === 'production' && env.GSC_PG_SSL_NO_VERIFY === '1') {
+    throw new Error('GSC_PG_SSL_NO_VERIFY=1 is refused with GSC_ENV=production (database TLS must be verified).');
+  }
   return {
     port: portValue,
     host: env.HOST ?? '127.0.0.1',

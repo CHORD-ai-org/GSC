@@ -9,11 +9,11 @@
  * Everything here crosses the same seam callers and tests use: build one
  * Authz per request with `createAuthz(config, db, viewerId)`.
  */
-import { eq } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
 import type { Config } from './config.ts';
 import type { Database } from './persistence/client.ts';
-import { clusterMembers, items } from './persistence/schema.ts';
-import { clusterOwner, itemOwner, sharedItemIds } from './repo/clusters.ts';
+import { clusterMembers, clusters, contexts, items, shares } from './persistence/schema.ts';
+import { clusterOwner, itemOwner, sharedClusterIds, sharedItemIds } from './repo/clusters.ts';
 import { shareFor } from './repo/users.ts';
 import type { ScopeType } from './scopes.ts';
 import type { ShareRole } from './scopes.ts';
@@ -29,12 +29,23 @@ export type Authz = {
   canViewItem(itemId: string): Promise<boolean>;
   /** null = no filtering; otherwise the set of item ids the viewer may see */
   visibleItemIds(): Promise<Set<string> | null>;
+  /**
+   * 与 visibleItemIds 同语义，但作为 SQL 谓词直接进查询（不把 id 拉回进程）。
+   * C3 的落点：列表/搜索/事件/聚合都用它，`visibleItemIds()` 只剩少数需要 Set 的地方。
+   * null = 不过滤（单机开放模式）。
+   */
+  visibleItemPredicate(): SQL | null;
+  /** viewer 可见的分组/上下文 id；null = 不过滤（搜索按分组/上下文分组用）。 */
+  visibleClusterIds(): Promise<Set<string> | null>;
+  visibleContextIds(): Promise<Set<string> | null>;
   /** null = invisible (deny 404); otherwise the viewer's role on the cluster */
   clusterRole(clusterId: string): Promise<ClusterRole | null>;
   /** G9：按类别取共享角色（owner 概念只在 cluster；其他类别由各自的 scope 决定） */
   scopeRole(scopeType: ScopeType, scopeId: string): Promise<ShareRole | null>;
   /** null = allowed to write; 'hidden' → deny 404; 'forbidden' → deny 403 */
   itemWriteDenied(itemId: string): Promise<'hidden' | 'forbidden' | null>;
+  /** 物理删除/恢复：owner-only（共享人不是 owner，即便有 edit/manage） */
+  itemDestroyDenied(itemId: string): Promise<'hidden' | 'forbidden' | null>;
 };
 
 export function createAuthz(config: Config, db: Database, viewerId: string): Authz {
@@ -72,6 +83,36 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
     return visible;
   }
 
+  /**
+   * 可见性谓词（C3）：owner 或「所在分组被共享给 viewer」。
+   * 直接进 SQL，避免把全表 id 拉回进程再拼 IN(...)。
+   * 语义必须与 visibleItemIds() 完全等价——两者由同一份规则推导。
+   */
+  function visibleItemPredicate(): SQL | null {
+    if (unrestricted) return null;
+    return sql`(${items.owner_id} = ${viewerId} or exists (
+      select 1 from ${clusterMembers} cm
+      join ${shares} s on s.scope_type = 'cluster' and s.scope_id = cm.cluster_id
+      where cm.item_id = ${items.id} and s.user_id = ${viewerId}
+    ))`;
+  }
+
+  async function visibleClusterIds(): Promise<Set<string> | null> {
+    if (unrestricted) return null;
+    const visible = new Set<string>();
+    const owned = await db.select({ id: clusters.id }).from(clusters).where(eq(clusters.owner_id, viewerId));
+    for (const row of owned) visible.add(row.id);
+    for (const id of await sharedClusterIds(db, viewerId)) visible.add(id);
+    return visible;
+  }
+
+  /** 上下文目前只有 owner 可见（没有共享通道）——与 contextHidden 同一口径。 */
+  async function visibleContextIds(): Promise<Set<string> | null> {
+    if (unrestricted) return null;
+    const rows = await db.select({ id: contexts.id }).from(contexts).where(eq(contexts.owner_id, viewerId));
+    return new Set(rows.map((r) => r.id));
+  }
+
   /** 泛化入口：任何类别的共享角色都从这里取，权限代码不分类别。 */
   async function scopeRole(scopeType: ScopeType, scopeId: string): Promise<ShareRole | null> {
     if (unrestricted) return 'manage';
@@ -98,5 +139,21 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
     return 'forbidden';
   }
 
-  return { unrestricted, viewerId, canViewItem, visibleItemIds, clusterRole, scopeRole, itemWriteDenied };
+  /**
+   * 物理删除 / 恢复：只有 owner 能做。edit/manage 共享人可以改内容，但不能让别人
+   * 的东西消失（不可逆操作与写权限不是一档）。返回语义与 itemWriteDenied 一致。
+   */
+  async function itemDestroyDenied(itemId: string): Promise<'hidden' | 'forbidden' | null> {
+    if (unrestricted) return null;
+    const owner = await itemOwner(db, itemId);
+    if (owner === viewerId) return null;
+    if (owner === undefined) return 'hidden';
+    return (await itemShareRoles(itemId)).length > 0 ? 'forbidden' : 'hidden';
+  }
+
+  return {
+    unrestricted, viewerId, canViewItem, visibleItemIds, visibleItemPredicate,
+    visibleClusterIds, visibleContextIds, clusterRole, scopeRole, itemWriteDenied,
+    itemDestroyDenied,
+  };
 }

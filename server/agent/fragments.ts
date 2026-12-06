@@ -6,7 +6,7 @@
 import type { Database } from '../persistence/client.ts';
 import { listTagDefinitions, listTagValues, listMetaGroups } from '../repo/tags.ts';
 import { metaTagGroups } from '../persistence/schema.ts';
-import { inArray } from 'drizzle-orm';
+import { inArray, type SQL } from 'drizzle-orm';
 import { overviewFeed, overviewStats } from '../repo/overview.ts';
 
 export type ProfileFragment = {
@@ -30,7 +30,10 @@ function verbZh(action: string): string {
   return map[action] ?? '动了动';
 }
 
-export async function buildProfileFragments(db: Database): Promise<FragmentsResponse> {
+export async function buildProfileFragments(
+  db: Database,
+  scope: { visibleItemIds?: Set<string> | null; itemPredicate?: SQL | null } = {},
+): Promise<FragmentsResponse> {
   const defs = await listTagDefinitions(db);
   const defById = new Map(defs.map((d) => [d.id, d]));
   const groups = await listMetaGroups(db);
@@ -43,7 +46,9 @@ export async function buildProfileFragments(db: Database): Promise<FragmentsResp
   const defGroup = new Map(edges.map((e) => [e.tag_id, e.group_id]));
   const experienceDefs = new Set(edges.filter((e) => e.group_id === groupByKey.get('个人经历')?.id).map((e) => e.tag_id));
 
-  const values = (await listTagValues(db, {})).filter((v) => v.confirmed);
+  /* C1：碎片来自标签值，标签值挂在条目上——先按条目可见性收窄，再装配。 */
+  const values = (await listTagValues(db, {})).filter((v) =>
+    v.confirmed && (!scope.visibleItemIds || scope.visibleItemIds.has(v.item_id)));
   /* sources=同 definition 下 confirmed 值数（证据广度代理）；source_ids=承载条目（证据链）。 */
   const perDef = new Map<string, number>();
   const perDefItems = new Map<string, Set<string>>();
@@ -72,8 +77,8 @@ export async function buildProfileFragments(db: Database): Promise<FragmentsResp
   }
 
   /* ask 卡四问（user 级装配：实况+叙事+推断，严格标注）。 */
-  const stats = await overviewStats(db);
-  const feed = await overviewFeed(db, 3);
+  const stats = await overviewStats(db, { itemPredicate: scope.itemPredicate ?? null });
+  const feed = await overviewFeed(db, 3, { itemPredicate: scope.itemPredicate ?? null });
   fragments.push(
     {
       id: 'ask_info',

@@ -20,7 +20,22 @@ function snippetAround(text: string, needle: string, width = 90): string {
   return (start > 0 ? '…' : '') + text.slice(start, start + width) + (start + width < text.length ? '…' : '');
 }
 
-export async function searchAll(db: Database, q: string, limit = 30): Promise<SearchHit[]> {
+/**
+ * 搜索范围（C1）：三组结果各自按可见集过滤。null/缺省 = 不过滤（单机开放模式）。
+ * 此前只过滤 items，分组与上下文标题对所有登录用户可见（已由 authz_matrix.test.ts 钉住）。
+ */
+export type SearchScope = {
+  itemIds?: Set<string> | null;
+  clusterIds?: Set<string> | null;
+  contextIds?: Set<string> | null;
+};
+
+export async function searchAll(
+  db: Database,
+  q: string,
+  limit = 30,
+  scope: SearchScope = {},
+): Promise<SearchHit[]> {
   const needle = q.trim().toLowerCase();
   if (!needle) return [];
   const hits: SearchHit[] = [];
@@ -29,6 +44,7 @@ export async function searchAll(db: Database, q: string, limit = 30): Promise<Se
   const contents = await db.select().from(itemContent);
   const contentById = new Map(contents.map((c) => [c.item_id, c]));
   for (const row of rows) {
+    if (scope.itemIds && !scope.itemIds.has(row.id)) continue;
     const dto = toDTO(row, contentById.get(row.id));
     const text = itemTextForFilter(dto);
     if (!text.toLowerCase().includes(needle)) continue;
@@ -45,6 +61,7 @@ export async function searchAll(db: Database, q: string, limit = 30): Promise<Se
 
   const clusterRows = await db.select().from(clusters).orderBy(desc(clusters.updated_at)).limit(200);
   for (const row of clusterRows) {
+    if (scope.clusterIds && !scope.clusterIds.has(row.id)) continue;
     const hay = `${row.title} ${row.description ?? ''}`.toLowerCase();
     if (!hay.includes(needle)) continue;
     hits.push({ id: row.id, group: 'clusters', kind: 'cluster', title: row.title, snippet: snippetAround(row.description ?? row.title, needle), updated_at: row.updated_at.toISOString() });
@@ -53,6 +70,7 @@ export async function searchAll(db: Database, q: string, limit = 30): Promise<Se
 
   const contextRows = await db.select().from(contexts).orderBy(desc(contexts.updated_at)).limit(200);
   for (const row of contextRows) {
+    if (scope.contextIds && !scope.contextIds.has(row.id)) continue;
     const hay = `${row.title} ${row.subject} ${row.scope}`.toLowerCase();
     if (!hay.includes(needle)) continue;
     hits.push({ id: row.id, group: 'contexts', kind: 'context', title: row.title, snippet: snippetAround(`${row.subject} · ${row.scope}`, needle), updated_at: row.updated_at.toISOString() });

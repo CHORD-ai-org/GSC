@@ -33,7 +33,7 @@ import { renderClusterMarkdown } from './public-page.ts';
 import { withAcContext } from './agent/ac-context.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
-import { createItem, deleteItem, getItem, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
+import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
 import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
@@ -63,7 +63,7 @@ import {
   removeClusterMember,
   updateCluster,
 } from './repo/clusters.ts';
-import { createProposal, listProposals, rejectProposalsBulk, resolveProposalApplying, checkProposalPending } from './repo/proposals.ts';
+import { createProposal, getProposal, listProposals, rejectProposalsBulk, resolveProposalApplying, checkProposalPending } from './repo/proposals.ts';
 import { proposeProjectBrief } from './agent/project-brief.ts';
 /* G10 M4/M5 — entity map + export self-check. */
 import { buildProjectExport } from './agent/export.ts';
@@ -175,6 +175,18 @@ import { createInviteCode, redeemInviteCode } from './repo/invites.ts';
 import { recentAgentMemories, pendingProposalCount } from './repo/memory.ts';
 
 const rateLimiter = new RateLimiter(); // O1-5: single-process bucket store
+
+/**
+ * C1：handler 级内部错误的统一出口——原文只进日志，响应只给标签 + request id。
+ * 采集/同步这类「用户要看到失败原因」的路径不走这里（产品契约：如实上报不静默）。
+ */
+function internalFail(label: string, error: unknown): RouteResult {
+  log('error', 'handler_error', {
+    label,
+    error: error instanceof Error ? error.message : String(error),
+  });
+  return fail('internal', `${label} failed`);
+}
 
 function safeHost(origin: string): string {
   try {
@@ -420,6 +432,9 @@ function hMetaMcpGet(): RouteResult {
    (target_path-scoped); user/agent titles are never regenerated. */
 async function hOutlineGet(ctx: RouteCtx): Promise<RouteResult> {
   const id = ctx.params[0];
+  /* C1：outline 会读出正文切片，等同条目正文——必须与 GET item 同档可见性。
+     此前这里零授权（陌生 token 可读任意条目原文，已由 authz_matrix.test.ts 钉住）。 */
+  if (!(await ctx.authz.canViewItem(id))) return fail('not_found', 'Item not found');
   const item = await getItem(ctx.db, id);
   if (!item) return fail('not_found', 'Item not found');
   // derivation is pure/cheap and part of display (G4); title GENERATION stays
@@ -483,8 +498,11 @@ async function hOutlineEnsureTitles(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hItemRestore(ctx: RouteCtx): Promise<RouteResult> {
   const { db, authz, params } = ctx;
-  const deny = await authz.itemWriteDenied(params[0]);
+  /* C1：这里原来只判 'hidden'，把 'forbidden'（共享成员）也当放行。
+     恢复/销毁统一走 owner-only 判定。 */
+  const deny = await authz.itemDestroyDenied(params[0]);
   if (deny === 'hidden') return fail('not_found', 'Item not found');
+  if (deny === 'forbidden') return fail('forbidden', 'Only the owner can restore this item');
   const restored = await restoreItem(db, params[0]);
   if (!restored) return fail('not_found', 'Item not found');
   return ok({ ok: true, restored: true });
@@ -492,8 +510,9 @@ async function hItemRestore(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hItemPurge(ctx: RouteCtx): Promise<RouteResult> {
   const { db, authz, params } = ctx;
-  const deny = await authz.itemWriteDenied(params[0]);
+  const deny = await authz.itemDestroyDenied(params[0]);
   if (deny === 'hidden') return fail('not_found', 'Item not found');
+  if (deny === 'forbidden') return fail('forbidden', 'Only the owner can purge this item');
   const purged = await purgeItem(db, params[0]);
   if (!purged) return fail('not_found', 'Item not found');
   return ok({ ok: true, purged: true });
@@ -502,9 +521,12 @@ async function hItemPurge(ctx: RouteCtx): Promise<RouteResult> {
 async function hSearchGet(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, authz } = ctx;
   const q = url.searchParams.get('q') ?? '';
-  const hits = await searchAll(db, q);
-  const allowed = await authz.visibleItemIds();
-  return ok({ ok: true, hits: allowed ? hits.filter((h) => h.group !== 'items' && h.group !== 'objects' ? true : allowed.has(h.id)) : hits });
+  /* C1：三组结果各自按可见集过滤。此前 clusters/contexts 无条件返回（跨租户泄漏标题）。 */
+  const [itemIds, clusterIds, contextIds] = await Promise.all([
+    authz.visibleItemIds(), authz.visibleClusterIds(), authz.visibleContextIds(),
+  ]);
+  const hits = await searchAll(db, q, 30, { itemIds, clusterIds, contextIds });
+  return ok({ ok: true, hits });
 }
 
 async function hItemsList(ctx: RouteCtx): Promise<RouteResult> {
@@ -593,7 +615,9 @@ async function hItemPatch(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hItemDelete(ctx: RouteCtx): Promise<RouteResult> {
   const { db, authz, params } = ctx;
-  const deny = await authz.itemWriteDenied(params[0]);
+  /* C1：删除与恢复/销毁同档（只有 owner）。共享成员删了以后自己无权恢复，
+     必须 owner 介入——那就不该让共享成员按下这个按钮。 */
+  const deny = await authz.itemDestroyDenied(params[0]);
   if (deny === 'hidden') return fail('not_found', 'Item not found');
   if (deny === 'forbidden') return fail('forbidden', 'Only the owner can delete this item');
   const removed = await deleteItem(db, params[0]);
@@ -725,7 +749,7 @@ async function hConversationMessagesCreate(ctx: RouteCtx): Promise<RouteResult> 
     const result = await startTask(db, config, conv.id, content.trim(), {}, refs);
     return ok({ ok: true, ...result }, 201);
   } catch (e) {
-    return mapTaskError(e) ?? fail('internal', e instanceof Error ? e.message : 'startTask failed');
+    return mapTaskError(e) ?? internalFail('startTask', e);
   }
 }
 
@@ -769,7 +793,7 @@ async function hTaskPatch(ctx: RouteCtx): Promise<RouteResult> {
     const outcome = await patchTask(db, params[0], ops as never, b.version);
     return ok({ ok: true, ...outcome });
   } catch (e) {
-    return mapTaskError(e) ?? fail('internal', e instanceof Error ? e.message : 'patch failed');
+    return mapTaskError(e) ?? internalFail('patchTask', e);
   }
 }
 
@@ -798,7 +822,7 @@ async function hTaskAdvance(ctx: RouteCtx): Promise<RouteResult> {
     const after = await getTaskWithStages(db, params[0]);
     return ok({ ok: true, ...after! });
   } catch (e) {
-    return mapTaskError(e) ?? fail('internal', e instanceof Error ? e.message : 'advance failed');
+    return mapTaskError(e) ?? internalFail('advanceTask', e);
   }
 }
 
@@ -824,7 +848,7 @@ async function hUiflowComplete(ctx: RouteCtx): Promise<RouteResult> {
     });
     return ok({ ok: true, ...result });
   } catch (e) {
-    return mapTaskError(e) ?? fail('internal', e instanceof Error ? e.message : 'complete failed');
+    return mapTaskError(e) ?? internalFail('completeTask', e);
   }
 }
 
@@ -1473,8 +1497,11 @@ async function hCaptureGet(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hProposalsList(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, url } = ctx;
-  return ok({ ok: true, proposals: await listProposals(db, url.searchParams.get('status') ?? undefined) });
+  const { db, url, authz } = ctx;
+  const visible = await authz.visibleItemIds();
+  const all = await listProposals(db, url.searchParams.get('status') ?? undefined);
+  /* C1：提案读的是目标条目的标题/正文，按目标条目可见性过滤（此前返回全库）。 */
+  return ok({ ok: true, proposals: visible ? all.filter((p) => visible.has(p.target_id)) : all });
 }
 
 async function hProposalsCreate(ctx: RouteCtx): Promise<RouteResult> {
@@ -1495,8 +1522,15 @@ async function hProposalsCreate(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hProposalResolve(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, params, body, viewerId } = ctx;
+  const { db, authz, params, body, viewerId } = ctx;
   const status = (body as { status: 'accepted' | 'rejected' }).status;
+  /* C1：裁决会写入目标条目（标签/关系/标题），必须先拿到目标条目的写权限。
+     此前任何 rw token 都能裁决他人提案。 */
+  const existing = await getProposal(db, params[0]);
+  if (!existing) return fail('not_found', 'Proposal not found');
+  const deny = await authz.itemWriteDenied(existing.target_id);
+  if (deny === 'hidden') return fail('not_found', 'Proposal not found');
+  if (deny === 'forbidden') return fail('forbidden', 'Only an owner or editor can resolve this proposal');
   /* State machine: a resolved proposal cannot be re-resolved (409). */
   const outcome = await checkProposalPending(db, params[0]);
   if (outcome === 'not_found') return fail('not_found', 'Proposal not found');
@@ -1509,7 +1543,7 @@ async function hProposalResolve(ctx: RouteCtx): Promise<RouteResult> {
 /* E2 — bulk reject only. Acceptance stays per-proposal: a bulk accept would
    write dozens of tags/relations at once with no review. */
 async function hProposalsBatchReject(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, body, viewerId } = ctx;
+  const { db, body, viewerId, authz } = ctx;
   const b = (body ?? {}) as { kind?: unknown; ids?: unknown };
   if (b.kind !== undefined && typeof b.kind !== 'string') return fail('contract', 'kind must be a string');
   if (b.ids !== undefined && (!Array.isArray(b.ids) || b.ids.length > 200 || b.ids.some((id) => typeof id !== 'string'))) {
@@ -1519,6 +1553,8 @@ async function hProposalsBatchReject(ctx: RouteCtx): Promise<RouteResult> {
     kind: typeof b.kind === 'string' ? b.kind : undefined,
     ids: Array.isArray(b.ids) ? b.ids as string[] : undefined,
     actorId: viewerId,
+    /* C1：按 kind 批退会扫全库——只允许退自己看得到的条目上的提案。 */
+    visibleItemIds: await authz.visibleItemIds(),
   });
   return ok({ ok: true, ...result });
 }
@@ -1538,7 +1574,7 @@ async function hAgentPropose(ctx: RouteCtx): Promise<RouteResult> {
     })));
     return ok({ ok: true, suggestions });
   } catch (e) {
-    return fail('internal', e instanceof Error ? e.message : 'Agent failed');
+    return internalFail('agent', e);
   }
 }
 
@@ -1547,7 +1583,7 @@ async function hAgentDetect(ctx: RouteCtx): Promise<RouteResult> {
     const report = await runDetection(ctx.db, { config: ctx.config }); // 五维轮（META_TAG_PIPELINE M1）
     return ok({ ok: true, report });
   } catch (e) {
-    return fail('internal', e instanceof Error ? e.message : 'Detection failed');
+    return internalFail('detection', e);
   }
 }
 
@@ -1612,7 +1648,7 @@ async function hLlmCheck(ctx: RouteCtx): Promise<RouteResult> {
     });
   } catch (e) {
     markLlmVerified(provider, false);
-    return fail('internal', e instanceof Error ? e.message : 'LLM check failed');
+    return internalFail('llm_check', e);
   }
 }
 
@@ -1774,26 +1810,30 @@ async function hContextProfile(ctx: RouteCtx): Promise<RouteResult> {
 
 /* G4A-1：画像碎片装配（五类，只读现算）。 */
 async function hProfileFragments(ctx: RouteCtx): Promise<RouteResult> {
-  return ok({ ok: true, ...(await buildProfileFragments(ctx.db)) });
+  /* C1：碎片是全库装配出来的，必须按调用者可见性收窄（此前无 viewer）。 */
+  return ok({ ok: true, ...(await buildProfileFragments(ctx.db, {
+    visibleItemIds: await ctx.authz.visibleItemIds(),
+    itemPredicate: ctx.authz.visibleItemPredicate(),
+  })) });
 }
 
 /* OVERVIEW_REDESIGN OV-BE：Overview 只读聚合。 */
 async function hOverviewStats(ctx: RouteCtx): Promise<RouteResult> {
-  return ok({ ok: true, ...(await overviewStats(ctx.db)) });
+  return ok({ ok: true, ...(await overviewStats(ctx.db, { itemPredicate: ctx.authz.visibleItemPredicate() })) });
 }
 
 async function hOverviewFeed(ctx: RouteCtx): Promise<RouteResult> {
   const limitRaw = Number(ctx.url.searchParams.get('limit') ?? '12');
   const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 50) : 12;
-  return ok({ ok: true, feed: await overviewFeed(ctx.db, limit) });
+  return ok({ ok: true, feed: await overviewFeed(ctx.db, limit, { itemPredicate: ctx.authz.visibleItemPredicate() }) });
 }
 
 /* G8：onboarding 接线——画像是否已初始化（锚点存在）。 */
 async function hProfileStatus(ctx: RouteCtx): Promise<RouteResult> {
   const { db, viewerId } = ctx;
   const user = await getUser(db, viewerId);
-  const all = await listItems(db);
-  const initialized = all.some((i) => i.source_label === 'user_profile');
+  /* C1：只看自己的锚点（此前 listItems 全表扫，别人的画像会让自己显示「已初始化」）。 */
+  const initialized = await hasOwnedItemWithSourceLabel(db, 'user_profile', viewerId);
   const companion = await getCompanionName(db, viewerId);
   return ok({ ok: true, initialized, companion: companion ?? 'Tau', user_name: user?.name ?? '' });
 }
@@ -2053,7 +2093,7 @@ async function hProfileInit(ctx: RouteCtx): Promise<RouteResult> {
     });
     return ok({ ok: true, ...report }, 201);
   } catch (e) {
-    return fail('internal', e instanceof Error ? e.message : 'profile init failed');
+    return internalFail('profile_init', e);
   }
 }
 
@@ -2507,12 +2547,28 @@ export function createApiRouter(config: Config, db: Database) {
       sendJson(res, 200, { ok: true, uptime_s: Number(process.uptime().toFixed(1)) });
       return;
     }
+    /* C1：/readyz 与 /metrics 是运维面，不是公开信息面。开了鉴权就必须带 token；
+       单机开放模式（本机 host）保持免鉴权，与 /api 的策略一致。 */
+    if (url.pathname === '/readyz' || url.pathname === '/metrics') {
+      if (config.authRequired) {
+        const presented = String((req.headers ?? {}).authorization ?? '');
+        const token = presented.startsWith('Bearer ')
+          ? verifyApiToken(dirname(config.pgliteDir), presented.slice(7))
+          : null;
+        if (!token) {
+          sendJson(res, 401, apiError('unauthorized', 'Missing or invalid token'));
+          return;
+        }
+      }
+    }
     if (url.pathname === '/readyz') {
       try {
         await db.execute(sql`select 1`);
         sendJson(res, 200, { ok: true, db: 'up' });
       } catch (e) {
-        sendJson(res, 503, { ok: false, db: 'down', message: e instanceof Error ? e.message : 'db unavailable' });
+        /* 详情只进日志：驱动错误里可能带 DSN 片段。 */
+        log('error', 'readyz_db_down', { error: e instanceof Error ? e.message : String(e) });
+        sendJson(res, 503, { ok: false, db: 'down' });
       }
       return;
     }
@@ -2603,14 +2659,16 @@ export function createApiRouter(config: Config, db: Database) {
     }) as typeof res.end;
 
     let viewerId = DEFAULT_USER_ID;
-    const boundUser = readLocalUserId(dirname(config.pgliteDir));
-    if (boundUser) {
-      /* 读绑定用户失败（DB 抖动/连接被回收）不该让进程退出：回落到默认身份，
-         真正的授权仍由 authz 与 token 决定。 */
-      try {
-        if (await getUser(db, boundUser)) viewerId = boundUser;
-      } catch (e) {
-        log('warn', 'viewer.resolve_failed', { error: e instanceof Error ? e.message : String(e) });
+    /* C2：开鉴权时身份由 token 决定（下面会覆盖 viewerId），这次绑定用户查询纯属浪费。
+       单机浏览器模式下才需要它，且加 2s 缓存——它原本是每请求一次读盘 + 一次查库。 */
+    if (!config.authRequired) {
+      const boundUser = readLocalUserId(dirname(config.pgliteDir));
+      if (boundUser) {
+        try {
+          if (await cachedUserExists(db, boundUser)) viewerId = boundUser;
+        } catch (e) {
+          log('warn', 'viewer.resolve_failed', { error: e instanceof Error ? e.message : String(e) });
+        }
       }
     }
 

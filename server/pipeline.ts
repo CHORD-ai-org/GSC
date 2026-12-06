@@ -16,6 +16,7 @@ import type { ApiErrorKind } from '../src/lib/api.ts';
 import { apiError, statusForApiError } from '../src/lib/api.ts';
 import type { Config } from './config.ts';
 import { ApiFailure, readJson, sendApiError, sendJson } from './http.ts';
+import { log } from './log.ts';
 import { idempotentWrite } from './idempotency.ts';
 import type { Database } from './persistence/client.ts';
 import type { Authz } from './authz.ts';
@@ -130,8 +131,16 @@ export async function dispatch(routes: RouteSpec[], base: DispatchBase): Promise
         sendApiError(base.res, error.api);
         return true;
       }
-      const message = error instanceof Error ? error.message : 'Internal error';
-      sendApiError(base.res, apiError('internal', message));
+      /* C1：内部错误原文不回客户端（SQL 报错、文件路径、DSN 片段会随之出网）。
+         详情只进日志，用同一个 request id 关联。 */
+      const reqId = String(base.res.getHeader('x-request-id') ?? '');
+      log('error', 'unhandled_route_error', {
+        reqId,
+        method: base.req.method ?? '?',
+        path: base.path,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      sendApiError(base.res, apiError('internal', `Internal server error${reqId ? ` (request ${reqId})` : ''}`));
     }
     return true;
   }

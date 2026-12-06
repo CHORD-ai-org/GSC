@@ -17,6 +17,7 @@
 <a class="skip" href="#hero">跳到正文</a>
 
 <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+<div class="texture" aria-hidden="true"></div>
 <canvas id="field" aria-hidden="true"></canvas>
 
 <header class="nav" id="nav">
@@ -233,9 +234,9 @@
           <svg viewBox="0 0 760 520" fill="none" class="structure-svg">
             <text x="16" y="26" class="svg-label">FRAGMENTS / 未组织</text>
             <text x="430" y="26" class="svg-label">STRUCTURE / 已命名</text>
-            <path d="M376 44V480" stroke="#DEDED7" stroke-width="1" stroke-dasharray="2 6"/>
+            <path d="M376 44V480" stroke="#2c2c28" stroke-width="1" stroke-dasharray="2 6"/>
 
-            <g class="drift" stroke="#D6D6CF" stroke-width="1" fill="#FCFCFA">
+            <g class="drift" stroke="#33332e" stroke-width="1" fill="#0f0f0e">
               <rect x="24" y="64" width="54" height="36" transform="rotate(-13 51 82)"/>
               <rect x="104" y="58" width="54" height="36" transform="rotate(7 131 76)"/>
               <rect x="182" y="74" width="54" height="36" transform="rotate(-6 209 92)"/>
@@ -251,33 +252,33 @@
               <rect x="246" y="352" width="54" height="36" transform="rotate(9 273 370)"/>
             </g>
 
-            <g class="tiles" stroke="#D8D8D2">
-              <rect x="430" y="90" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="530" y="90" width="90" height="70" fill="#F1F1ED"/>
-              <rect x="630" y="90" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="430" y="170" width="90" height="70" fill="#F1F1ED"/>
-              <rect x="530" y="170" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="630" y="170" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="430" y="250" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="530" y="250" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="630" y="250" width="90" height="70" fill="#F1F1ED"/>
-              <rect x="430" y="330" width="90" height="70" fill="#FFFFFF"/>
-              <rect x="530" y="330" width="90" height="70" fill="#536FE8" stroke="#536FE8"/>
-              <rect x="630" y="330" width="90" height="70" fill="#FFFFFF"/>
+            <g class="tiles" stroke="#2e2e2b">
+              <rect x="430" y="90" width="90" height="70" fill="#111110"/>
+              <rect x="530" y="90" width="90" height="70" fill="#171715"/>
+              <rect x="630" y="90" width="90" height="70" fill="#111110"/>
+              <rect x="430" y="170" width="90" height="70" fill="#171715"/>
+              <rect x="530" y="170" width="90" height="70" fill="#111110"/>
+              <rect x="630" y="170" width="90" height="70" fill="#111110"/>
+              <rect x="430" y="250" width="90" height="70" fill="#111110"/>
+              <rect x="530" y="250" width="90" height="70" fill="#111110"/>
+              <rect x="630" y="250" width="90" height="70" fill="#171715"/>
+              <rect x="430" y="330" width="90" height="70" fill="#111110"/>
+              <rect x="530" y="330" width="90" height="70" fill="#6c86f2" stroke="#6c86f2"/>
+              <rect x="630" y="330" width="90" height="70" fill="#111110"/>
             </g>
 
-            <g class="links" stroke="#C6C6BE" stroke-width="1" stroke-dasharray="2 5">
+            <g class="links" stroke="#34342f" stroke-width="1" stroke-dasharray="2 5">
               <path d="M51 82 C220 82 300 125 475 125"/>
               <path d="M263 174 C400 174 560 285 675 285"/>
               <path d="M193 370 C300 370 380 365 475 365"/>
             </g>
-            <path class="link-accent" d="M83 362 C240 362 380 400 575 365" stroke="#536FE8" stroke-width="1"/>
+            <path class="link-accent" d="M83 362 C240 362 380 400 575 365" stroke="#6c86f2" stroke-width="1"/>
 
-            <g class="nodes" fill="#171717">
+            <g class="nodes" fill="#d8d6cf">
               <circle cx="51" cy="82" r="2.5"/><circle cx="263" cy="174" r="2.5"/>
-              <circle cx="193" cy="370" r="2.5"/><circle cx="83" cy="362" r="2.5" fill="#536FE8"/>
+              <circle cx="193" cy="370" r="2.5"/><circle cx="83" cy="362" r="2.5" fill="#6c86f2"/>
               <circle cx="475" cy="125" r="2.5"/><circle cx="675" cy="285" r="2.5"/>
-              <circle cx="475" cy="365" r="2.5"/><circle cx="575" cy="365" r="2.5" fill="#536FE8"/>
+              <circle cx="475" cy="365" r="2.5"/><circle cx="575" cy="365" r="2.5" fill="#6c86f2"/>
             </g>
             <text x="16" y="500" class="svg-label">同一批信息 · 原文不变</text>
             <text x="430" y="500" class="svg-label">位置变了 · 关系出现了</text>
@@ -341,15 +342,15 @@
         </div>
 
         <svg class="agent-links" viewBox="0 0 360 420" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <g stroke="#C4C4BC" stroke-width="1">
+          <g stroke="#33332e" stroke-width="1">
             <path d="M0 62 C120 62 120 210 236 210"/>
             <path d="M0 210 L236 210"/>
             <path d="M0 358 C120 358 120 210 236 210"/>
           </g>
-          <g stroke="#536FE8" stroke-width="1">
+          <g stroke="#6c86f2" stroke-width="1">
             <path d="M236 210 C280 210 320 210 360 210"/>
           </g>
-          <circle cx="236" cy="210" r="3" fill="#536FE8"/>
+          <circle cx="236" cy="210" r="3" fill="#6c86f2"/>
         </svg>
 
         <div class="context-disc">
@@ -492,16 +493,16 @@
 
     <div class="atlas-map" id="atlas-map">
       <svg class="atlas-base" viewBox="0 0 1200 520" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <g stroke="#E6E6E2" stroke-width="1">
+        <g stroke="#1e1e1c" stroke-width="1">
           <path d="M0 130H1200M0 260H1200M0 390H1200M200 0V520M400 0V520M600 0V520M800 0V520M1000 0V520M1200 0V520"/>
         </g>
-        <g class="atlas-links" stroke="#C6C6BE" stroke-width="1" stroke-dasharray="2 5">
+        <g class="atlas-links" stroke="#34342f" stroke-width="1" stroke-dasharray="2 5">
           <path d="M300 165 C450 150 620 135 745 120"/>
           <path d="M290 320 C290 280 296 250 300 215"/>
           <path d="M600 380 C650 372 690 360 725 344"/>
           <path d="M790 300 C850 260 900 220 950 180"/>
         </g>
-        <g stroke="#C9C9C1" stroke-width="1">
+        <g stroke="#2e2e2b" stroke-width="1">
           <path d="M18 0V18M0 18H18"/><path d="M1182 0V18M1200 18H1182"/>
           <path d="M18 520V502M0 502H18"/><path d="M1182 520V502M1200 502H1182"/>
         </g>

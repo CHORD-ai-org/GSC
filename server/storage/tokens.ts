@@ -2,9 +2,10 @@
  * PAT-style API tokens (D-058): hashed at rest in `.data/api-tokens.json`,
  * `read` / `rw` scopes, enforced only when GSC_AUTH_REQUIRED=1.
  */
-import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { invalidateJsonCache, readJsonFileCached } from './json-cache.ts';
 
 export type TokenScope = 'read' | 'rw';
 
@@ -22,11 +23,8 @@ function hash(token: string): string {
 }
 
 function readAll(dataDir: string): TokenMap {
-  try {
-    return JSON.parse(readFileSync(fileFor(dataDir), 'utf8')) as TokenMap;
-  } catch {
-    return {};
-  }
+  /* C2：每请求调用一次的东西不能每次都读盘 + parse。缓存见 json-cache.ts。 */
+  return readJsonFileCached<TokenMap>(fileFor(dataDir), {});
 }
 
 /** Mint a token; returns the plaintext exactly once. */
@@ -34,9 +32,10 @@ export function createApiToken(dataDir: string, name: string, scope: TokenScope,
   mkdirSync(dataDir, { recursive: true });
   const token = `gsc_${randomBytes(24).toString('hex')}`;
   const id = `tok_${randomBytes(6).toString('hex')}`;
-  const map = readAll(dataDir);
+  const map = { ...readAll(dataDir) };
   map[id] = { name, scope, sha256: hash(token), userId, created_at: new Date().toISOString() };
   writeFileSync(fileFor(dataDir), JSON.stringify(map, null, 2), 'utf8');
+  invalidateJsonCache(fileFor(dataDir));
   return { id, token };
 }
 
@@ -54,18 +53,27 @@ export function listTokens(dataDir: string): TokenSummary[] {
   }));
 }
 
+/** 恒定时间比较：哈希值也不能用 === 逐字节短路（C1）。 */
+function digestEquals(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
 export function verifyApiToken(dataDir: string, presented: string): { scope: TokenScope; userId: string } | null {
   const digest = hash(presented);
   for (const record of Object.values(readAll(dataDir))) {
-    if (record.sha256 === digest) return { scope: record.scope, userId: record.userId ?? DEFAULT_USER_ID };
+    if (digestEquals(record.sha256, digest)) return { scope: record.scope, userId: record.userId ?? DEFAULT_USER_ID };
   }
   return null;
 }
 
 export function revokeApiToken(dataDir: string, id: string): boolean {
-  const map = readAll(dataDir);
+  const map = { ...readAll(dataDir) };
   if (!(id in map)) return false;
   delete map[id];
   writeFileSync(fileFor(dataDir), JSON.stringify(map, null, 2), 'utf8');
+  /* C2：撤销必须立即生效（不可等 1s TTL）。 */
+  invalidateJsonCache(fileFor(dataDir));
   return true;
 }

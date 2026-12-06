@@ -362,10 +362,12 @@ function parseBriefPayload(value: string): BriefPayload | null {
  */
 export async function rejectProposalsBulk(
   db: Database,
-  input: { kind?: string; ids?: string[]; actorId?: string },
+  input: { kind?: string; ids?: string[]; actorId?: string; visibleItemIds?: Set<string> | null },
 ): Promise<{ rejected: number; ids: string[] }> {
   const pending = await listProposals(db, 'pending');
   const selected = pending.filter((p) => {
+    /* C1：按 kind 批退会扫全库提案——先按目标条目可见性收窄。 */
+    if (input.visibleItemIds && !input.visibleItemIds.has(p.target_id)) return false;
     if (input.ids?.length) return input.ids.includes(p.id);
     return input.kind ? p.kind === input.kind : true;
   });

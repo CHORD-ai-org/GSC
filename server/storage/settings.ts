@@ -13,6 +13,7 @@ import path from 'node:path';
 import type { Config } from '../config.ts';
 import { detectProvider, isProviderId, PROVIDER_IDS, type ProviderId } from '../../src/lib/providers.ts';
 import { readSecret, writeSecret } from './secrets.ts';
+import { invalidateJsonCache, readJsonFileCached } from './json-cache.ts';
 
 export type LlmSettings = {
   provider?: string;
@@ -61,6 +62,7 @@ export function writeLlmSettings(dataDir: string, patch: LlmSettings): LlmSettin
   };
   const merged = { ...readRaw(dataDir), ...next };
   writeFileSync(settingsPath(dataDir), JSON.stringify(merged, null, 2), 'utf8');
+  invalidateJsonCache(settingsPath(dataDir));
   bumpLlmGeneration();
   return next;
 }
@@ -164,12 +166,9 @@ export function llmPublicConfig(base: Config, dataDir: string): {
 /* T103 local account: the first created user is bound as the local account.
    owner_id on writes resolves through this binding instead of DEFAULT_USER_ID. */
 export function readLocalUserId(dataDir: string): string | undefined {
-  try {
-    const parsed = JSON.parse(readFileSync(settingsPath(dataDir), 'utf8')) as Record<string, unknown>;
-    return typeof parsed.local_user_id === 'string' && parsed.local_user_id ? parsed.local_user_id : undefined;
-  } catch {
-    return undefined;
-  }
+  /* C2：请求主路径每请求调一次，走缓存（同进程写入会立即失效）。 */
+  const parsed = readJsonFileCached<Record<string, unknown>>(settingsPath(dataDir), {});
+  return typeof parsed.local_user_id === 'string' && parsed.local_user_id ? parsed.local_user_id : undefined;
 }
 
 export function writeLocalUserId(dataDir: string, userId: string): void {
@@ -178,6 +177,7 @@ export function writeLocalUserId(dataDir: string, userId: string): void {
   try { parsed = JSON.parse(readFileSync(settingsPath(dataDir), 'utf8')) as Record<string, unknown>; } catch { /* fresh */ }
   parsed.local_user_id = userId;
   writeFileSync(settingsPath(dataDir), JSON.stringify(parsed, null, 2));
+  invalidateJsonCache(settingsPath(dataDir));
 }
 
 export function clearLocalUserId(dataDir: string): void {
@@ -186,4 +186,5 @@ export function clearLocalUserId(dataDir: string): void {
     delete parsed.local_user_id;
     writeFileSync(settingsPath(dataDir), JSON.stringify(parsed, null, 2));
   } catch { /* nothing to clear */ }
+  invalidateJsonCache(settingsPath(dataDir));
 }

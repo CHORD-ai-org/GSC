@@ -812,7 +812,9 @@
         const enter = clamp((top - vh * 0.12) / (vh * 0.88));
         const shift = cover * 36 + enter * 26;
         el.style.transform = `translateY(${shift.toFixed(1)}px)`;
-        el.style.setProperty('--dim', (cover * 0.34 + enter * 0.09).toFixed(3));
+        // on a black ground the depth cue is the sheet sinking into the dark,
+        // not a shadow: fade it out as the next sheet covers it
+        el.style.setProperty('--dim', (cover * 0.62 + enter * 0.1).toFixed(3));
       }
     }
 

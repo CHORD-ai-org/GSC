@@ -264,6 +264,23 @@ export async function itemExists(db: Database, id: string): Promise<boolean> {
   return Boolean(row);
 }
 
+/**
+ * C1：按「归属 + 来源标签」判存在。画像是否初始化是**每个用户自己的**状态，
+ * 不能用全库 listItems() 判断（那会把别人的画像算成自己的）。
+ */
+export async function hasOwnedItemWithSourceLabel(
+  db: Database,
+  sourceLabel: string,
+  ownerId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: items.id })
+    .from(items)
+    .where(and(eq(items.source_label, sourceLabel), eq(items.owner_id, ownerId), notDeleted()))
+    .limit(1);
+  return Boolean(row);
+}
+
 export async function deleteItem(db: Database, id: string): Promise<boolean> {
   /* T203 soft delete: row stays (relations/events preserved for restore) */
   const [row] = await db.select({ id: items.id }).from(items).where(and(eq(items.id, id), notDeleted())).limit(1);
