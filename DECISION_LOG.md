@@ -2024,3 +2024,20 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `SITE_LAYOUT_REBUILD.md §9` · `site/index.html` `site/styles.css` `site/field.js` ·
   `scripts/shot-site-v3.mjs` · `site/shots/v3-*.png` · D-138/D-139/D-140。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 错误 0 溢出；对比度 0 处低于 AA；三处交互实测。
+
+## D-142 — 功能展示补密度：把占位块换成迷你界面（2026-12-07）
+
+- **Decision:** 参照图的卡片里放的是**完整迷你界面**（对话、任务清单、终端输出、文档表格），我们的只画了三条线。
+  逐段重做：① 三卡内改成「叠屏 + 迷你 UI」——Cluster 带 3 条材料行与完成度条，Proposal 带引用句、
+  依据 chips、采用/不用，Passport 带三段行与条码；② 「怎么运转」的提案条改为**浮在窗口底部的命令条**
+  （`margin: -20px 22px 0` + 模糊底 + 投影），取代原先的悬浮注标；③ 「你在哪工作」三窗改 bento
+  （1 大 2 小，`object-fit: contain` 不裁切）；④ 「谁能用」白纸加文件标题条与终端输出行；
+  ⑤ 时间轴第三段加一行证据（同一个问题被问 3 次 · 0 处有记录）。
+- **Reasoning:** 参照图的「产品感」来自每一格都有一块**真实密度的界面**，不是色块 + 三行假条。
+  我们把同一条原则用在自绘的迷你 UI 上：元素数量、行高、字号都按产品截图的比例缩。
+- **Alternatives:** ① 直接把这些位置换成截屏（否决：800px 宽的卡里塞 2000px 截屏，字会糊成噪点）；
+  ② 用 SVG 画（否决：改一次文案就要改路径）。
+- **Consequences:** 卡片内高度统一到 `min-height: 242px`，白纸 `min-height: 188px`，三卡严格等高；
+  窄屏 `@media` 必须先重置 `grid-template-rows` 与 `min-height`，否则 bento 会在单列下留出 430px 空洞。
+- **Related:** `site/index.html`（`.dev-*` / `.paper-*` / `.verdict`）· `site/styles.css` · `scripts/shoot.sh`。
+- **Status:** `DECIDED` — 2026-12-07。12 张截图 0 错误 0 溢出；对比度 0 处低于 AA；三卡/白纸实测等高。

@@ -1144,3 +1144,16 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **删除**：四态场 canvas、Research Atlas、整屏独白（`.statement`）、纸面板、右侧层索引、MCP JSON。
 - **新增**：`scripts/shot-site-v3.mjs`（12 张验收截图）、`site/shots/v3-*.png`。
 - **验证**：0 JS 错误 / 0 横向溢出 / 对比度 0 处低于 AA；提案条与灯箱用 CDP 真点击验过。
+
+## 2026-12-07 · 功能展示补密度（D-142）
+
+- 三卡：`.dev-stack` 两层错位卡 + `.dev-body` 迷你 UI（材料行带状态点、完成度条、依据 chips、身份行、条码）；
+  `min-height: 242px` 统一，三卡严格等高。
+- 怎么运转：`.verdict` 改为浮层命令条（`margin: -20px 22px 0`、`backdrop-filter`、投影），删掉首版的悬浮注标。
+- 工作台：`.win-row` 改 bento（`1.62fr 1fr`、首格跨两行、`min-height: 430px`），图片 `object-fit: contain` 不裁切；
+  窄屏重置 `grid-template-rows` 与 `min-height`，否则单列下留 430px 空洞。
+- 接入：`.paper` 拆成 `.paper-bar`（三点 + 文件名）+ `.paper-body`（含 `✓` 输出行），三张等高 188px。
+- 时间轴：第三段加 `.t-evidence`（同一个问题被问 3 次 · 0 处有记录）。
+- 新增 `scripts/shoot.sh`：起静态服务 → 跑截图 → 收服务，避免服务中途被杀导致截到错误页。
+- 修：`.paper` 规则缺一个闭括号，把后面整段 `@media` 吞掉 —— 表现为移动端三卡变三列、KPI 变四列。
+- 验证：12 张截图 0 JS 错误 / 0 横向溢出；对比度 0 处低于 AA；`measure2` 实测三卡 341/341/341、白纸 188/188/188。

@@ -93,6 +93,7 @@
             <div class="t-body">
               <p class="bubble">鉴权不能走 cookie。</p>
               <p class="t-tail">……它又不知道了。</p>
+              <p class="t-evidence mono"><span class="dot dot--pink"></span>同一个问题，今天被问了 3 次 · 0 处有记录</p>
             </div>
           </li>
         </ol>
@@ -111,33 +112,84 @@
           <li class="card card--purple">
             <h3 class="card-title">Cluster</h3>
             <p class="card-desc">一个项目一份。材料、决定、还没解决的问题，都在同一张卡里。</p>
-            <div class="device device--purple" aria-hidden="true">
-              <p class="dev-kicker mono">CLUSTER</p>
-              <p class="dev-title">「智能床垫」产品线</p>
-              <div class="dev-chips"><span>资料·13</span><span>概念·4</span><span>提案·7</span></div>
-              <div class="dev-rows"><i></i><i></i><i></i></div>
-              <p class="dev-foot mono">3 位成员 · 7 待裁决</p>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-stack dev-stack--a"></div>
+              <div class="dev-stack dev-stack--b"></div>
+
+              <div class="dev-body dev-body--purple">
+                <div class="dev-head">
+                  <span class="mono">Cluster · 13 份</span>
+                  <span class="mono dev-head-r">3 位成员</span>
+                </div>
+                <p class="dev-title">「智能床垫」产品线</p>
+                <div class="dev-chips">
+                  <span>资料 13</span><span>概念 4</span><span>提案 7</span>
+                </div>
+
+                <ul class="dev-rows">
+                  <li><span class="dot dot--ink"></span><b>访谈记录 07</b><em>待核查</em></li>
+                  <li><span class="dot dot--green"></span><b>竞品拆解 · SleepPod</b><em>已确认</em></li>
+                  <li><span class="dot dot--pink"></span><b>定价假设 v3</b><em>待裁决</em></li>
+                </ul>
+
+                <div class="dev-bar"><i style="--v:56%"></i></div>
+                <p class="dev-foot mono">问题 5/9 已答 · 7 条待你拍板</p>
+              </div>
             </div>
           </li>
+
           <li class="card card--wine">
             <h3 class="card-title">Proposal</h3>
             <p class="card-desc">机器起草，你拍板。没拍板的不会变成事实。</p>
-            <div class="device device--wine" aria-hidden="true">
-              <p class="dev-kicker mono">提案卡 · <span class="dot dot--pink"></span>待确认</p>
-              <p class="dev-text">给「访谈记录 07」打上标签「待优先核查」</p>
-              <div class="dev-actions"><span class="dev-btn dev-btn--solid">采用</span><span class="dev-btn">不用</span></div>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-stack dev-stack--a"></div>
+              <div class="dev-stack dev-stack--b"></div>
+
+              <div class="dev-body dev-body--wine">
+                <div class="dev-head">
+                  <span class="mono">Tau 起草</span>
+                  <span class="mono dev-badge"><span class="dot dot--pink"></span>待确认</span>
+                </div>
+
+                <p class="dev-quote">「访谈记录 07 里提到，用户在第三晚换回了旧床垫 —— 这条和「承托」维度直接相关。」</p>
+                <p class="dev-text">建议打上标签 <b>「待优先核查」</b></p>
+
+                <div class="dev-chips dev-chips--dim"><span>依据 3</span><span>访谈记录 07</span><span>定价假设 v3</span></div>
+
+                <div class="dev-actions">
+                  <span class="dev-btn dev-btn--solid">采用</span>
+                  <span class="dev-btn">不用</span>
+                  <span class="dev-time mono">等你拍板</span>
+                </div>
+              </div>
             </div>
           </li>
+
           <li class="card card--moss">
             <h3 class="card-title">Passport</h3>
             <p class="card-desc">换工具的时候带走它。是一个文件，不是一个账号。</p>
-            <div class="device device--moss" aria-hidden="true">
-              <p class="dev-kicker mono">CONTEXT PASSPORT</p>
-              <ul class="dev-lines">
-                <li><span>你</span><b>背景、偏好、在做什么</b></li>
-                <li><span>你的工作</span><b>项目、决定、未决问题</b></li>
-                <li><span>你的世界</span><b>人、材料、来源</b></li>
-              </ul>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-stack dev-stack--a"></div>
+              <div class="dev-stack dev-stack--b"></div>
+
+              <div class="dev-body dev-body--moss">
+                <div class="dev-head">
+                  <span class="mono">Context Passport</span>
+                  <span class="mono dev-head-r">v4</span>
+                </div>
+
+                <ul class="dev-lines">
+                  <li><span>你</span><b>背景、偏好、正在做的事</b></li>
+                  <li><span>你的工作</span><b>5 个项目 · 33 条已确认事实</b></li>
+                  <li><span>你的世界</span><b>23 份材料 · 每条能追到来源</b></li>
+                </ul>
+
+                <div class="dev-barcode" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <p class="dev-foot mono">导出 md · json · pdf</p>
+              </div>
             </div>
           </li>
         </ul>
@@ -223,27 +275,43 @@
             <h3 class="card-title">MCP</h3>
             <p class="card-desc">写进宿主配置，重启就能用。11 个工具，写只走提案。</p>
             <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">mcp.json</span></div>
+              <div class="paper-body">
               <p class="paper-line"><span class="paper-dim">{</span></p>
               <p class="paper-line">&nbsp;&nbsp;<span class="paper-key">"gsc"</span>: { <span class="paper-key">"command"</span>: <span class="paper-val">"npx"</span> }</p>
               <p class="paper-line"><span class="paper-dim">}</span> <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-dim">$</span> gsc init <span class="paper-val">--host</span> codex</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> 11 tools registered</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> write mode: proposal only</p>
+              </div>
             </div>
           </li>
           <li class="card">
             <h3 class="card-title">HTTP</h3>
             <p class="card-desc">任何语言都能接。读是 GET，写是一个待确认的提案。</p>
             <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">api.md</span></div>
+              <div class="paper-body">
               <p class="paper-line"><span class="paper-method">GET</span> /api/v1/items</p>
               <p class="paper-line"><span class="paper-method">GET</span> /api/v1/clusters</p>
               <p class="paper-line"><span class="paper-method paper-method--post">POST</span> /api/v1/proposals <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-dim">200</span> 61 items · 5 clusters</p>
+              <p class="paper-line"><span class="paper-dim">401</span> <span class="paper-val">token required</span></p>
+              </div>
             </div>
           </li>
           <li class="card">
             <h3 class="card-title">宿主插件</h3>
             <p class="card-desc">Codex、opencode、WorkBuddy、Claude Code：收尾推送，开工先读。</p>
             <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">sync.sh</span></div>
+              <div class="paper-body">
               <p class="paper-line"><span class="paper-dim"># 收尾</span></p>
               <p class="paper-line">gsc sync-context <span class="paper-val">--cluster</span> clu_7f3</p>
               <p class="paper-line"><span class="paper-dim"># 开工</span> <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-ok">✓</span> 已推送 3 条 · 12:04</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> 下次开工自动读回</p>
+              </div>
             </div>
           </li>
         </ul>
