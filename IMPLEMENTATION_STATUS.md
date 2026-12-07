@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domain 01 first slice `RD-01-001` answered at L3; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1199,6 +1199,38 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   scripts/rd-check.mjs` 通过；`npm run check` 仍因 `node_modules` 未安装而无法运行 `tsc`；
   `npm test` 未运行。AlphaXiv 政策来源已记录在 `paper/README.md` 与
   `paper/SUBMISSION_CHECKLIST.md`。
+
+### 2026-12-07 · 领域 01 第一纵向切片（RD-01-001）
+
+- **Completed**：新增 `MODEL_DECISION_TABLE.md`（`PROPOSED`）——7 个概念（Raw / Chunk /
+  Structured Object / Context / Cluster / Meta Tag / Relation）× 8 个字段（Identity / Type /
+  Content / Provenance / Relations / Membership / Lifecycle / Evolution），以及 I1–I9 不变量、
+  当前实现证据、已知缺口与 7 个待评审问题。新增 `server/persistence/model-invariants.test.ts`，
+  覆盖「一个 Structured Object 同时进两个 Cluster、一个 Context，并保留一条 `derived_from`」
+  的组合场景。
+- **Modified Files**：`MODEL_DECISION_TABLE.md`（新）、
+  `server/persistence/model-invariants.test.ts`（新）、
+  `research/rd/experiments/RD-01-001-model-invariants/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/DOMAIN_INDEX.md`、`THINKING.md`、`KNOWN_ISSUES.md`、
+  `IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：第一片只做设计表 + 组合不变量测试，不改生产代码；测试证明的是
+  PGlite + `object.concept` 的 wiring，不是所有对象类型、PostgreSQL 或真实任务。C1 保持
+  `IN_PROGRESS` / L3，不因一个结构测试升到 `SUPPORTED`。
+- **Assumptions**：当前模型以 `items` + `item_content` + 显式成员行 + 类型化关系边承载；
+  Context/Cluster 生命周期、成员事件、跨 Context 关系仍留给领域 04。
+- **Known Issues**：组合测试只覆盖 `object.concept` / PGlite；Context/Cluster 成员增删当前
+  不写 `events`；类型不可变目前靠更新路径不暴露 `type`，尚无命名校验。
+  全量 `npm test` 有 1 个导入失败 `integrations/gsc-push.test.ts`（`SyntaxError`，0 test），
+  与本次改动无关；其余 90 个文件 / 393 测试通过，1 skipped。
+- **Next Steps**：评审 `MODEL_DECISION_TABLE.md` §5 的 7 个问题；再用另一个对象类型、
+  真实任务或 PostgreSQL adapter 补 C1 的 L4/L5；随后进入领域 02/03 或 04。
+- **Verification**：`npm test -- server/persistence/model-invariants.test.ts` → 1 passed（2.35s，
+  committed run `2988582`）；`npm run check` → `tsc --noEmit` 通过；`npm test` 全量 →
+  90 files passed / 1 failed import / 1 skipped, 393 tests passed；失败为既有
+  `integrations/gsc-push.test.ts` `SyntaxError`，未改该文件。`npm run rd:check` →
+  1 experiment / 0 errors / 0 warnings；修正校验器以接受粗体 `**Claim ID:** C1` /
+  `**Paper section:**`。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

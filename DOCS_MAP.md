@@ -203,6 +203,8 @@
 | `research-plan.html`（项目 artifact） | 研发计划视图：回答「试验/研发什么、如何研发」；5 个研究问题、6 阶段、13 领域的问题/第一切片/完成信号/风险、5 个决策门；阶段/类型筛选、搜索、本机关注、只看关注、打印 | 🆕 `PROPOSED` |
 | `research/rd/`（+ `research/README.md`） | R&D 操作工作区：六步方法论、产出规则、13 领域索引、实验卡 / 评估报告 / 决策模板、实验与 fixture 索引 | 🆕 `ACTIVE` |
 | `research/rd/paper/` | 论文汇总：论文计划、outline、claim ledger、引用规则、AlphaXiv AI disclosure、发布检查 | 🆕 `PROPOSED` |
+| `MODEL_DECISION_TABLE.md` | 领域 01 模型决策表：7 概念 × 8 字段、I1–I9、当前证据与缺口 | 🆕 `PROPOSED` |
+| `research/rd/experiments/RD-01-001-model-invariants/` | 领域 01 第一纵向切片：实验卡 + 结果；组合身份/多归属测试 | `ANSWERED` / L3 |
 | `scripts/rd-check.mjs` | 校验 R&D 工作区必需文件、实验目录命名、实验卡字段 / output / claim 映射、状态词与重复 ID；`npm run rd:check` | 🆕 |
 
 > 三份 HTML 都是 OpenResearch 项目 artifact，不在本仓库；源数据仍是 `docs/rd-map/`。

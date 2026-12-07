@@ -2,12 +2,13 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **论文成果规则已建立（2026-12-07，ACTIVE）**：每个研究必须有 durable output，
-> 并映射到 `research/rd/paper/CLAIM_LEDGER.md`；所有研究最终汇总为一篇 AlphaXiv 论文
-> （默认 AI Track）。新增论文计划、outline、claim ledger、引用规则、AI disclosure 与投稿检查；
-> 当前 0 实验 / 0 结果 / 0 个 SUPPORTED claim，尚未创建 `paper.tex`、未提交。
-> 研发工作区 `research/rd/` 与 git 分支 `experiment/rd-foundation` 继续有效；领域 05 设计稿
-> 仍 `PROPOSED`，评审前不改代码。
+> Status: **领域 01 第一切片已完成（2026-12-07，ANSWERED/L3）**：新增
+> `MODEL_DECISION_TABLE.md`（7 概念 × 8 字段 + 不变量 I1–I9）与
+> `server/persistence/model-invariants.test.ts`；`RD-01-001` 组合不变量测试 1 pass（2.35s），
+> C1 仍 `IN_PROGRESS` / L3。未改生产代码；分支 `experiment/RD-01-001-model-invariants`。
+> Prior: **论文成果规则（2026-12-07，ACTIVE）**：每个研究必须有 durable output 并映射 claim；
+> 一篇 AlphaXiv 论文（默认 AI Track）；当前 0 SUPPORTED、无 `paper.tex`、未提交。
+> 研发工作区 `research/rd/` 与 `experiment/rd-foundation` 继续有效；领域 05 设计稿仍 `PROPOSED`。
 > Prior: **领域 05 设计稿（2026-12-05，PROPOSED）**：新增 `CONTEXT_ASSEMBLY_DESIGN.md`——
 > 规则版 Context Assembly 的七要素任务卡、`AssemblyRequest` / `ContextPack` 契约、七段管线、
 > reason/why_not 词表、F1–F3 fixture 与不变量；只读、零 LLM、零新表，交付面待评审。
@@ -28,6 +29,8 @@
 > 追加：论文成果规则（2026-12-07，ACTIVE）——每个实验至少一个 durable output + Claim ID /
 > Paper section；`research/rd/paper/` 六份计划/规则；AlphaXiv AI Track + `ai_disclosure`；
 > 当前 0 结果、0 引用、0 个 SUPPORTED claim。
+> 追加：领域 01 `RD-01-001`（2026-12-07，ANSWERED/L3）——Model Decision Table + 组合不变量测试；
+> 1 test pass；C1 仍 IN_PROGRESS；未改生产代码。
 > Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
 > 按钮改胶囊；接入段删掉 MCP JSON，换成四节点→中心圆的可点 SVG（点节点换说明）；层深改成
 > 「判离层滞后 36px + 压暗 34%」的视差（缩放会露纸边，已否）；小字统一 500；「四个角色，一份上下文」

@@ -1,6 +1,6 @@
 # RD-01-001 — Model invariants and cross-membership identity
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `01 — Information Modeling`
 Phase: `P01`
 Track: `design + engineering test`
@@ -8,9 +8,9 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-01-001-model-invariants`
-Commit: `<sha before run>`
+Commit: `2988582cbc6179689e2f01375d04196b03652089`
 Run command: `npm test -- server/persistence/model-invariants.test.ts`
-Environment: `Node v24.13.0; Vitest 5.1.0; PGlite`
+Environment: `Node v24.13.0; Vitest 5.1.1; PGlite`
 
 ## 1. Question
 
@@ -94,34 +94,38 @@ No external dataset, no user data, no secrets.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-01-001-model-invariants/result.md` | pending |
+| `local-2026-12-07-RD-01-001-01` | `2988582` | `research/rd/experiments/RD-01-001-model-invariants/result.md` | `ANSWERED` |
 
 Observed:
 
-- pending run.
+- 1 test passed (1); committed run duration 2.35s; test file 1.27s.
+- One object item row, one content row, two cluster membership rows, one context membership row.
+- Duplicate cluster add rejected with `conflict`; `derived_from` visible from both endpoints.
 
 Inference:
 
-- pending run. Do not write a conclusion before the test output exists.
+- The combined identity/membership invariant holds in PGlite for `object.concept`.
+- This is L3 structural evidence, not a controlled comparison; C1 stays `IN_PROGRESS`.
 
 ## 11. Decision
 
-Pending: promote (invariant holds), repair (test or model gap), or inconclusive.
+Promote the design table to review; keep C1 `IN_PROGRESS` at L3. Next evidence should add another
+object type, a real task, or a PostgreSQL adapter run. No production code was changed.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Model decision table + invariants I1–I9 | design / contract | `MODEL_DECISION_TABLE.md` | draft |
-| Combined identity/membership test | test | `server/persistence/model-invariants.test.ts` | ready |
-| Result summary | result | `research/rd/experiments/RD-01-001-model-invariants/result.md` | pending |
+| Model decision table + invariants I1–I9 | design / contract | `MODEL_DECISION_TABLE.md` | `PROPOSED` |
+| Combined identity/membership test | test | `server/persistence/model-invariants.test.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-01-001-model-invariants/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C1
 - **Paper section:** 3.2 / 6.1
 - **Contribution:** system contract + invariant evidence
-- **Evidence level:** L1 now; target L3 after the test runs
+- **Evidence level:** L3 (structural invariant test)
 - **Figure/table target:** Fig 1 (information model), Appendix A
 - **Why it matters to the paper:** it establishes that stable identity and explicit multi-membership
   are not just prose; they survive a combined object/context/cluster scenario.

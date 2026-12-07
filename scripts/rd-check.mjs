@@ -142,13 +142,13 @@ if (!exists(rdRoot)) {
         if (!hasOutput) fail(`${name}: ANSWERED requires at least one durable Outputs row with a path`);
 
         const paper = section(text, '## 13. Paper contribution');
-        if (!/Claim ID:\s*(C\d+|NON-PAPER)/.test(paper)) {
+        if (!/Claim ID:\s*\**\s*(C\d+|NON-PAPER)/.test(paper)) {
           fail(`${name}: ANSWERED requires a Claim ID (C? or NON-PAPER)`);
         }
-        if (!/Paper section:\s*\S+/.test(paper)) {
+        if (!/Paper section:\s*\**\s*\S+/.test(paper)) {
           fail(`${name}: ANSWERED requires a Paper section`);
         }
-        if (/Claim ID:\s*NON-PAPER/.test(paper) && !/If NON-PAPER:\s*\S+/.test(paper)) {
+        if (/Claim ID:\s*\**\s*NON-PAPER/.test(paper) && !/If NON-PAPER:\s*\**\s*\S+/.test(paper)) {
           fail(`${name}: NON-PAPER requires a reason`);
         }
       }

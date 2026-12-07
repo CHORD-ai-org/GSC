@@ -294,8 +294,8 @@ compose 起套后开发/模拟都不再碰 PGlite。
 ## 2026-12-07 — 论文汇总与 AlphaXiv 的已知边界
 
 - **还没有论文**：`research/rd/paper/` 只有计划、outline、claim ledger、引用规则、AI
-  disclosure 模板和投稿检查；没有 `paper.tex`、没有 PDF、没有 AlphaXiv 提交。当前 0 实验 /
-  0 结果 / 0 引用 / 0 个 `SUPPORTED` claim。
+  disclosure 模板和投稿检查；没有 `paper.tex`、没有 PDF、没有 AlphaXiv 提交。当前 1 个
+  `ANSWERED` 实验（`RD-01-001`），但仍是 0 条引用 / 0 个 `SUPPORTED` claim。
 - **一篇论文，不是十三篇**：13 个领域贡献 section / claim / 实验 / 图表；没有 claim 的实验
   是 orphan，不能进入论文。`CLAIM_LEDGER.md` 是唯一桥。
 - **没有 L4 不写效果结论**：设计稿、fixture、demo、单次运行都不能支持「更好」；负结果也要
@@ -313,3 +313,16 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **提交机制依赖 AlphaXiv MCP**：上传 PDF（≤ 50 MB）→ `pdfId` → `publish_paper` +
   `ai_disclosure`；最多等待约 80 秒。一个上传只能提交一次；修订用新版本。具体步骤见
   `research/rd/paper/SUBMISSION_CHECKLIST.md`。
+
+## 2026-12-07 — RD-01-001 的已知边界
+
+- **只覆盖一个对象类型**：组合不变量测试用 `object.concept`；其他 object 类型共享表结构，
+  但没有逐个跑同一场景。
+- **PGlite，不是 PostgreSQL**：测试证明当前本地 adapter 的 wiring；PostgreSQL 差异未覆盖。
+- **C1 仍是 L3 / IN_PROGRESS**：这是结构不变量测试，不是 L4 对照实验；不能写成
+  「信息模型已被证明优于…」。
+- **成员事件缺口**：Context / Cluster 成员增删当前不写 `events`；本实验不声称有历史。
+- **类型不可变靠路径约束**：`updateItem` 不暴露 `type`，但没有命名的不变量校验；如果未来
+  加入批量导入/迁移路径，需要重新检查。
+- **全量套件有 1 个既有失败**：`integrations/gsc-push.test.ts` 在导入阶段 `SyntaxError`，
+  0 test；其余 90 个文件 / 393 tests 通过，1 skipped。未改该文件。

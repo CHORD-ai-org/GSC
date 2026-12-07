@@ -1,12 +1,12 @@
 # Experiments
 
-当前实验数：**0**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**1**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
 | ID | 实验 | 领域 | 状态 | 分支 | Claim | 结果 |
 |---|---|---|---|---|---|---|
-| — | 还没有实验 | — | — | — | — | — |
+| `RD-01-001` | Model invariants and cross-membership identity | 01 | `ANSWERED` | `experiment/RD-01-001-model-invariants` | C1 | 1 test pass; L3 |
 
 ## 新建一个实验
 

@@ -24,7 +24,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 | ID | 主张（可证伪写法） | 论文 section | 实验 | 证据 | 状态 | 图表 | 备注 |
 |---|---|---|---|---|---|---|---|
 | C0 | Context 应作为持久、可寻址的一等对象，而不是一次检索的临时结果。 | 1 Intro / 2 Related | 文献 + 设计 | L1 | `CONCEPTUAL` | — | 立场性主张；不能当实证结论 |
-| C1 | 统一的信息模型可以在不复制原文的前提下表示 Raw / Structured Object / Context / Cluster / Relation，并支持同一对象多 Cluster 归属。 | 3 Design / 6.1 | `RD-01-*` / `RD-02-*` / `RD-03-*` | L0 | `PLANNED` | Fig 1 | 需稳定 id、来源、生命周期、跨 Cluster 引用测试 |
+| C1 | 统一的信息模型可以在不复制原文的前提下表示 Raw / Structured Object / Context / Cluster / Relation，并支持同一对象多 Cluster 归属。 | 3 Design / 6.1 | `RD-01-001`（已完成）；`RD-02-*` / `RD-03-*`（计划） | L3 | `IN_PROGRESS` | Fig 1 | 组合不变量测试通过；仅 object.concept + PGlite，未到 L4 |
 | C2 | 带 Subject / Scope / Purpose / Boundary / Freshness / Access 的 Context Contract，能让一个 Context 服务至少两类任务而不复制成员。 | 3.3 / 6.1 | `RD-04-*` | L0 | `PLANNED` | Fig 1 | 需真实项目 + 两个任务 |
 | C3 | 在 5 个真实任务上，task-aware assembled Context 相对 naive retrieval 提高任务完成质量，且 token 成本在预设预算内。 | 5 / 6.2 | `RD-05-*` / `RD-11-*` | L0 | `PLANNED` | Fig 3 / Table 1 | 主 claim；阈值在实验卡写死 |
 | C4 | 在 20 条真实查询基线上，PostgreSQL FTS 相对子串检索有明确提升；只有 FTS 仍不足时，语义/混合检索才值得引入。 | 5.4 / 6.3 | `RD-06-*` | L0 | `PLANNED` | Table 2 | 没有基线不引入向量库 |
@@ -80,6 +80,8 @@ Figure/Table: Table 1, Fig 3
 
 ## 6. 当前状态
 
-- 0 个实验；0 个 `ANSWERED`；0 个 `SUPPORTED`。
-- 所有实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
-- 下一个动作：选 01 / 02 / 03 / 04 / 06 / 11 中一个，写实验卡并填 Claim ID。
+- 1 个实验（`RD-01-001`）；1 个 `ANSWERED`；0 个 `SUPPORTED`。
+- C1 为 `IN_PROGRESS` / L3（组合不变量测试通过，覆盖 `object.concept` + PGlite）；
+  其余实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
+- 下一个动作：评审 `MODEL_DECISION_TABLE.md` 的 7 个问题；再用另一个对象类型、
+  真实任务或 PostgreSQL adapter 补 C1 的 L4/L5 证据。
