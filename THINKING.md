@@ -2,15 +2,14 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **领域 03 第一切片已完成（2026-12-07，ANSWERED/L3）**：`RD-03-001` 新增
-> `INGESTION_ENVELOPE.md`，复用 `server/ingest.test.ts` 验证同一 batch 第二次 imported 0 /
-> skipped 2 / source_id 不变；3 tests pass（3.38s）。C10 仍 `IN_PROGRESS` / L3；
-> 分支 `experiment/RD-03-001-ingestion-envelope`。
-> Prior: **领域 02 第一切片（2026-12-07，ANSWERED/L3）**：`RD-02-001` 保留矩阵 + PGlite
-> 备份/丢失/恢复演练；1 drill pass；C9 仍 `IN_PROGRESS` / L3。
-> Prior: **领域 01 三项实验（2026-12-07，ANSWERED/L3）**：`RD-01-001` 组合不变量；
-> `RD-01-002` 全 10 类型 + Raw 不可变，修 `updateItem` 与 project-brief 回归；
-> `RD-01-003` 按类型校验 lifecycle status，非法状态 400。C1 仍 `IN_PROGRESS` / L3。
+> Status: **领域 04 第一切片已完成（2026-12-07，ANSWERED/L3）**：`RD-04-001` 新增
+> `CONTEXT_CONTRACT.md`（9 字段中 5 个已实现）+ 多消费者成员测试；同一 Context 被两个消费者
+> 读取、改 purpose 不丢成员、第二个 Context 引用同一对象不复制；1 test pass（1.09s）。
+> C2 仍 `IN_PROGRESS` / L3；分支 `experiment/RD-04-001-context-contract`。
+> Prior: **领域 03 第一切片（2026-12-07，ANSWERED/L3）**：`RD-03-001` Ingestion Envelope +
+> batch 幂等；3 tests pass；C10 仍 `IN_PROGRESS` / L3。
+> Prior: **领域 01/02（2026-12-07，ANSWERED/L3）**：`RD-01-001/002/003` + `RD-02-001`；
+> C1/C9 仍 `IN_PROGRESS` / L3；修复 Raw 覆盖、project-brief、非法状态三个问题。
 > Prior: **论文成果规则（2026-12-07，ACTIVE）**：每个研究必须有 durable output 并映射 claim；
 > 一篇 AlphaXiv 论文（默认 AI Track）；当前 0 SUPPORTED、无 `paper.tex`、未提交。
 > 研发工作区 `research/rd/` 与 `experiment/rd-foundation` 继续有效；领域 05 设计稿仍 `PROPOSED`。
@@ -44,6 +43,8 @@
 > 1 drill pass；对象/原文/关系/事件恢复；C9 仍 IN_PROGRESS。
 > 追加：领域 03 `RD-03-001`（2026-12-07，ANSWERED/L3）——Ingestion Envelope + batch 幂等；
 > 3 tests pass；同一 batch 第二次 imported 0/skipped 2/source 不变；C10 仍 IN_PROGRESS。
+> 追加：领域 04 `RD-04-001`（2026-12-07，ANSWERED/L3）——Context Contract 5/9 字段 +
+> 多消费者成员测试；1 test pass；C2 仍 IN_PROGRESS。
 > Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
 > 按钮改胶囊；接入段删掉 MCP JSON，换成四节点→中心圆的可点 SVG（点节点换说明）；层深改成
 > 「判离层滞后 36px + 压暗 34%」的视差（缩放会露纸边，已否）；小字统一 500；「四个角色，一份上下文」

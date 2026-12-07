@@ -1,6 +1,6 @@
 # RD-04-001 — Context Contract and multi-consumer membership
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `design + engineering test`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-04-001-context-contract`
-Commit: `<sha before run>`
+Commit: `1b21cf0`
 Run command: `npm test -- server/persistence/context-contract.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite`
 
@@ -90,34 +90,39 @@ duplicate membership accepted, or removal affecting another Context.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-001-context-contract/result.md` | pending |
+| `local-2026-12-07-RD-04-001-01` | `1b21cf0` | `research/rd/experiments/RD-04-001-context-contract/result.md` | `ANSWERED` |
 
 Observed:
 
-- pending.
+- owner `usr_owner`; duplicate membership rejected; two consumers saw identical members.
+- purpose update kept members; second Context referenced same concept with 1 item / 1 content;
+  removal from first Context left second intact.
+- 1 test passed; 1.09s.
 
 Inference:
 
-- pending.
+- Implemented five fields support explicit multi-consumer membership in PGlite; full 9-field
+  contract (Boundary/Freshness/Access/Relations) remains open. C2 stays L3.
 
 ## 11. Decision
 
-Pending: promote (contract holds), repair (membership bug), or split Boundary/Freshness/Access.
+Promote the contract + membership test; keep C2 `IN_PROGRESS` at L3. Next: Boundary/Freshness/
+Access/Relations, or domain 05 assembly.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
 | Context Contract | design | `CONTEXT_CONTRACT.md` | `PROPOSED` |
-| Multi-consumer membership test | test | `server/persistence/context-contract.test.ts` | ready |
-| Result summary | result | `research/rd/experiments/RD-04-001-context-contract/result.md` | pending |
+| Multi-consumer membership test | test | `server/persistence/context-contract.test.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-04-001-context-contract/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C2
 - **Paper section:** 3.3 / 6.1
 - **Contribution:** Context contract + membership evidence
-- **Evidence level:** L3 target
+- **Evidence level:** L3
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** Context is only a real abstraction if one explicit membership can
   serve multiple tasks without copying content.

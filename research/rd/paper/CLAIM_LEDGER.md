@@ -25,7 +25,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 |---|---|---|---|---|---|---|---|
 | C0 | Context 应作为持久、可寻址的一等对象，而不是一次检索的临时结果。 | 1 Intro / 2 Related | 文献 + 设计 | L1 | `CONCEPTUAL` | — | 立场性主张；不能当实证结论 |
 | C1 | 统一的信息模型可以在不复制原文的前提下表示 Raw / Structured Object / Context / Cluster / Relation，并支持同一对象多 Cluster 归属。 | 3 Design / 6.1 | `RD-01-001` / `RD-01-002` / `RD-01-003`（已完成）；`RD-02-*` / `RD-03-*`（计划） | L3 | `IN_PROGRESS` | Fig 1 | 组合 + 全类型/Raw 不可变 + 生命周期守卫通过；仍 PGlite/L3，未到 L4 |
-| C2 | 带 Subject / Scope / Purpose / Boundary / Freshness / Access 的 Context Contract，能让一个 Context 服务至少两类任务而不复制成员。 | 3.3 / 6.1 | `RD-04-*` | L0 | `PLANNED` | Fig 1 | 需真实项目 + 两个任务 |
+| C2 | 带 Subject / Scope / Purpose / Boundary / Freshness / Access 的 Context Contract，能让一个 Context 服务至少两类任务而不复制成员。 | 3.3 / 6.1 | `RD-04-001` | L3 | `IN_PROGRESS` | Fig 1 | 5/9 字段已实现并测试；Boundary/Freshness/Access/Relations 仍缺 |
 | C3 | 在 5 个真实任务上，task-aware assembled Context 相对 naive retrieval 提高任务完成质量，且 token 成本在预设预算内。 | 5 / 6.2 | `RD-05-*` / `RD-11-*` | L0 | `PLANNED` | Fig 3 / Table 1 | 主 claim；阈值在实验卡写死 |
 | C4 | 在 20 条真实查询基线上，PostgreSQL FTS 相对子串检索有明确提升；只有 FTS 仍不足时，语义/混合检索才值得引入。 | 5.4 / 6.3 | `RD-06-*` | L0 | `PLANNED` | Table 2 | 没有基线不引入向量库 |
 | C5 | 六能力 Context Interface（Discover / Read / Search / Write(proposal) / Reference / Freshness）能让至少 3 个宿主完成真实任务，且写操作 100% 走 proposal。 | 3.6 / 6.3 | `RD-07-*` / `RD-08-*` | L0 | `PLANNED` | Table 3 | 宿主差异需记录；越权 = 0 |
@@ -82,8 +82,9 @@ Figure/Table: Table 1, Fig 3
 
 ## 6. 当前状态
 
-- 5 个实验（`RD-01-001` / `RD-01-002` / `RD-01-003` / `RD-02-001` / `RD-03-001`）；
-  5 个 `ANSWERED`；0 个 `SUPPORTED`。
-- C1 / C9 / C10 为 `IN_PROGRESS` / L3；其余实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
-- 下一个动作：chunk/proposal traceability、failure-state contract，或 PostgreSQL 适配器；
+- 6 个实验（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、`RD-04-001`）；
+  6 个 `ANSWERED`；0 个 `SUPPORTED`。
+- C1 / C2 / C9 / C10 为 `IN_PROGRESS` / L3；其余实证 claim 为 `PLANNED`；
+  C0 / C8 为 `CONCEPTUAL`。
+- 下一个动作：领域 04 的 Boundary/Freshness/Access/Relations，或领域 05 Context Pack v0；
   再用真实任务补 L4/L5。

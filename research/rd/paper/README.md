@@ -20,8 +20,8 @@ Last updated: 2026-12-07
 |---|---|
 | 论文计划 | `PROPOSED`，本文件 |
 | 论文正文 `paper.tex` | 未创建；等第一批 L4 结果 |
-| 结果 | 5 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`，L3）；0 个 L4 对照结果 |
-| Claim ledger | 11 条主张；C1 / C9 / C10 为 `IN_PROGRESS` / L3，其余 `PLANNED` / `CONCEPTUAL`；0 个 `SUPPORTED` |
+| 结果 | 6 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、`RD-04-001`，L3）；0 个 L4 对照结果 |
+| Claim ledger | 11 条主张；C1 / C2 / C9 / C10 为 `IN_PROGRESS` / L3，其余 `PLANNED` / `CONCEPTUAL`；0 个 `SUPPORTED` |
 | 参考文献 | 未开始系统检索 |
 | AI disclosure | 模板已建，提交前必须按实际填写 |
 | AlphaXiv 提交 | 未提交；当前不具备条件 |

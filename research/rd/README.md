@@ -61,8 +61,8 @@ research/rd/
 
 ## 4. 当前状态
 
-- **实验**：5 个（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`），全部 `ANSWERED` / L3；
-  0 个 `SUPPORTED` claim。
+- **实验**：6 个（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、`RD-04-001`），
+  全部 `ANSWERED` / L3；0 个 `SUPPORTED` claim。
 - **运行**：每个实验有固定 run command；项目级默认 run command 仍未设置。
 - **OpenResearch 实验树**：仍为空。当前用 git 实验分支（`experiment/RD-*`）；
   等 baseline/run contract 确定后再决定是否建 orx 节点。

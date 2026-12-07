@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domains 01 `RD-01-001/002/003`, 02 `RD-02-001`, 03 `RD-03-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, PGlite backup/restore drill, and Ingestion Envelope implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domains 01 `RD-01-001/002/003`, 02 `RD-02-001`, 03 `RD-03-001`, 04 `RD-04-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, PGlite backup/restore drill, Ingestion Envelope, and Context Contract implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1340,6 +1340,31 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `npm run check` 通过（本轮 doc-only，无代码变更）；全量 `npm test` 仍为 93 files /
   408 tests 通过、1 skipped、1 既有 `gsc-push` 导入失败；`npm run rd:check` →
   5 experiments / 0 errors / 0 warnings（本轮结束前重跑）。
+
+### 2026-12-07 · 领域 04 Context Contract（RD-04-001）
+
+- **Completed**：新增 `CONTEXT_CONTRACT.md`（`PROPOSED`）——Subject / Scope / Purpose / Owner /
+  Members / Boundary / Freshness / Access / Relations 九字段，C1–C8 不变量，当前实现证据与缺口。
+  新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个消费者读取；改 purpose
+  不改成员；第二个 Context 引用同一 concept 不复制；从第一个 Context 移除后第二个保留。
+- **Modified Files**：`CONTEXT_CONTRACT.md`（新）、
+  `server/persistence/context-contract.test.ts`（新）、
+  `research/rd/experiments/RD-04-001-context-contract/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/DOMAIN_INDEX.md`、`THINKING.md`、`KNOWN_ISSUES.md`、`DOCS_MAP.md`、
+  `docs/rd-map/02-context-engineering.md`、`docs/rd-map/08-current-state.md`、
+  `IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：5/9 字段已实现（Subject/Scope/Purpose/Owner/Members）；Boundary /
+  Freshness / Access / Relations 仍是 `PROPOSED`/缺口。显式成员不复制内容；purpose 更新不改
+  成员；Context 是 View，不是存储层。C2 为 `IN_PROGRESS` / L3。
+- **Assumptions**：两个消费者用两次读取模拟，不是两个真实任务；PGlite；Context 级 shares/
+  ACL、成员事件、生命周期仍不在本片范围。
+- **Known Issues**：Boundary/Freshness/Access/Relations 未实现；“服务两个任务”缺少任务维度；
+  Context 成员变更不写 events；PGlite only。
+- **Next Steps**：Boundary/Freshness/Access/Relations 设计或实现；或进入领域 05 Context Pack v0。
+- **Verification**：`npm test -- server/persistence/context-contract.test.ts` → 1 passed（1.09s，
+  `1b21cf0`）；`npm run check` 通过；全量 `npm test` 未在 RD-04 后重跑（本片只新增测试/文档，
+  不改生产代码）。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

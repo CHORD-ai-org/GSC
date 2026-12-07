@@ -368,3 +368,15 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **失败状态缺失**：batch block assignment 失败只 `console.error`；没有 `failed` snapshot 契约。
 - **去重误杀风险**：同 `content_hash` 但语义不同的模板实例可能被跳过。
 - **C10 仍是 L3 / IN_PROGRESS**：batch 幂等回归不是跨 adapter 或 PostgreSQL 结论。
+
+## 2026-12-07 — RD-04-001 的已知边界
+
+- **9 字段只实现 5 个**：Subject/Scope/Purpose/Owner/Members 已有；Boundary/Freshness/
+  Access/Relations 仍是 `PROPOSED` 或缺口。
+- **两个消费者是模拟**：测试用两次 `getContext` 代表两个任务，不是两个真实任务，也没有任务维度。
+- **Context 级 shares/ACL 未实现**：`shares` 当前 scope_type 只有 cluster；不能把 Cluster share
+  当成 Context share。
+- **成员事件缺失**：Context 成员增删不写 `events`，历史只能从当前成员推断。
+- **生命周期缺失**：无 draft/active/archived/merged，无合并/拆分。
+- **PGlite only**：Context 约束未在 PostgreSQL 验证。
+- **C2 仍是 L3 / IN_PROGRESS**：显式成员/多消费者通过，不等于完整 Context Contract 或 L4 效果。
