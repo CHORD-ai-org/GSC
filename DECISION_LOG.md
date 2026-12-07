@@ -1909,3 +1909,19 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `.lightbox`）· `site/field.js`（灯箱 + `railMap.screens`）· `site/assets/product/*` · D-136。
 - **Status:** `DECIDED` — 2026-12-07。图片 200、灯箱开合与焦点往返实测；27 张截图 0 错误、0 溢出；
   对比度审计 0 处低于 AA。
+
+## D-138 — 官网重生方案：做成产品的橱窗（2026-12-07，PROPOSED）
+
+- **Proposal:** 全站改用产品的视觉语言与真名：橙 `#F2903F` 只给可点主动作、粉 `#E8608F` 只给「等你拍板」的
+  数量、四色染色大卡（紫/酒红/墨绿/橄榄）、四档暗面（`#101010/181818/202020/282828`）、衬线只做标题。
+  信息结构从 13 层压到 7 层：首屏（卡墙切片 + 真名横条）/ 问题 / 它是什么 / 怎么运转（计划块 + 提案卡可点）/
+  你在哪工作（KPI 四格）/ 谁能用 / 收束。删四态场 canvas、Research Atlas、11 工具表、MCP JSON。
+- **Reasoning:** 三张真实界面里，产品的招牌是「染色大卡 + 叠卡 + 橙按钮 + 粉数字」，而官网现在是纯黑 + 一张纸，
+  两者不是一家人。产品已有整套真名（Cluster / Proposal / 待裁决 / Tau / Context Passport），官网却在造
+  `Context Field`、`Agent Access` 这些词，读者要学两套语言。
+- **Alternatives:** ① 继续当前黑白编辑风（否决：与产品脱节，且已有 M1/M2 的成果可复用为底层）；
+  ② 直接三张截屏做成画廊（否决：像作品集，读者看不出界面怎么用）；③ 全站嵌 iframe 演示（否决：体积与可控性）。
+- **Consequences:** 会覆盖 D-136 的部分色彩决定（黑白 → 暖色），层数减少 6 层，现有四态场/图集/工具表的代码
+  将被删除（不恢复）；`D-130` 的层叠结构、`D-131` 的字体分工、`D-133` 的场渲染保留或部分保留。
+- **Related:** `SITE_REBUILD_DESIGN.md` · `docs/site-design/app-0*.png` · D-129..D-137。
+- **Status:** `PROPOSED` — 未动代码。等创始人确认三件事（截屏嵌图或重绘、数字真假、七层是否够）。
