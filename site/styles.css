@@ -1480,7 +1480,7 @@ body.is-locked { overflow: hidden; }
 }
 
 @media (max-width: 640px) {
-  .hero-title { font-size: clamp(32px, 9.6vw, 44px); }
+  .hero-title { font-size: clamp(27px, 8.4vw, 40px); }
   .hero-actions { display: grid; gap: 10px; }
   .hero-actions .btn { justify-content: center; }
   .section { padding-top: clamp(52px, 12vw, 64px); padding-bottom: clamp(52px, 12vw, 64px); }

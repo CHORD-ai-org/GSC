@@ -2103,3 +2103,17 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   必须补 `.section-head:not(.section-head--center) .section-sub { margin-left: 0 }`；`.panel-copy` 内单独压到 13px、26em。
 - **Related:** `site/index.html` · `site/styles.css` · `SITE_LAYOUT_REBUILD.md §3.1`（表格已同步）· D-140/D-144。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；三卡与白纸仍然等高。
+
+## D-146 — 首屏改成定位句，痛点下移为第二段（2026-12-07）
+
+- **Decision:** 创始人定调：主页叙事以「这里是 GSC，我们致力于成为人类和 Agent 共同的思考基础设施」开场，
+  「AI 每次都在重新认识你」属于**痛点解析与铺垫**，不进首屏。落地：
+  ① 首屏 `h1` 改 `人类和 Agent，共用的思考基础设施。`，副标 `你写下的判断、圈过的材料，留在一处；换哪个 Agent，接的都是同一份。`；
+  ② `#problem` 的 `h2` 改 `AI 每次都在重新认识你。`，副标 `同一件事，你说了三遍。一天里，三个地方各留了一句，谁也读不到谁。`，
+  时间轴三句原样留作证据；③ `og:title` 同步定位句。首屏副标不用「不是…也不是…」的否定式，改成正面的动作句。
+- **Reasoning:** 首屏回答「这是什么」，第二段回答「为什么需要」——参照图也是先给定位（`ClawsGO 是下一代 AI for Science`），
+  再在下面摊开痛点。旧结构把痛点当首屏，读者先拿到的是情绪，不是身份。
+- **Alternatives:** ① 两个都放首屏（否决：一屏两个主张，互相削弱）；② 首屏保留痛点、只在下面补定位（否决：与创始人的原话顺序相反）。
+- **Consequences:** 新标题 9 字行在 390px 下会折出单字孤行（`施。`），移动端 `h1` 从 `clamp(32px,9.6vw,44px)` 收到 `clamp(27px,8.4vw,40px)` 才两行放下。
+- **Related:** `site/index.html` · `site/styles.css` · `SITE_LAYOUT_REBUILD.md §3.1` · D-145。
+- **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；390px 首屏两行、无孤字。
