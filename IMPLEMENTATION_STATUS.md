@@ -1130,3 +1130,17 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 新增 `SITE_LAYOUT_REBUILD.md`：实测参照图骨架（外层 `#1e1e1e`、圆角画布 `#0a0a0a` 宽 79.9%、
   边缘 `#2c2c2c`），归纳五种块型与尺寸参数，映射到 GSC 七层，给出 M1–M6 与验收。
 - 代码未改。待确认：标题字体、首屏倾斜与否、画布 inset。
+
+## 2026-12-07 · 官网按参照版式重建（D-141）
+
+- **重写**：`site/index.html`、`site/styles.css`、`site/field.js`（全部替换；旧版备份在 `.chrome-shot/*.backup.*`）。
+  7 层：`#top` 首屏 / `#problem` 时间轴 / `#what` 三卡 / `#how` 左文右窗 + 提案条 / `#where` KPI + 三窗 /
+  `#who` 三卡 + 白纸 / `#close` Passport。
+- **骨架**：`.frame`（`#1e1e1e`）+ `.canvas`（`#0a0a0a`，圆角 24，宽 87%）；滚动层用发丝线分隔，不再层叠纸。
+- **字体**：去掉衬线；`Inter` 400/500/600 与 `IBM Plex Mono` 400/500 自托管在 `site/assets/fonts/`
+  （latin 子集，~100KB）；中文 `Noto Sans SC` 走 Google，失败回落 PingFang/雅黑。
+- **交互**：提案条「采用 / 不用」改状态与文案；三窗灯箱（`max-width 92vw` / `max-height 84vh`，Esc 关闭、
+  焦点回原按钮、锁滚动）；导航滚动高亮；首屏窗口随滚动从 `-14deg` 收到 `-8deg`（窄屏不倾斜）。
+- **删除**：四态场 canvas、Research Atlas、整屏独白（`.statement`）、纸面板、右侧层索引、MCP JSON。
+- **新增**：`scripts/shot-site-v3.mjs`（12 张验收截图）、`site/shots/v3-*.png`。
+- **验证**：0 JS 错误 / 0 横向溢出 / 对比度 0 处低于 AA；提案条与灯箱用 CDP 真点击验过。

@@ -2007,3 +2007,20 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   首屏窗口里露出即可）；收束不喊口号，只给 `带走 Context Passport`。
 - **Related:** `SITE_LAYOUT_REBUILD.md §3.1` · D-138（真名与配色）· D-139（版式）。
 - **Status:** `PROPOSED` — 未动代码。
+
+## D-141 — 官网按参照版式重建（2026-12-07）
+
+- **Decision:** `site/` 三文件整体重写为 7 层：首屏（倾斜工作台 + 信任条）/ 问题（时间轴）/ 它是什么（三卡）/
+  怎么运转（左文右窗 + 可点提案条）/ 你在哪工作（KPI 四格 + 三窗）/ 谁能用（三卡 + 白纸配置）/ 收束（Passport）。
+  骨架用「外层 `#1e1e1e` + 圆角画布 `#0a0a0a`」；字体去掉衬线，改自托管 Inter + Plex Mono；
+  删掉四态场 canvas、Research Atlas、整屏独白、纸面板、右侧层索引。
+- **Reasoning:** 参照图的识别度在骨架（inset 画布、倾斜窗口、五种块型），不在配色；上一版的层叠纸与独白
+  是另一族语言。产品截屏能直接承担「窗口」角色，比手画 UI 可信。
+- **Alternatives:** ① 保留旧骨架只换配色（否决：仍是长页 + 纸）；② 三张截屏做画廊（否决：看不出界面怎么用）；
+  ③ 继续用衬线（否决：参照全无衬线，混排会分裂）。
+- **Consequences:** 页数从 13 层降到 7 层，删掉的 canvas/图集代码不可回退到旧版式（备份在
+  `.chrome-shot/*.backup.*`）；`Inter`/`Plex Mono` 自托管（latin 子集 ~100KB），中文走 Google 并回落系统；
+  提案条是页面上唯一的真交互，其余是滚入与灯箱。
+- **Related:** `SITE_LAYOUT_REBUILD.md §9` · `site/index.html` `site/styles.css` `site/field.js` ·
+  `scripts/shot-site-v3.mjs` · `site/shots/v3-*.png` · D-138/D-139/D-140。
+- **Status:** `DECIDED` — 2026-12-07。12 张截图 0 错误 0 溢出；对比度 0 处低于 AA；三处交互实测。
