@@ -39,12 +39,12 @@ export async function ensureProjectAnchor(db: Database, clusterId: string, clust
   const existing = all.find((i) => i.source_label === label);
   if (existing) return existing.id;
   const anchor = await createItem(db, {
-    type: 'raw.document',
+    type: 'object.concept',
     title: `${clusterTitle} · 项目定义`,
     domain: 'work',
     origin: 'agent',
     source_label: label,
-    fields: { content_text: '' },
+    fields: { definition: '' },
   });
   return anchor.id;
 }
