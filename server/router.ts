@@ -118,6 +118,7 @@ import {
   createConversation, getConversation, conversationOwner, taskOwner, uiflowOwner, listMessages, listBlocks,
   getTaskWithStages, listTaskPatches, patchTask, listUiflowsByTask, getUiflow, listConversationsWithStatus,
   VersionConflictError, PatchTargetError, InvalidTransitionError,
+  commentToPatch, previewStageDiff, listStageComments, addBlock,
 } from './repo/chat.ts';
 import { startTask, resumeTask, runStages, completeFlow } from './agent/orchestrator.ts';
 import { validateIngestBatchBody } from '../src/lib/ingest.ts';
@@ -858,6 +859,31 @@ async function hTaskGet(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 const PATCH_OPS = new Set(['add_stage', 'update_stage', 'remove_stage', 'move_stage']);
+
+/* V3.1 — node-scoped review: comment on a stage -> deterministic PATCH + diff. */
+async function hTaskStageComments(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params } = ctx;
+  const owner = await taskOwner(db, params[0]);
+  if (owner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'task not found');
+  return ok({ ok: true, comments: await listStageComments(db, params[0]) });
+}
+
+async function hTaskStageDiff(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params, body } = ctx;
+  const owner = await taskOwner(db, params[0]);
+  if (owner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'task not found');
+  const b = (body ?? {}) as { stage_id?: unknown; comment?: unknown };
+  if (typeof b.stage_id !== 'string' || typeof b.comment !== 'string' || !b.comment.trim()) {
+    return fail('contract', 'body: {stage_id:string, comment:string}');
+  }
+  const stageRows = await db.select().from(taskStages).where(eq(taskStages.task_id, params[0]));
+  if (!stageRows.some((r) => r.id === b.stage_id)) return fail('not_found', 'stage not found');
+  const op = commentToPatch(b.stage_id, b.comment);
+  const diff = await previewStageDiff(db, params[0], [op]);
+  return ok({ ok: true, op, diff });
+}
 
 async function hTaskPatch(ctx: RouteCtx): Promise<RouteResult> {
   const { db, body, params } = ctx;
@@ -2481,6 +2507,14 @@ export const ROUTES: RouteSpec[] = [
       { method: 'GET', handler: hTaskGet, access: { kind: 'session' } },
       { method: 'PATCH', handler: hTaskPatch, access: { kind: 'session' }, body: true, idem: true },
     ],
+  },
+  {
+    pattern: /^\/api\/tasks\/([^/]+)\/stage-comments$/,
+    ops: [{ method: 'GET', handler: hTaskStageComments, access: { kind: 'session' } }],
+  },
+  {
+    pattern: /^\/api\/tasks\/([^/]+)\/stage-diff$/,
+    ops: [{ method: 'POST', handler: hTaskStageDiff, access: { kind: 'session' }, body: true, idem: true }],
   },
   {
     pattern: /^\/api\/tasks\/([^/]+)\/advance$/,

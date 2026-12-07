@@ -2064,3 +2064,15 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `site/index.html`（`.stage`/`.float`/`.shot-chrome`/`.dev-dots`）· `site/styles.css` · `site/field.js` ·
   `scripts/shot-site-v3.mjs` · `site/shots/v3-*.png` · D-141/D-142。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；1440·834·390 三档与 reduced-motion 均验。
+
+## D-145 — 对话系统 v3 第一阶段（2026-12-07）
+
+- **Decision:** 按 `CONVERSATION_SYSTEM_DESIGN.md` v3 执行；O1–O8 采用文档默认值；
+  先落文档 + V3.1（计划图），V3.2/V3.3/V3.4 逐期验收后再开。
+- **Open 项默认：** O1 phase→stage（step 仅文本）；O2 评论复用 `message_blocks(ref_id)`；
+  O3 每意图 1–2 组件；O4 check-in 默认关；O5 每状态迁移检查点；O6 节点级 diff + 字段变更列表；
+  O7 行式 DSL 保留；O8 我起草基线、创始人终审。
+- **Reasoning:** v3 为 PROPOSED，创始人授权按默认执行；不推翻 D-042/D-110/D-111/D-113。
+- **Consequences:** V3.1 不依赖 LLM；旧 `plan_version=1` 四段计划必须向后兼容。
+- **Status:** `DECIDED` — 2026-12-07（创始人授权执行）。
+

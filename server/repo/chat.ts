@@ -17,12 +17,13 @@ export type StageStatus = 'pending' | 'running' | 'awaiting_user' | 'done' | 'fa
 export type StageDTO = {
   id: string; task_id: string; kind: StageKind; name: string; ord: number;
   status: StageStatus; attempts: number; steps: string[]; detail: string;
+  phase: string; assumption: string; acceptance: string;
 };
 export type TaskDTO = { id: string; message_id: string; title: string; goal: string; status: string; version: number };
 
 export type PatchOp =
   | { op: 'add_stage'; after?: string | number; kind: StageKind; name: string; steps?: string[] }
-  | { op: 'update_stage'; target: string | number; name?: string; steps?: string[]; kind?: StageKind }
+  | { op: 'update_stage'; target: string | number; name?: string; steps?: string[]; kind?: StageKind; phase?: string; assumption?: string; acceptance?: string }
   | { op: 'remove_stage'; target: string | number }
   | { op: 'move_stage'; target: string | number; after?: string | number };
 
@@ -109,6 +110,7 @@ function stageDTO(r: typeof taskStages.$inferSelect): StageDTO {
   return {
     id: r.id, task_id: r.task_id, kind: r.kind as StageKind, name: r.name, ord: r.ord,
     status: r.status as StageStatus, attempts: r.attempts, steps: parseSteps(r.steps), detail: r.detail,
+    phase: r.phase, assumption: r.assumption, acceptance: r.acceptance,
   };
 }
 
@@ -230,7 +232,7 @@ export async function createTask(
 async function insertStage(
   db: Database,
   taskId: string,
-  s: { kind: StageKind; name: string; steps?: string[] },
+  s: { kind: StageKind; name: string; steps?: string[]; phase?: string; assumption?: string; acceptance?: string },
   ord: number,
 ): Promise<StageDTO> {
   const id = `stg_${randomUUID()}`;
@@ -238,12 +240,16 @@ async function insertStage(
     await db.insert(taskStages).values({
       id, task_id: taskId, kind: s.kind, name: s.name.slice(0, 80), ord,
       status: 'pending', attempts: 0, steps: JSON.stringify(s.steps ?? []), detail: '',
+      phase: (s.phase ?? '').slice(0, 80), assumption: (s.assumption ?? '').slice(0, 500),
+      acceptance: (s.acceptance ?? '').slice(0, 500),
     });
   });
   await logTaskEvent(db, taskId, id, 'stage_created', `${s.kind} "${s.name}"`);
   return {
     id, task_id: taskId, kind: s.kind, name: s.name, ord, status: 'pending', attempts: 0,
     steps: s.steps ?? [], detail: '',
+    phase: (s.phase ?? '').slice(0, 80), assumption: (s.assumption ?? '').slice(0, 500),
+    acceptance: (s.acceptance ?? '').slice(0, 500),
   };
 }
 
@@ -326,6 +332,9 @@ async function applyOp(db: Database, taskId: string, op: PatchOp): Promise<void>
     if (op.name !== undefined) patch.name = op.name.slice(0, 80);
     if (op.steps !== undefined) patch.steps = JSON.stringify(op.steps);
     if (op.kind !== undefined) patch.kind = op.kind;
+    if (op.phase !== undefined) patch.phase = op.phase.slice(0, 80);
+    if (op.assumption !== undefined) patch.assumption = op.assumption.slice(0, 500);
+    if (op.acceptance !== undefined) patch.acceptance = op.acceptance.slice(0, 500);
     if (Object.keys(patch).length > 0) await db.update(taskStages).set(patch).where(eq(taskStages.id, target.id));
     await logTaskEvent(db, taskId, target.id, 'stage_updated', canonicalOp(op));
   } else if (op.op === 'remove_stage') {
@@ -498,3 +507,61 @@ export async function listConversationsWithStatus(db: Database, ownerId?: string
   }
   return convs.map((c) => ({ ...c, awaiting: awaitingConvs.has(c.id) }));
 }
+
+/* ── V3.1 计划图：局部评论 → PATCH / diff 预览 ── */
+
+export type StageDiff = {
+  stage_id: string;
+  changes: { field: 'name' | 'steps' | 'phase' | 'assumption' | 'acceptance'; before: string; after: string }[];
+};
+
+/** Compose a deterministic, node-scoped PATCH from a review comment.
+    Comment text becomes an appended assumption on that stage — no LLM needed
+    (V3.1). The caller still goes through patchTask(), so op_hash idempotence
+    and the optimistic lock apply unchanged. */
+export function commentToPatch(stageId: string, comment: string): PatchOp {
+  return { op: 'update_stage', target: stageId, assumption: comment.trim().slice(0, 500) };
+}
+
+/** Field-level diff for a proposed set of ops, rendered against current stages.
+    Nodes without changes are omitted; the UI can show only the relevant node. */
+export async function previewStageDiff(
+  db: Database, taskId: string, ops: PatchOp[],
+): Promise<StageDiff[]> {
+  const rows = await db.select().from(taskStages).where(eq(taskStages.task_id, taskId));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const diffs: StageDiff[] = [];
+  for (const op of ops) {
+    if (op.op !== 'update_stage') continue;
+    const target = await resolveStageRef(db, taskId, op.target);
+    if (!target) continue;
+    const row = byId.get(target.id);
+    if (!row) continue;
+    const changes: StageDiff['changes'] = [];
+    const fields: (keyof Pick<PatchOp & object, never> | 'name' | 'steps' | 'phase' | 'assumption' | 'acceptance')[] =
+      ['name', 'steps', 'phase', 'assumption', 'acceptance'];
+    for (const field of fields) {
+      const next = (op as Record<string, unknown>)[field];
+      if (next === undefined) continue;
+      const before = field === 'steps' ? row.steps : String((row as Record<string, unknown>)[field] ?? '');
+      const after = field === 'steps' ? JSON.stringify(next) : String(next);
+      if (before !== after) changes.push({ field, before, after });
+    }
+    if (changes.length) diffs.push({ stage_id: target.id, changes });
+  }
+  return diffs;
+}
+
+/** Stage comments are message blocks whose ref_id points at a stage id. */
+export async function listStageComments(db: Database, taskId: string): Promise<BlockDTO[]> {
+  const task = await db.select().from(tasks).where(eq(tasks.id, taskId)).then((r) => r[0]);
+  if (!task) return [];
+  const rows = await db.select().from(messageBlocks)
+    .where(eq(messageBlocks.message_id, task.message_id))
+    .orderBy(asc(messageBlocks.ord));
+  const stageIds = new Set((await db.select({ id: taskStages.id }).from(taskStages)
+    .where(eq(taskStages.task_id, taskId))).map((r) => r.id));
+  return rows.filter((b) => b.kind === 'note' && b.ref_id && stageIds.has(b.ref_id))
+    .map((b) => ({ ...b, kind: b.kind as BlockKind }));
+}
+

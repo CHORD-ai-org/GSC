@@ -258,6 +258,7 @@ export const tasks = pgTable('tasks', {
   goal: text('goal').notNull().default(''),
   status: text('status').notNull().default('active'),
   version: integer('version').notNull().default(1),
+  plan_version: integer('plan_version').notNull().default(1),
 });
 
 export const taskStages = pgTable('task_stages', {
@@ -270,6 +271,9 @@ export const taskStages = pgTable('task_stages', {
   attempts: integer('attempts').notNull().default(0),
   steps: text('steps').notNull().default('[]'),
   detail: text('detail').notNull().default(''),
+  phase: text('phase').notNull().default(''),
+  assumption: text('assumption').notNull().default(''),
+  acceptance: text('acceptance').notNull().default(''),
 }, (t) => [uniqueIndex('task_stages_task_ord').on(t.task_id, t.ord), index('task_stages_task_idx').on(t.task_id, t.ord)]);
 
 export const uiflows = pgTable('uiflows', {
