@@ -1195,3 +1195,17 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 修：390px 下新标题折出单字孤行 → 移动端 `h1` 收到 `clamp(27px, 8.4vw, 40px)`。
 - 文档：`SITE_LAYOUT_REBUILD.md §3.1` 首屏行与问题行同步（标注「D-146 起」）。
 - 验证：12 张截图 0 JS 错误 / 0 横向溢出；390px 首屏两行；其它段未受影响。
+
+## 2026-12-07 · 去橙 + 单一冷白 + 模板式斜置（D-147）
+
+- **令牌**：删 `--orange`；新增 `--accent #f3f1ec` / `--accent-ink #0b0b0c`；`--pink` 值换 `#94a8ff`；
+  `--t-wine` → `#1e2740`、`--t-moss` → `#173030`。
+- **按钮**：`.btn--solid` / `.dev-btn--solid` 纸白底黑字；`::selection`、`focus-visible` 同步。
+- **光**：首屏两团、`.stage::after`、`.bezel` 辉光、`.chrome` 第二点、`.sheen` 内亮线、`.passport`、`.win-row`、
+  `.panel`、`.win` 投影、`.verdict` 采用态，全部换冷白/冷蓝，绿与粉不再出现。
+- **截图**：`.screen img` / `.shot img` / `.win img` 统一 `grayscale(1)`；`.win img` 之前漏了滤镜，聊天窗里的橙线即由此漏出。
+- **斜置**：`rotateZ` 由 `+1.6°` 改 `-4.2°`（右端翘起），`perspective 2000`，`origin 22% 14%`，高度 `clamp(310px,39vw,570px)`，宽度 92%。
+- **信任条**：`.`trust-line` 10px mono → 15px 正文字号；`trust-logos` 13 → 17px。
+- **删除**：`.float` 便签（斜置后压到窗沿）、`.dev-stack` 两张错位暗片（深底上只剩斜向黑边）。
+- **截图脚本**：首屏 / 平板 / 移动 / reduced 也先滚一次再截，否则 `.stage` 入场动画未完会截到半透明。
+- **验证**：12 张 0 JS 错误 / 0 横向溢出 / 0 图片失败；`grep` 无 `orange`、无 `242,144,63`。

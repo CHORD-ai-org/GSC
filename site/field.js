@@ -48,7 +48,7 @@
      Three inputs, one transform: the page scroll relaxes the tilt,
      the pointer pushes it a degree or two, and both are eased. */
 
-  const REST = { rx: 11, ry: -20, rz: 1.6 };
+  const REST = { rx: 10, ry: -20, rz: -4.2 };
   const target = { ...REST };
   const cur = { ...REST };
   let pointer = { x: 0, y: 0 };

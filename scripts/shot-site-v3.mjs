@@ -59,7 +59,7 @@ try {
     await sleep(2600);
     if (scrollTo) {
       await send('Runtime.evaluate', { expression: scrollTo, returnByValue: true }, sessionId);
-      await sleep(1100);
+      await sleep(1700);
     }
     const probe = await send('Runtime.evaluate', {
       expression: `(() => {
@@ -82,18 +82,18 @@ try {
 
   const go = (sel, extra = 0) => `(() => { const el = document.querySelector('${sel}'); if (!el) return; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + ${extra}, behavior: 'instant' }); })()`;
 
-  await shot('v3-desktop-hero', 1440, 900);
+  await shot('v3-desktop-hero', 1440, 900, go('#top', 0));
   await shot('v3-desktop-problem', 1440, 900, go('#problem', -40));
   await shot('v3-desktop-what', 1440, 900, go('#what', -40));
   await shot('v3-desktop-how', 1440, 900, go('#how', -60));
   await shot('v3-desktop-where', 1440, 900, go('#where', -40));
   await shot('v3-desktop-who', 1440, 900, go('#who', -40));
   await shot('v3-desktop-close', 1440, 900, go('#close', -40));
-  await shot('v3-tablet-hero', 834, 1050);
-  await shot('v3-mobile-hero', 390, 844);
+  await shot('v3-tablet-hero', 834, 1050, go('#top', 0));
+  await shot('v3-mobile-hero', 390, 844, go('#top', 0));
   await shot('v3-mobile-what', 390, 844, go('#what', -30));
   await shot('v3-mobile-where', 390, 844, go('#where', -30));
-  await shot('v3-reduced', 1440, 900, null, { reduce: true });
+  await shot('v3-reduced', 1440, 900, go('#top', 0), { reduce: true });
 
   ws.close();
 } finally {

@@ -2117,3 +2117,21 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 新标题 9 字行在 390px 下会折出单字孤行（`施。`），移动端 `h1` 从 `clamp(32px,9.6vw,44px)` 收到 `clamp(27px,8.4vw,40px)` 才两行放下。
 - **Related:** `site/index.html` · `site/styles.css` · `SITE_LAYOUT_REBUILD.md §3.1` · D-145。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；390px 首屏两行、无孤字。
+
+## D-147 — 去橙、单一冷白、照着模板斜置窗口（2026-12-07）
+
+- **Decision:** 三条一起做：① **删掉全部橙色**——`--orange` 从令牌里移除，按钮改为纸白（`--accent #f3f1ec` / 字 `#0b0b0c`），
+  `::selection`、`focus-visible`、`.dev-btn--solid` 同步；所有暖光（首屏两团、地面光、边框辉光、护照光）换成
+  `rgba(148,168,255,…)` 冷光；酒红卡改石板蓝（`#1e2740`），墨绿卡改青灰（`#173030`），`--pink` 值换成 `#94a8ff`；
+  ② **产品截图统一去色**——三张截屏 `filter: grayscale(1) contrast(1.16) brightness(1.03)`（`.win img` 单独补一条，
+  它此前漏了，橙线就是这么漏出来的）；③ **窗口照模板斜置**——`rotateX 10° / rotateY -20° / rotateZ **-4.2°**`
+  （负的 Z 才让右端翘起，与参照同向），`perspective 2000`，高度 `clamp(310px, 39vw, 570px)`，宽度 92%。
+- **Reasoning:** 参照图是**纯单色**：黑、白、灰，零彩度。我们原来的橙 CTA + 暖光斑在暗底上把注意力全吸走了；
+  产品截图本身是橙色强调色，整页看起来像「暗底 + 一个亮橙点」，不是模板那种冷峻。
+- **Alternatives:** ① 只换 CTA 保留暖光（否决：光斑的暖色更抢眼）；② 只调截图饱和度到 .3（否决：橙仍在，
+  且与白色按钮互相打架）；③ 保留彩色卡面（否决：三张不同颜色是上一个版本的记忆点，不是模板的语言）。
+- **Consequences:** 截图去色后，产品里的「已确认绿点 / 待定粉点」不再有色彩语义，只能靠文案区分；
+  `.dev-stack` 两张错位暗片在深底上只剩斜向黑边（读成脏），已删除；`.panel` 的绿辉光、`.win` 的绿投影一并转冷。
+- **Related:** `site/styles.css`（令牌 / 全部辉光 / 截图滤镜）· `site/index.html`（删 `.float`、删 `.dev-stack`）·
+  `scripts/shot-site-v3.mjs`（首屏截图先滚一次，否则入场动画未完截到半透明）· D-144/D-146。
+- **Status:** `DECIDED` — 2026-12-07。`grep` 确认 0 处橙色；12 张截图 0 JS 错误 / 0 横向溢出；三档与 reduced-motion 复验。
