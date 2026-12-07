@@ -1977,3 +1977,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   我们能做的是「不把它挡在门外」。
 - **后果：** `payments.test.ts` 与 `quota-hardstop.test.ts` 不变；新增 `integrity_c5.test.ts` 两条。
   残余：事件重试没有次数上限，恶意重投会重复触发业务逻辑——provider 的签名校验是当前唯一门禁。
+
+## D-139 — 版式照参照图重做（2026-12-07，PROPOSED）
+
+- **Proposal:** 官网骨架改成「圆角暗画布 inset 在浅一档底上」（实测画布宽 79.9%、外层 `#1e1e1e`、
+  画布 `#0a0a0a`、边缘 `#2c2c2c`），全站只用五种块型：A 倾斜窗口首屏 / B 三卡（卡内染色小设备）/
+  C 时间轴叙事 / D 窗口段左右交替 / E bento。GSC 内容按此重排为 7 层；删整屏独白、四态场、图集、
+  纸面板、右侧层索引；标题按参照改回无衬线，衬线只留卡标题。
+- **Reasoning:** 参照图的识别度来自三处可量化的结构（inset 画布、倾斜真界面窗口、可重复块型），
+  而不是配色或文案。我们现在的层叠纸 + 独白是另一套语言，跟这些参照不是同一族。
+- **Alternatives:** ① 只换配色（否决：骨架不变，仍是长页 + 纸）；② 只加倾斜窗口（否决：其余段落仍是通栏）；
+  ③ 全盘照搬 Lemma 的文案（否决：内容必须是我们自己的）。
+- **Consequences:** 与 D-138 有重叠但不冲突——D-138 给色彩与真名，D-139 给骨架与块型；两者合并实施。
+  会删掉约 6 层现有结构（含 canvas 与图集），不可回退到当前版式。
+- **Related:** `SITE_LAYOUT_REBUILD.md` · `docs/site-refactor/ref-0*.png` · D-138。
+- **Status:** `PROPOSED` — 未动代码。待确认：标题字体、首屏倾斜与否、是否保留画布 inset。
