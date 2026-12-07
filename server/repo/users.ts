@@ -6,7 +6,7 @@ import type { ScopeType } from '../scopes.ts';
 import { normalizeShareRole } from '../scopes.ts';
 import type { ShareRole } from '../scopes.ts';
 
-export type UserDTO = { id: string; name: string; created_at: string; companion_name?: string | null };
+export type UserDTO = { id: string; name: string; created_at: string; is_admin: boolean; companion_name?: string | null };
 
 /** 见 server/scopes.ts：ShareRole 与 normalizeShareRole 在那里，随类别注册表一起维护。 */
 export type { ShareRole };
@@ -17,7 +17,18 @@ export type ShareDTO = { cluster_id: string; user_id: string; name: string; role
 type UserRow = typeof users.$inferSelect;
 
 function toDTO(row: UserRow): UserDTO {
-  return { id: row.id, name: row.name, created_at: row.created_at.toISOString() };
+  return { id: row.id, name: row.name, created_at: row.created_at.toISOString(), is_admin: row.is_admin === true };
+}
+
+/** C7：运维面判据——显式 is_admin，而不是「id 等于 usr_local」这种间接推断。 */
+export async function isAdmin(db: Database, userId: string): Promise<boolean> {
+  const [row] = await db.select({ is_admin: users.is_admin }).from(users).where(eq(users.id, userId)).limit(1);
+  return row?.is_admin === true;
+}
+
+/** C7：把某个用户提升/降级为管理员（迁移与运维脚本用；API 未暴露）。 */
+export async function setAdmin(db: Database, userId: string, value: boolean): Promise<void> {
+  await db.update(users).set({ is_admin: value }).where(eq(users.id, userId));
 }
 
 export async function listUsers(db: Database): Promise<UserDTO[]> {

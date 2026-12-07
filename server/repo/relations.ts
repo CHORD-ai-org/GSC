@@ -107,6 +107,16 @@ export async function createRelation(
  * G10 M2：删掉一条关系（目前用于「这个材料不再回答这个问题」）。
  * 两侧都留痕——单向删除会让另一个条目上的历史看不出发生了什么。
  */
+/** C7：一条边的两端 id（删除/可见性判定用；undefined = 边不存在）。 */
+export async function relationEndpoints(
+  db: Database,
+  id: string,
+): Promise<{ from_id: string; to_id: string } | undefined> {
+  const [row] = await db.select({ from_id: relations.from_id, to_id: relations.to_id })
+    .from(relations).where(eq(relations.id, id)).limit(1);
+  return row ?? undefined;
+}
+
 export async function deleteRelation(db: Database, id: string, actorId?: string): Promise<boolean> {
   const [row] = await db.select().from(relations).where(eq(relations.id, id)).limit(1);
   if (!row) return false;

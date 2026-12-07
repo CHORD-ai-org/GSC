@@ -9,6 +9,7 @@ import { createApiRouter } from './router.ts';
 import { createDatabase } from './persistence/client.ts';
 import { migrationSql } from './persistence/migrate.ts';
 import { createApiToken } from './storage/tokens.ts';
+import { createRelation } from './repo/relations.ts';
 
 function fakeRes() {
   const headers: Record<string, string> = {};
@@ -97,7 +98,13 @@ describe('V2 read-only projections (Phase 07 M2)', () => {
       const b1 = await mk('C3', tokenB.token);
 
       expect((await call('POST', '/api/relations', { from_id: a1, to_id: a2, kind: 'related_to' }, tokenA.token)).status).toBe(201);
-      expect((await call('POST', '/api/relations', { from_id: a1, to_id: b1, kind: 'related_to' }, tokenB.token)).status).toBe(201);
+      /* C7(A-7)：API 现在拒绝跨租户建边（B 不能连到 A 的条目）。 */
+      expect((await call('POST', '/api/relations', { from_id: a1, to_id: b1, kind: 'related_to' }, tokenB.token)).status).toBe(404);
+
+      /* 本用例要测的是**读侧**过滤：直接落库造一条跨租户边，绕开 API 的写侧拦截，
+         再验证 A 的投影里看不到它。 */
+      const cross = await createRelation(handle.db, { from_id: a1, to_id: b1, kind: 'related_to' });
+      expect(cross.ok).toBe(true);
 
       const res = await call('GET', `/api/relations?item_ids=${a1},${a2},${b1}`, undefined, tokenA.token);
       expect(res.status).toBe(200);

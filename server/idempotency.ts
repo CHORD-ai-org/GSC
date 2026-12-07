@@ -13,7 +13,7 @@
  * 键 = sha256(viewerId | key | endpoint)，避免跨租户互撞。
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, lt } from 'drizzle-orm';
 import type { Database } from './persistence/client.ts';
 import { idempotencyKeys } from './persistence/schema.ts';
 
@@ -118,6 +118,22 @@ export async function idempotentWrite(
     status: 409,
     json: { ok: false, kind: 'conflict', message: 'Idempotency-Key is being processed by another request', retryable: true },
   };
+}
+
+/**
+ * C7(A-9)：清理「占位后进程就死了」的残留。
+ *
+ * `idempotentWrite` 只在执行抛错时释放占位。进程在 exec() 中途被 kill（部署、OOM、Ctrl-C）
+ * 会让 stored_key 永远停在 status IS NULL → 同键请求永久 409。
+ *
+ * 启动调一次 + 定期调一次（见 index.ts）。1 小时是保守值：任何正常请求都不会跑这么久。
+ */
+export async function sweepStaleIdempotencyHolders(db: Database, olderThanMs = 3_600_000): Promise<number> {
+  const cutoff = new Date(Date.now() - olderThanMs);
+  const removed = await db.delete(idempotencyKeys)
+    .where(and(isNull(idempotencyKeys.status), lt(idempotencyKeys.created_at, cutoff)))
+    .returning({ stored_key: idempotencyKeys.stored_key });
+  return removed.length;
 }
 
 export function newRequestId(): string {

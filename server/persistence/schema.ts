@@ -110,6 +110,8 @@ export const clusterMembers = pgTable('cluster_members', {
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  /* C7：运维面（用户/token 管理）的显式判据。见 0039 迁移。 */
+  is_admin: boolean('is_admin').notNull().default(false),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 

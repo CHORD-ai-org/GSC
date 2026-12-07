@@ -103,11 +103,23 @@ describe('shared clusters (PLAN-7)', () => {
       const auditRows = await handle.db.select().from(clusterShareEvents);
       expect(auditRows.map((r) => r.action).sort()).toEqual(['granted', 'revoked']);
 
-      /* G9：以 edit 重新共享，验证写权限按角色分流（edit 可加条目，删条目要 manage）。 */
+      /* G9：以 edit 重新共享，验证写权限按角色分流（edit 可加条目，删条目要 manage）。
+
+         C7(A-4) 修正：原来这条断言 edit 共享者能把**别人（A）的私有条目**塞进分组，
+         等于用分组当跳板给自己扩权（塞进去 → 就成了成员 → projection/export 能读全文）。
+         正确语义是：加条目同时要求「对该分组可写」+「对该条目可写」。
+         本测试里 A 是两样东西的 owner，B 只有分组 edit —— 对条目 priv 无写权限，故 404（不可见）。
+         加「自己创建的条目」才是合法的 201。 */
       await call('POST', `/api/clusters/${cluster.json.cluster.id}/shares`, { user_id: userB.json.user.id, role: 'edit' }, tokenA.token);
-      const addedByEdit = await call('POST', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: priv.json.item.id }, tokenB.token);
+      const foreignAdd = await call('POST', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: priv.json.item.id }, tokenB.token);
+      expect(foreignAdd.status).toBe(404);
+      const bOwn = await call('POST', '/api/items', {
+        type: 'raw.document', title: 'B 自己写的', domain: 'knowledge', origin: 'user',
+        fields: { content_text: 'b own body' },
+      }, tokenB.token);
+      const addedByEdit = await call('POST', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: bOwn.json.item.id }, tokenB.token);
       expect(addedByEdit.status).toBe(201);
-      const removedByEdit = await call('DELETE', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: priv.json.item.id }, tokenB.token);
+      const removedByEdit = await call('DELETE', `/api/clusters/${cluster.json.cluster.id}/members`, { item_id: bOwn.json.item.id }, tokenB.token);
       expect(removedByEdit.status).toBe(403);
     } finally {
       rmSync(dir, { recursive: true, force: true });

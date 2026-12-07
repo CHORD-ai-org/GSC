@@ -3,7 +3,9 @@ import { dirname } from 'node:path';
 import { readConfig } from './config.ts';
 import { getDatabase } from './persistence/client.ts';
 import { applyPendingMigrations } from './persistence/migrate.ts';
-import { createApiRouter } from './router.ts';
+import { createApiRouter, ROUTES } from './router.ts';
+import { assertRouteAccessDeclared } from './pipeline.ts';
+import { sweepStaleIdempotencyHolders } from './idempotency.ts';
 import { runCaptureWorker } from './intel/pipeline.ts';
 import { runDueSchedules } from './intel/scheduler.ts';
 import { startSyncScheduler } from './sync/scheduler.ts';
@@ -12,7 +14,16 @@ const config = readConfig(process.env);
 const handle = await getDatabase({ dataDir: config.pgliteDir, adapter: config.dbAdapter, dsn: config.pgDsn });
 // 生产由部署步骤跑迁移（用有 DDL 权限的角色）；运行时角色只有 DML，自动迁移会崩。
 if (config.autoMigrate) await applyPendingMigrations(handle);
+/* C7：启动 fail-closed——任何一条路由没声明 access，进程拒绝启动。 */
+assertRouteAccessDeclared(ROUTES);
 const router = createApiRouter(config, handle.db);
+
+/* C7(A-9)：清掉「占位后进程崩溃」的幂等残留，启动一次 + 每 10 分钟一次。
+   不做的话那些 stored_key 会永远停在 status IS NULL，同键请求永久 409。 */
+void sweepStaleIdempotencyHolders(handle.db).catch(() => undefined);
+setInterval(() => {
+  void sweepStaleIdempotencyHolders(handle.db).catch(() => undefined);
+}, 10 * 60_000);
 
 // Background workers run in-process only for bare dev convenience. The
 // cloud-isomorphic topology (compose) sets GSC_WORKERS=off here and runs them

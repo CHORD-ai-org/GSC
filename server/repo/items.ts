@@ -402,9 +402,15 @@ export async function purgeItem(db: Database, id: string): Promise<boolean> {
   return true;
 }
 
-export async function listDeletedItems(db: Database): Promise<ItemDTO[]> {
-  const rows = await db.select().from(items).where(isNotNull(items.deleted_at)).orderBy(desc(items.deleted_at));
-  const contents = await db.select().from(itemContent);
+export async function listDeletedItems(db: Database, ownerId?: string): Promise<ItemDTO[]> {
+  /* C7(A-3)：回收站只列自己的（ownerId 缺省 = 不过滤，仅单机开放模式用）。
+     顺带只取涉及的正文行——原来把整张 item_content 拉回来。 */
+  const where = ownerId
+    ? and(isNotNull(items.deleted_at), eq(items.owner_id, ownerId))
+    : isNotNull(items.deleted_at);
+  const rows = await db.select().from(items).where(where).orderBy(desc(items.deleted_at));
+  if (rows.length === 0) return [];
+  const contents = await db.select().from(itemContent).where(inArray(itemContent.item_id, rows.map((r) => r.id)));
   const contentById = new Map(contents.map((c) => [c.item_id, c]));
   return rows.map((row) => toDTO(row, contentById.get(row.id)));
 }

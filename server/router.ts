@@ -35,7 +35,7 @@ import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, ItemVersionConflictError, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
-import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
+import { createRelation, deleteRelation, listRelations, listRelationsForItems, relationEndpoints } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
 import { getSpatialLayout, putSpatialLayout } from './repo/spatial.ts';
 import {
@@ -141,6 +141,7 @@ import {
   deleteUser,
   getCompanionName,
   getUser,
+  isAdmin,
   listShares,
   listUsers,
   revokeShare,
@@ -270,8 +271,20 @@ function ownerOnly(ctx: RouteCtx, owner: string | undefined, notFound: string): 
   return null;
 }
 
+
+async function requireOps(ctx: RouteCtx): Promise<RouteResult | null> {
+  /* C7：运维面（用户 / token 管理）只有管理员能进。
+     此前任何 rw token 都能删任意用户、枚举全部 token——评估 A-1/A-2。
+     判据是显式的 users.is_admin，而不是「id 等于 usr_local」这种间接推断。 */
+  if (ctx.authz.unrestricted) return null;
+  if (await isAdmin(ctx.db, ctx.viewerId)) return null;
+  return fail('not_found', 'Not found');
+}
+
 async function hTrashGet(ctx: RouteCtx): Promise<RouteResult> {
-  return ok({ ok: true, items: await listDeletedItems(ctx.db) });
+  /* A-3：回收站是「我删掉的」，不是全库删掉的。 */
+  const viewerFiltered = ctx.authz.unrestricted ? undefined : ctx.viewerId;
+  return ok({ ok: true, items: await listDeletedItems(ctx.db, viewerFiltered) });
 }
 
 /* M-2: MCP onboarding metadata — the Settings page renders the tool list and
@@ -1026,11 +1039,23 @@ async function hRelationsGet(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, relations: out });
 }
 
+
 async function hRelationsCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, authz, body, viewerId } = ctx;
+  /* A-7：关系是一条横跨两个条目的写。两端都必须是可见的，源端还必须可写
+     （否则等于往别人条目上挂边）。此前只校验 id 存在。 */
+  const rel = body as { from_id?: unknown; to_id?: unknown };
+  for (const id of [rel.from_id, rel.to_id]) {
+    if (typeof id !== 'string' || !(await authz.canViewItem(id))) {
+      return fail('not_found', 'Item not found');
+    }
+  }
+  const writeDenied = await authz.itemWriteDenied(rel.from_id as string);
+  if (writeDenied === 'forbidden') return fail('forbidden', 'Item is not editable by this token');
   const created = await createRelation(
-    ctx.db,
-    ctx.body as Parameters<typeof createRelation>[1],
-    ctx.viewerId,
+    db,
+    body as Parameters<typeof createRelation>[1],
+    viewerId,
   );
   if (!created.ok) {
     return ok(apiError(created.reason, created.message), created.reason === 'not_found' ? 404 : 409);
@@ -1038,7 +1063,16 @@ async function hRelationsCreate(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, relation: created.relation }, 201);
 }
 
+
 async function hRelationDelete(ctx: RouteCtx): Promise<RouteResult> {
+  /* A-6：删边之前要确认「这条边两端你能看见」——此前任何 rw token 按 id 就能删别人的边。 */
+  const endpoints = await relationEndpoints(ctx.db, ctx.params[0]);
+  if (!endpoints) return fail('not_found', 'Relation not found');
+  if (!ctx.authz.unrestricted) {
+    const canSeeFrom = await ctx.authz.canViewItem(endpoints.from_id);
+    const canSeeTo = await ctx.authz.canViewItem(endpoints.to_id);
+    if (!canSeeFrom && !canSeeTo) return fail('not_found', 'Relation not found');
+  }
   const removed = await deleteRelation(ctx.db, ctx.params[0], ctx.viewerId);
   if (!removed) return fail('not_found', 'Relation not found');
   return ok({ ok: true, deleted: true });
@@ -1443,7 +1477,14 @@ async function hClusterMemberAdd(ctx: RouteCtx): Promise<RouteResult> {
   const role = await authz.clusterRole(params[0]);
   if (!role) return fail('not_found', 'Cluster not found');
   if (role !== 'owner' && role !== 'edit' && role !== 'manage') return fail('forbidden', 'View-only share cannot add items');
-  const result = await addClusterMember(db, params[0], (body as { item_id: string }).item_id);
+  /* A-4（评估里最危险的一条）：原实现只检查「我对这个分组有没有写权限」，
+     没检查「要塞进来的这个条目属于谁」。结果任何人可以把别人的条目塞进自己的分组，
+     再经 GET /clusters/:id/export 读出全文。补一次条目的可写性检查。 */
+  const itemId = (body as { item_id: string }).item_id;
+  const itemDenied = await authz.itemWriteDenied(itemId);
+  if (itemDenied === 'hidden') return fail('not_found', 'Item not found');
+  if (itemDenied === 'forbidden') return fail('forbidden', 'Item is not editable by this token');
+  const result = await addClusterMember(db, params[0], itemId);
   if (!result.ok) return fail(result.reason, result.message);
   return ok({ ok: true, cluster: await getCluster(db, params[0]) }, 201);
 }
@@ -1594,9 +1635,15 @@ async function hProposalsList(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, proposals: visible ? all.filter((p) => visible.has(p.target_id)) : all });
 }
 
+
 async function hProposalsCreate(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, body } = ctx;
+  const { db, body, authz } = ctx;
   const b = body as Parameters<typeof createProposal>[1];
+  /* A-8：提案读的是目标条目的内容，还带 source='agent'（看起来像系统生成）。
+     必须先确认目标条目对调用者可见，否则等于往别人条目里投毒。 */
+  if (typeof b.target_id === 'string' && !(await authz.canViewItem(b.target_id))) {
+    return fail('not_found', 'Target item not found');
+  }
   const proposal = await createProposal(db, b);
   /* V1: proposal trace on the target item (best-effort; target may not exist yet).
      Proposals are machine-originated by definition (source: agent|detector) → actor=agent. */
@@ -1858,8 +1905,17 @@ async function hTagValuesList(ctx: RouteCtx): Promise<RouteResult> {
   });
 }
 
+
 async function hTagValuesCreate(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, body, viewerId } = ctx;
+  const { db, body, viewerId, authz } = ctx;
+  /* A-5：标签值挂在条目上——写它等于写条目，必须先过条目的写权限。
+     此前任何 rw token 能往别人条目上写标签（评估已复现注入 INJECTED）。 */
+  const itemId = (body as { item_id?: unknown }).item_id;
+  if (typeof itemId === 'string' && itemId) {
+    const denied = await authz.itemWriteDenied(itemId);
+    if (denied === 'hidden') return fail('not_found', 'Item not found');
+    if (denied === 'forbidden') return fail('forbidden', 'Item is not editable by this token');
+  }
   const result = await createTagValue(db, body as Parameters<typeof createTagValue>[1], viewerId);
   if (!result.ok) {
     if (result.reason === 'conflict') {
@@ -2225,7 +2281,14 @@ async function hProfileGet(ctx: RouteCtx): Promise<RouteResult> {
   });
 }
 
+
 async function hUsersList(ctx: RouteCtx): Promise<RouteResult> {
+  /* A-2：全库用户枚举只给运维面；其他身份只看到自己。 */
+  const denied = await requireOps(ctx);
+  if (denied) {
+    const self = await getUser(ctx.db, ctx.viewerId);
+    return ok({ ok: true, users: self ? [self] : [] });
+  }
   return ok({ ok: true, users: await listUsers(ctx.db) });
 }
 
@@ -2241,8 +2304,13 @@ async function hUsersCreate(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, user }, 201);
 }
 
+
 async function hUserDelete(ctx: RouteCtx): Promise<RouteResult> {
   const { db, config, params } = ctx;
+  /* A-1：删用户是运维操作，且不能删自己（会把自己的运维面一起删掉）。 */
+  const denied = await requireOps(ctx);
+  if (denied) return denied;
+  if (params[0] === ctx.viewerId) return fail('forbidden', 'Cannot delete your own account');
   const removed = await deleteUser(db, params[0]);
   if (!removed) return fail('not_found', 'User not found');
   if (readLocalUserId(dirname(config.pgliteDir)) === params[0]) {
@@ -2251,8 +2319,14 @@ async function hUserDelete(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, deleted: true });
 }
 
+
 async function hTokensList(ctx: RouteCtx): Promise<RouteResult> {
-  return ok({ ok: true, tokens: listTokens(dirname(ctx.config.pgliteDir)) });
+  /* A-2：只列自己的 token；运维面才列全部。 */
+  const dir = dirname(ctx.config.pgliteDir);
+  const all = listTokens(dir);
+  const denied = await requireOps(ctx);
+  if (denied) return ok({ ok: true, tokens: all.filter((t) => t.userId === ctx.viewerId) });
+  return ok({ ok: true, tokens: all });
 }
 
 async function hTokensCreate(ctx: RouteCtx): Promise<RouteResult> {
@@ -2327,322 +2401,323 @@ fetch('/api/openapi.json').then(r => r.json()).then(spec => {
  * ------------------------------------------------------------------ */
 
 export const ROUTES: RouteSpec[] = [
-  { pattern: /^\/api\/trash$/, ops: [{ method: 'GET', handler: hTrashGet }] },
-  { pattern: /^\/api\/items\/([^/]+)\/restore$/, ops: [{ method: 'POST', handler: hItemRestore, idem: true }] },
-  { pattern: /^\/api\/items\/([^/]+)\/purge$/, ops: [{ method: 'POST', handler: hItemPurge, idem: true }] },
-  { pattern: /^\/api\/search$/, ops: [{ method: 'GET', handler: hSearchGet }] },
-  { pattern: /^\/api\/billing\/plans$/, ops: [{ method: 'GET', handler: hBillingPlans }] },
-  { pattern: /^\/api\/memory\/recap$/, ops: [{ method: 'GET', handler: hMemoryRecap }] },
-  { pattern: /^\/api\/billing\/entitlement$/, ops: [{ method: 'GET', handler: hBillingEntitlement }] },
-  { pattern: /^\/api\/billing\/balance$/, ops: [{ method: 'GET', handler: hBillingBalance }] },
-  { pattern: /^\/api\/billing\/usage$/, ops: [{ method: 'GET', handler: hBillingUsage }] },
-  { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, body: true, idem: true }] },
-  { pattern: /^\/api\/billing\/capture$/, ops: [{ method: 'POST', handler: hBillingCapture, body: true, idem: true }] },
-  { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook }] },
-  { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet }] },
-  { pattern: /^\/api\/items\/([^/]+)\/outline$/, ops: [{ method: 'GET', handler: hOutlineGet }] },
-  { pattern: /^\/api\/items\/([^/]+)\/outline\/ensure-titles$/, ops: [{ method: 'POST', handler: hOutlineEnsureTitles, body: true, idem: true }] },
+  { pattern: /^\/api\/trash$/, ops: [{ method: 'GET', handler: hTrashGet, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/items\/([^/]+)\/restore$/, ops: [{ method: 'POST', handler: hItemRestore, access: { kind: 'owner', from: 'param0', action: 'write' }, idem: true }] },
+  { pattern: /^\/api\/items\/([^/]+)\/purge$/, ops: [{ method: 'POST', handler: hItemPurge, access: { kind: 'owner', from: 'param0', action: 'destroy' }, idem: true }] },
+  { pattern: /^\/api\/search$/, ops: [{ method: 'GET', handler: hSearchGet, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/billing\/plans$/, ops: [{ method: 'GET', handler: hBillingPlans, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/memory\/recap$/, ops: [{ method: 'GET', handler: hMemoryRecap, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/billing\/entitlement$/, ops: [{ method: 'GET', handler: hBillingEntitlement, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/billing\/balance$/, ops: [{ method: 'GET', handler: hBillingBalance, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/billing\/usage$/, ops: [{ method: 'GET', handler: hBillingUsage, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/billing\/capture$/, ops: [{ method: 'POST', handler: hBillingCapture, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/items\/([^/]+)\/outline$/, ops: [{ method: 'GET', handler: hOutlineGet, access: { kind: 'owner', from: 'param0', action: 'read' } }] },
+  { pattern: /^\/api\/items\/([^/]+)\/outline\/ensure-titles$/, ops: [{ method: 'POST', handler: hOutlineEnsureTitles, access: { kind: 'owner', from: 'param0', action: 'write' }, body: true, idem: true }] },
   {
     pattern: /^\/api\/items$/,
     ops: [
-      { method: 'GET', handler: hItemsList },
-      { method: 'POST', handler: hItemsCreate, validate: validateCreateItemBody, validateMessage: 'Invalid create item body', idem: true },
+      { method: 'GET', handler: hItemsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hItemsCreate, access: { kind: 'session' }, validate: validateCreateItemBody, validateMessage: 'Invalid create item body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/items\/([^/]+)$/,
     ops: [
-      { method: 'GET', handler: hItemGet },
-      { method: 'PATCH', handler: hItemPatch, validate: validateUpdateItemBody, validateMessage: 'Invalid update item body', idem: true },
-      { method: 'DELETE', handler: hItemDelete, idem: true },
+      { method: 'GET', handler: hItemGet, access: { kind: 'owner', from: 'param0', action: 'read' } },
+      { method: 'PATCH', handler: hItemPatch, access: { kind: 'owner', from: 'param0', action: 'write' }, validate: validateUpdateItemBody, validateMessage: 'Invalid update item body', idem: true },
+      { method: 'DELETE', handler: hItemDelete, access: { kind: 'owner', from: 'param0', action: 'destroy' }, idem: true },
     ],
   },
-  { pattern: /^\/api\/events$/, ops: [{ method: 'GET', handler: hEventsGet }] },
-  { pattern: /^\/api\/spatial-layout$/, ops: [{ method: 'GET', handler: hSpatialGet }, { method: 'PUT', handler: hSpatialPut, body: true, idem: true }] },
+  { pattern: /^\/api\/events$/, ops: [{ method: 'GET', handler: hEventsGet, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/spatial-layout$/, ops: [{ method: 'GET', handler: hSpatialGet, access: { kind: 'session' } }, { method: 'PUT', handler: hSpatialPut, access: { kind: 'session' }, body: true, idem: true }] },
   {
     pattern: /^\/api\/schedules$/,
     ops: [
-      { method: 'GET', handler: hSchedulesList },
-      { method: 'POST', handler: hSchedulesCreate, body: true, validate: validateCreateScheduleBody, validateMessage: 'Invalid schedule body', idem: true },
+      { method: 'GET', handler: hSchedulesList, access: { kind: 'session' } },
+      { method: 'POST', handler: hSchedulesCreate, access: { kind: 'session' }, body: true, validate: validateCreateScheduleBody, validateMessage: 'Invalid schedule body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/schedules\/([^/]+)$/,
     ops: [
-      { method: 'PATCH', handler: hSchedulePatch, body: true, validate: validateUpdateScheduleBody, validateMessage: 'Invalid schedule patch', idem: true },
-      { method: 'DELETE', handler: hScheduleDelete, idem: true },
+      { method: 'PATCH', handler: hSchedulePatch, access: { kind: 'owner', from: 'param0', action: 'write', resource: 'schedule' }, body: true, validate: validateUpdateScheduleBody, validateMessage: 'Invalid schedule patch', idem: true },
+      { method: 'DELETE', handler: hScheduleDelete, access: { kind: 'owner', from: 'param0', action: 'destroy', resource: 'schedule' }, idem: true },
     ],
   },
-  { pattern: /^\/api\/schedules\/([^/]+)\/run$/, ops: [{ method: 'POST', handler: hScheduleRun, idem: true }] },
+  { pattern: /^\/api\/schedules\/([^/]+)\/run$/, ops: [{ method: 'POST', handler: hScheduleRun, access: { kind: 'owner', from: 'param0', action: 'write', resource: 'schedule' }, idem: true }] },
   {
     pattern: /^\/api\/ingest\/batch$/,
     ops: [{
       method: 'POST',
       handler: hIngestBatch,
+      access: { kind: 'session' },
       body: true,
       validate: validateIngestBatchBody,
       validateMessage: 'Invalid ingest batch body',
       idem: true,
     }],
   },
-  { pattern: /^\/api\/integrations\/files\/([\w.-]+)$/, ops: [{ method: 'GET', handler: hIntegrationsFiles }] },
+  { pattern: /^\/api\/integrations\/files\/([\w.-]+)$/, ops: [{ method: 'GET', handler: hIntegrationsFiles, access: { kind: 'public' } }] },
   {
     pattern: /^\/api\/conversations$/,
     ops: [
-      { method: 'GET', handler: hConversationsList },
-      { method: 'POST', handler: hConversationsCreate, body: true, idem: true },
+      { method: 'GET', handler: hConversationsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hConversationsCreate, access: { kind: 'session' }, body: true, idem: true },
     ],
   },
   {
     pattern: /^\/api\/conversations\/([^/]+)\/messages$/,
     ops: [
-      { method: 'GET', handler: hConversationMessagesList },
-      { method: 'POST', handler: hConversationMessagesCreate, body: true, idem: true },
+      { method: 'GET', handler: hConversationMessagesList, access: { kind: 'session' } },
+      { method: 'POST', handler: hConversationMessagesCreate, access: { kind: 'session' }, body: true, idem: true },
     ],
   },
   {
     pattern: /^\/api\/tasks\/([^/]+)$/,
     ops: [
-      { method: 'GET', handler: hTaskGet },
-      { method: 'PATCH', handler: hTaskPatch, body: true, idem: true },
+      { method: 'GET', handler: hTaskGet, access: { kind: 'session' } },
+      { method: 'PATCH', handler: hTaskPatch, access: { kind: 'session' }, body: true, idem: true },
     ],
   },
   {
     pattern: /^\/api\/tasks\/([^/]+)\/advance$/,
-    ops: [{ method: 'POST', handler: hTaskAdvance, body: true, idem: true }],
+    ops: [{ method: 'POST', handler: hTaskAdvance, access: { kind: 'session' }, body: true, idem: true }],
   },
   {
     pattern: /^\/api\/uiflows\/([^/]+)$/,
-    ops: [{ method: 'GET', handler: hUiflowGet }],
+    ops: [{ method: 'GET', handler: hUiflowGet, access: { kind: 'session' } }],
   },
   {
     pattern: /^\/api\/uiflows\/([^/]+)\/complete$/,
-    ops: [{ method: 'POST', handler: hUiflowComplete, body: true, idem: true }],
+    ops: [{ method: 'POST', handler: hUiflowComplete, access: { kind: 'session' }, body: true, idem: true }],
   },
-  { pattern: /^\/api\/integrations\/status$/, ops: [{ method: 'GET', handler: hIntegrationsStatus }] },
+  { pattern: /^\/api\/integrations\/status$/, ops: [{ method: 'GET', handler: hIntegrationsStatus, access: { kind: 'session' } }] },
   {
     pattern: /^\/api\/integrations\/test$/,
-    ops: [{ method: 'POST', handler: hIntegrationsTest, body: true, idem: true }],
+    ops: [{ method: 'POST', handler: hIntegrationsTest, access: { kind: 'session' }, body: true, idem: true }],
   },
   {
     pattern: /^\/api\/relations$/,
     ops: [
-      { method: 'GET', handler: hRelationsGet },
-      { method: 'POST', handler: hRelationsCreate, validate: validateCreateRelationBody, validateMessage: 'Invalid create relation body', idem: true },
+      { method: 'GET', handler: hRelationsGet, access: { kind: 'session' } },
+      { method: 'POST', handler: hRelationsCreate, access: { kind: 'session' }, bodyRefs: [{ field: 'from_id', as: { type: 'item', action: 'write' } }, { field: 'to_id', as: { type: 'item', action: 'read' } }], validate: validateCreateRelationBody, validateMessage: 'Invalid create relation body', idem: true },
     ],
   },
   {
     /* G10 M2：撤销「这条材料回答这个问题」 */
     pattern: /^\/api\/relations\/([^/]+)$/,
     ops: [
-      { method: 'DELETE', handler: hRelationDelete, idem: true },
+      { method: 'DELETE', handler: hRelationDelete, access: { kind: 'session' }, idem: true },
     ],
   },
   {
     pattern: /^\/api\/contexts$/,
     ops: [
-      { method: 'GET', handler: hContextsList },
-      { method: 'POST', handler: hContextsCreate, validate: validateCreateContextBody, validateMessage: 'Invalid create context body', idem: true },
+      { method: 'GET', handler: hContextsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hContextsCreate, access: { kind: 'session' }, validate: validateCreateContextBody, validateMessage: 'Invalid create context body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/contexts\/([^/]+)$/,
     ops: [
-      { method: 'GET', handler: hContextGet },
-      { method: 'PATCH', handler: hContextPatch, validate: validateUpdateContextBody, validateMessage: 'Invalid update context body', idem: true },
-      { method: 'DELETE', handler: hContextDelete, idem: true },
+      { method: 'GET', handler: hContextGet, access: { kind: 'session' } },
+      { method: 'PATCH', handler: hContextPatch, access: { kind: 'session' }, validate: validateUpdateContextBody, validateMessage: 'Invalid update context body', idem: true },
+      { method: 'DELETE', handler: hContextDelete, access: { kind: 'session' }, idem: true },
     ],
   },
-  { pattern: /^\/api\/clusters\/([^/]+)\/conflicts$/, ops: [{ method: 'POST', handler: hClusterConflicts, idem: true }] },
-  { pattern: /^\/api\/contexts\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hContextProfile }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/conflicts$/, ops: [{ method: 'POST', handler: hClusterConflicts, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true }] },
+  { pattern: /^\/api\/contexts\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hContextProfile, access: { kind: 'session' } }] },
   {
     pattern: /^\/api\/contexts\/([^/]+)\/members$/,
     ops: [
-      { method: 'POST', handler: hContextMemberAdd, validate: validateAddContextMemberBody, validateMessage: 'Invalid member body', idem: true },
-      { method: 'DELETE', handler: hContextMemberRemove, validate: validateAddContextMemberBody, validateMessage: 'Invalid member body', idem: true },
+      { method: 'POST', handler: hContextMemberAdd, access: { kind: 'session' }, validate: validateAddContextMemberBody, validateMessage: 'Invalid member body', idem: true },
+      { method: 'DELETE', handler: hContextMemberRemove, access: { kind: 'session' }, validate: validateAddContextMemberBody, validateMessage: 'Invalid member body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/clusters$/,
     ops: [
-      { method: 'GET', handler: hClustersList },
-      { method: 'POST', handler: hClustersCreate, validate: validateCreateClusterBody, validateMessage: 'Invalid create cluster body', idem: true },
+      { method: 'GET', handler: hClustersList, access: { kind: 'session' } },
+      { method: 'POST', handler: hClustersCreate, access: { kind: 'session' }, validate: validateCreateClusterBody, validateMessage: 'Invalid create cluster body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/clusters\/([^/]+)$/,
     ops: [
-      { method: 'GET', handler: hClusterGet },
-      { method: 'PATCH', handler: hClusterPatch, validate: validateUpdateClusterBody, validateMessage: 'Invalid update cluster body', idem: true },
-      { method: 'DELETE', handler: hClusterDelete, idem: true },
+      { method: 'GET', handler: hClusterGet, access: { kind: 'scopeRole', from: 'param0', minRole: 'view' } },
+      { method: 'PATCH', handler: hClusterPatch, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, validate: validateUpdateClusterBody, validateMessage: 'Invalid update cluster body', idem: true },
+      { method: 'DELETE', handler: hClusterDelete, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' }, idem: true },
     ],
   },
   {
     pattern: /^\/api\/clusters\/([^/]+)\/members$/,
     ops: [
-      { method: 'POST', handler: hClusterMemberAdd, validate: validateAddClusterMemberBody, validateMessage: 'Invalid member body', idem: true },
-      { method: 'DELETE', handler: hClusterMemberRemove, validate: validateAddClusterMemberBody, validateMessage: 'Invalid member body', idem: true },
+      { method: 'POST', handler: hClusterMemberAdd, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, bodyRefs: [{ field: 'item_id', as: { type: 'item', action: 'write' } }], validate: validateAddClusterMemberBody, validateMessage: 'Invalid member body', idem: true },
+      { method: 'DELETE', handler: hClusterMemberRemove, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' }, validate: validateAddClusterMemberBody, validateMessage: 'Invalid member body', idem: true },
     ],
   },
   {
     /* G10 M3：起草项目定义（brief 提案） */
     pattern: /^\/api\/clusters\/([^/]+)\/brief$/,
     ops: [
-      { method: 'POST', handler: hClusterBriefCreate, idem: true },
+      { method: 'POST', handler: hClusterBriefCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true },
     ],
   },
-  { pattern: /^\/api\/clusters\/([^/]+)\/export$/, ops: [{ method: 'GET', handler: hClusterExport }] },
-  { pattern: /^\/api\/clusters\/([^/]+)\/entities$/, ops: [{ method: 'POST', handler: hClusterEntities, idem: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/export$/, ops: [{ method: 'GET', handler: hClusterExport, access: { kind: 'scopeRole', from: 'param0', minRole: 'view' } }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/entities$/, ops: [{ method: 'POST', handler: hClusterEntities, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true }] },
   {
     pattern: /^\/api\/clusters\/([^/]+)\/shares$/,
     ops: [
-      { method: 'GET', handler: hClusterSharesList },
-      { method: 'POST', handler: hClusterShareCreate, body: true, idem: true },
+      { method: 'GET', handler: hClusterSharesList, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' } },
+      { method: 'POST', handler: hClusterShareCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' }, body: true, idem: true },
     ],
   },
-  { pattern: /^\/api\/clusters\/([^/]+)\/shares\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hClusterShareRevoke, idem: true }] },
-  { pattern: /^\/api\/clusters\/([^/]+)\/invite$/, ops: [{ method: 'POST', handler: hClusterInviteCreate, body: true, idem: true }] },
-  { pattern: /^\/api\/invites\/redeem$/, ops: [{ method: 'POST', handler: hClusterInviteRedeem, body: true, idem: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/shares\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hClusterShareRevoke, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' }, idem: true }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/invite$/, ops: [{ method: 'POST', handler: hClusterInviteCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'manage' }, body: true, idem: true }] },
+  { pattern: /^\/api\/invites\/redeem$/, ops: [{ method: 'POST', handler: hClusterInviteRedeem, access: { kind: 'session' }, body: true, idem: true }] },
   {
     pattern: /^\/api\/proposals$/,
     ops: [
-      { method: 'GET', handler: hProposalsList },
-      { method: 'POST', handler: hProposalsCreate, validate: validateCreateProposalBody, validateMessage: 'Invalid create proposal body', idem: true },
+      { method: 'GET', handler: hProposalsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hProposalsCreate, access: { kind: 'session' }, bodyRefs: [{ field: 'target_id', as: { type: 'item', action: 'read' } }], validate: validateCreateProposalBody, validateMessage: 'Invalid create proposal body', idem: true },
     ],
   },
-  { pattern: /^\/api\/proposals\/batch-reject$/, ops: [{ method: 'POST', handler: hProposalsBatchReject, body: true, idem: true }] },
-  { pattern: /^\/api\/proposals\/([^/]+)\/resolve$/, ops: [{ method: 'POST', handler: hProposalResolve, validate: validateResolveProposalBody, validateMessage: 'Invalid resolve proposal body', idem: true }] },
+  { pattern: /^\/api\/proposals\/batch-reject$/, ops: [{ method: 'POST', handler: hProposalsBatchReject, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/proposals\/([^/]+)\/resolve$/, ops: [{ method: 'POST', handler: hProposalResolve, access: { kind: 'session' }, validate: validateResolveProposalBody, validateMessage: 'Invalid resolve proposal body', idem: true }] },
   {
     pattern: /^\/api\/sources$/,
     ops: [
-      { method: 'GET', handler: hSourcesList },
-      { method: 'POST', handler: hSourcesCreate, validate: validateCreateSourceBody, validateMessage: 'Invalid create source body', idem: true },
+      { method: 'GET', handler: hSourcesList, access: { kind: 'session' } },
+      { method: 'POST', handler: hSourcesCreate, access: { kind: 'session' }, validate: validateCreateSourceBody, validateMessage: 'Invalid create source body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/sources\/([^/]+)$/,
     ops: [
-      { method: 'PATCH', handler: hSourcePatch, validate: validateUpdateSourceBody, validateMessage: 'Invalid update source body', idem: true },
-      { method: 'DELETE', handler: hSourceDelete, idem: true },
+      { method: 'PATCH', handler: hSourcePatch, access: { kind: 'session' }, validate: validateUpdateSourceBody, validateMessage: 'Invalid update source body', idem: true },
+      { method: 'DELETE', handler: hSourceDelete, access: { kind: 'session' }, idem: true },
     ],
   },
   /* D-128：上传资料 + 读取原文件（不经 JSON body 中间件） */
-  { pattern: /^\/api\/ingest\/file$/, ops: [{ method: 'POST', handler: hIngestFile }] },
+  { pattern: /^\/api\/ingest\/file$/, ops: [{ method: 'POST', handler: hIngestFile, access: { kind: 'session' } }] },
   /* PLAN-11：云端连接器（google | dropbox）。加第三家只改 CONNECTORS 表。 */
-  { pattern: /^\/api\/auth\/([a-z]+)\/status$/, ops: [{ method: 'GET', handler: hConnectorStatus }] },
-  { pattern: /^\/api\/auth\/([a-z]+)\/start$/, ops: [{ method: 'GET', handler: hConnectorStart }] },
-  { pattern: /^\/api\/auth\/([a-z]+)\/callback$/, ops: [{ method: 'GET', handler: hConnectorCallback }] },
-  { pattern: /^\/api\/connectors\/([a-z]+)\/files$/, ops: [{ method: 'GET', handler: hConnectorFiles }] },
-  { pattern: /^\/api\/connectors\/([a-z]+)\/import$/, ops: [{ method: 'POST', handler: hConnectorImport, body: true, idem: true }] },
-  { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile }] },
-  { pattern: /^\/api\/items\/([^/]+)\/discard-original$/, ops: [{ method: 'POST', handler: hItemDiscardOriginal, idem: true }] },
-  { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync }] },
-  { pattern: /^\/api\/ingest\/url$/, ops: [{ method: 'POST', handler: hIngestUrl, body: true, idem: true }] },
-  { pattern: /^\/api\/agent\/propose$/, ops: [{ method: 'POST', handler: hAgentPropose, body: true, idem: true }] },
-  { pattern: /^\/api\/agent\/detect$/, ops: [{ method: 'POST', handler: hAgentDetect, idem: true }] },
+  { pattern: /^\/api\/auth\/([a-z]+)\/status$/, ops: [{ method: 'GET', handler: hConnectorStatus, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/auth\/([a-z]+)\/start$/, ops: [{ method: 'GET', handler: hConnectorStart, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/auth\/([a-z]+)\/callback$/, ops: [{ method: 'GET', handler: hConnectorCallback, access: { kind: 'public' } }] },
+  { pattern: /^\/api\/connectors\/([a-z]+)\/files$/, ops: [{ method: 'GET', handler: hConnectorFiles, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/connectors\/([a-z]+)\/import$/, ops: [{ method: 'POST', handler: hConnectorImport, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile, access: { kind: 'owner', from: 'param0', action: 'read' } }] },
+  { pattern: /^\/api\/items\/([^/]+)\/discard-original$/, ops: [{ method: 'POST', handler: hItemDiscardOriginal, access: { kind: 'owner', from: 'param0', action: 'write' }, idem: true }] },
+  { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/ingest\/url$/, ops: [{ method: 'POST', handler: hIngestUrl, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/agent\/propose$/, ops: [{ method: 'POST', handler: hAgentPropose, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/agent\/detect$/, ops: [{ method: 'POST', handler: hAgentDetect, access: { kind: 'session' }, idem: true }] },
   {
     pattern: /^\/api\/users$/,
     ops: [
-      { method: 'GET', handler: hUsersList },
-      { method: 'POST', handler: hUsersCreate, body: true, idem: true },
+      { method: 'GET', handler: hUsersList, access: { kind: 'ops' } },
+      { method: 'POST', handler: hUsersCreate, access: { kind: 'ops' }, body: true, idem: true },
     ],
   },
-  { pattern: /^\/api\/users\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hUserDelete, idem: true }] },
+  { pattern: /^\/api\/users\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hUserDelete, access: { kind: 'ops' }, idem: true }] },
   {
     pattern: /^\/api\/tags\/definitions$/,
     ops: [
-      { method: 'GET', handler: hTagDefsList },
-      { method: 'POST', handler: hTagDefsCreate, validate: validateCreateTagDefinitionBody, validateMessage: 'Invalid tag definition body', idem: true },
+      { method: 'GET', handler: hTagDefsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hTagDefsCreate, access: { kind: 'session' }, validate: validateCreateTagDefinitionBody, validateMessage: 'Invalid tag definition body', idem: true },
     ],
   },
-  { pattern: /^\/api\/meta\/groups$/, ops: [{ method: 'GET', handler: hMetaGroupsList }] },
+  { pattern: /^\/api\/meta\/groups$/, ops: [{ method: 'GET', handler: hMetaGroupsList, access: { kind: 'session' } }] },
   {
     pattern: /^\/api\/items\/([^/]+)\/meta-params$/,
-    ops: [{ method: 'PUT', handler: hItemMetaParamsPut, body: true, idem: true }],
+    ops: [{ method: 'PUT', handler: hItemMetaParamsPut, access: { kind: 'owner', from: 'param0', action: 'write' }, body: true, idem: true }],
   },
   {
     pattern: /^\/api\/tags\/values$/,
     ops: [
-      { method: 'GET', handler: hTagValuesList },
-      { method: 'POST', handler: hTagValuesCreate, validate: validateCreateTagValueBody, validateMessage: 'Invalid tag value body', idem: true },
+      { method: 'GET', handler: hTagValuesList, access: { kind: 'session' } },
+      { method: 'POST', handler: hTagValuesCreate, access: { kind: 'session' }, bodyRefs: [{ field: 'item_id', as: { type: 'item', action: 'write' } }], validate: validateCreateTagValueBody, validateMessage: 'Invalid tag value body', idem: true },
     ],
   },
   {
     pattern: /^\/api\/tags\/values\/([^/]+)$/,
     ops: [
-      { method: 'PATCH', handler: hTagValuePatch, body: true, idem: true },
-      { method: 'DELETE', handler: hTagValueDelete, idem: true },
+      { method: 'PATCH', handler: hTagValuePatch, access: { kind: 'session' }, body: true, idem: true },
+      { method: 'DELETE', handler: hTagValueDelete, access: { kind: 'session' }, idem: true },
     ],
   },
-  { pattern: /^\/api\/profile$/, ops: [{ method: 'GET', handler: hProfileGet }] },
-  { pattern: /^\/api\/profile\/init$/, ops: [{ method: 'POST', handler: hProfileInit, body: true, idem: true }] },
-  { pattern: /^\/api\/profile\/status$/, ops: [{ method: 'GET', handler: hProfileStatus }] },
-  { pattern: /^\/api\/overview\/stats$/, ops: [{ method: 'GET', handler: hOverviewStats }] },
-  { pattern: /^\/api\/clusters\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hClusterProfile }] },
-  { pattern: /^\/api\/profile\/fragments$/, ops: [{ method: 'GET', handler: hProfileFragments }] },
-  { pattern: /^\/api\/overview\/feed$/, ops: [{ method: 'GET', handler: hOverviewFeed }] },
+  { pattern: /^\/api\/profile$/, ops: [{ method: 'GET', handler: hProfileGet, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/profile\/init$/, ops: [{ method: 'POST', handler: hProfileInit, access: { kind: 'session' }, body: true, idem: true }] },
+  { pattern: /^\/api\/profile\/status$/, ops: [{ method: 'GET', handler: hProfileStatus, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/overview\/stats$/, ops: [{ method: 'GET', handler: hOverviewStats, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/profile$/, ops: [{ method: 'GET', handler: hClusterProfile, access: { kind: 'scopeRole', from: 'param0', minRole: 'view' } }] },
+  { pattern: /^\/api\/profile\/fragments$/, ops: [{ method: 'GET', handler: hProfileFragments, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/overview\/feed$/, ops: [{ method: 'GET', handler: hOverviewFeed, access: { kind: 'session' } }] },
   { pattern: /^\/api\/profile\/companion$/, ops: [
-    { method: 'GET', handler: hCompanionGet },
-    { method: 'POST', handler: hCompanionSet, body: true, idem: true },
+    { method: 'GET', handler: hCompanionGet, access: { kind: 'session' } },
+    { method: 'POST', handler: hCompanionSet, access: { kind: 'session' }, body: true, idem: true },
   ] },
-  { pattern: /^\/api\/tts\/status$/, ops: [{ method: 'GET', handler: hTtsStatus }] },
-  { pattern: /^\/api\/tts$/, ops: [{ method: 'POST', handler: hTtsSpeak, body: true }] },
-  { pattern: /^\/api\/auth\/x\/status$/, ops: [{ method: 'GET', handler: hXStatus }] },
-  { pattern: /^\/api\/auth\/x\/start$/, ops: [{ method: 'GET', handler: hXStart }] },
-  { pattern: /^\/api\/auth\/x\/callback$/, ops: [{ method: 'GET', handler: hXCallback }] },
+  { pattern: /^\/api\/tts\/status$/, ops: [{ method: 'GET', handler: hTtsStatus, access: { kind: 'public' } }] },
+  { pattern: /^\/api\/tts$/, ops: [{ method: 'POST', handler: hTtsSpeak, access: { kind: 'session' }, body: true }] },
+  { pattern: /^\/api\/auth\/x\/status$/, ops: [{ method: 'GET', handler: hXStatus, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/auth\/x\/start$/, ops: [{ method: 'GET', handler: hXStart, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/auth\/x\/callback$/, ops: [{ method: 'GET', handler: hXCallback, access: { kind: 'public' } }] },
   {
     pattern: /^\/api\/llm\/config$/,
     ops: [
-      { method: 'GET', handler: hLlmConfigGet },
-      { method: 'PATCH', handler: hLlmConfigPatch, body: true, idem: true },
+      { method: 'GET', handler: hLlmConfigGet, access: { kind: 'session' } },
+      { method: 'PATCH', handler: hLlmConfigPatch, access: { kind: 'ops' }, body: true, idem: true },
     ],
   },
-  { pattern: /^\/api\/llm\/check$/, ops: [{ method: 'POST', handler: hLlmCheck }] },
-  { pattern: /^\/api\/llm\/usage$/, ops: [{ method: 'GET', handler: hLlmUsage }] },
+  { pattern: /^\/api\/llm\/check$/, ops: [{ method: 'POST', handler: hLlmCheck, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/llm\/usage$/, ops: [{ method: 'GET', handler: hLlmUsage, access: { kind: 'ops' } }] },
   {
     pattern: /^\/api\/news$/,
     ops: [
-      { method: 'GET', handler: hNewsList },
-      { method: 'POST', handler: hNewsCreate, body: true, idem: true },
+      { method: 'GET', handler: hNewsList, access: { kind: 'public' } },
+      { method: 'POST', handler: hNewsCreate, access: { kind: 'ops' }, body: true, idem: true },
     ],
   },
   {
     pattern: /^\/api\/news\/([^/]+)$/,
     ops: [
-      { method: 'PATCH', handler: hNewsPatch, body: true, idem: true },
-      { method: 'DELETE', handler: hNewsDelete, idem: true },
+      { method: 'PATCH', handler: hNewsPatch, access: { kind: 'ops' }, body: true, idem: true },
+      { method: 'DELETE', handler: hNewsDelete, access: { kind: 'ops' }, idem: true },
     ],
   },
   {
     pattern: /^\/api\/capture$/,
     ops: [
-      { method: 'GET', handler: hCaptureList },
-      { method: 'POST', handler: hCaptureCreate, body: true, idem: true },
+      { method: 'GET', handler: hCaptureList, access: { kind: 'session' } },
+      { method: 'POST', handler: hCaptureCreate, access: { kind: 'session' }, body: true, idem: true },
     ],
   },
-  { pattern: /^\/api\/capture\/([^/]+)$/, ops: [{ method: 'GET', handler: hCaptureGet }] },
+  { pattern: /^\/api\/capture\/([^/]+)$/, ops: [{ method: 'GET', handler: hCaptureGet, access: { kind: 'owner', from: 'param0', action: 'read', resource: 'capture' } }] },
   {
     pattern: /^\/api\/tokens$/,
     ops: [
-      { method: 'GET', handler: hTokensList },
-      { method: 'POST', handler: hTokensCreate, body: true, idem: true },
+      { method: 'GET', handler: hTokensList, access: { kind: 'session' } },
+      { method: 'POST', handler: hTokensCreate, access: { kind: 'session' }, body: true, idem: true },
     ],
   },
-  { pattern: /^\/api\/tokens\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hTokenDelete, idem: true }] },
+  { pattern: /^\/api\/tokens\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hTokenDelete, access: { kind: 'session' }, idem: true }] },
   { pattern: /^\/api\/clusters\/([^/]+)\/ai-links$/, ops: [
-    { method: 'GET', handler: hAiLinkList },
-    { method: 'POST', handler: hAiLinkCreate, body: true, idem: true },
+    { method: 'GET', handler: hAiLinkList, access: { kind: 'scopeRole', from: 'param0', minRole: 'view' } },
+    { method: 'POST', handler: hAiLinkCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, body: true, idem: true },
   ] },
-  { pattern: /^\/api\/clusters\/([^/]+)\/ai-links\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hAiLinkRevoke, idem: true }] },
-  { pattern: /^\/api\/watch\/changes$/, ops: [{ method: 'GET', handler: hWatchChanges }] },
+  { pattern: /^\/api\/clusters\/([^/]+)\/ai-links\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hAiLinkRevoke, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true }] },
+  { pattern: /^\/api\/watch\/changes$/, ops: [{ method: 'GET', handler: hWatchChanges, access: { kind: 'session' } }] },
   { pattern: /^\/api\/watch\/subscriptions$/, ops: [
-    { method: 'GET', handler: hWatchList },
-    { method: 'POST', handler: hWatchUpsert, body: true, idem: true },
+    { method: 'GET', handler: hWatchList, access: { kind: 'session' } },
+    { method: 'POST', handler: hWatchUpsert, access: { kind: 'session' }, body: true, idem: true },
   ] },
-  { pattern: /^\/api\/watch\/subscriptions\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hWatchDelete, idem: true }] },
-  { pattern: /^\/api\/openapi\.json$/, ops: [{ method: 'GET', handler: hOpenApi }] },
-  { pattern: /^\/api\/docs$/, ops: [{ method: 'GET', handler: hDocs }] },
-  { pattern: /^\/api\/foragents\.md$/, ops: [{ method: 'GET', handler: hForAgentsMd }] },
+  { pattern: /^\/api\/watch\/subscriptions\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hWatchDelete, access: { kind: 'session' }, idem: true }] },
+  { pattern: /^\/api\/openapi\.json$/, ops: [{ method: 'GET', handler: hOpenApi, access: { kind: 'public' } }] },
+  { pattern: /^\/api\/docs$/, ops: [{ method: 'GET', handler: hDocs, access: { kind: 'public' } }] },
+  { pattern: /^\/api\/foragents\.md$/, ops: [{ method: 'GET', handler: hForAgentsMd, access: { kind: 'public' } }] },
 ];
 
 /* Route manifest derived from the table above — cannot drift (F9). */
