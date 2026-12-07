@@ -13,7 +13,7 @@ import type {
   Status,
   UpdateItemBody,
 } from '../../src/lib/items.ts';
-import { defaultStatus, fieldKeysFor, itemTextForFilter } from '../../src/lib/items.ts';
+import { defaultStatus, editableFieldsForUpdate, fieldKeysFor, itemTextForFilter } from '../../src/lib/items.ts';
 
 type ItemRow = typeof items.$inferSelect;
 type ContentRow = typeof itemContent.$inferSelect;
@@ -235,7 +235,7 @@ export async function updateItem(
       })
       .where(eq(items.id, id));
 
-    const editable = fieldKeysFor(current.type);
+    const editable = editableFieldsForUpdate(current.type);
     const patch: Record<string, string | null> = {};
     for (const key of editable) {
       if (body.fields && key in body.fields) patch[key] = body.fields[key] ?? null;
