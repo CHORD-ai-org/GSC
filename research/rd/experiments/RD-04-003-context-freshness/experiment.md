@@ -1,6 +1,6 @@
 # RD-04-003 — Context freshness
 
-Status: `PLANNED`
+Status: `READY`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `research + unit test`
@@ -8,9 +8,9 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-04-003-context-freshness`
-Commit: `TBD`
+Commit: `<sha before run>`
 Run command: `npm test -- src/lib/contextFreshness.test.ts`
-Environment: `Node v24.13.0; Vitest 5.1.1`
+Environment: `Node v24.13.0; Vitest 5.1.1; pure function`
 
 ## 1. Question
 
