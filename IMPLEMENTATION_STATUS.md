@@ -1157,8 +1157,8 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Assumptions**：研发地图仍是 `PROPOSED`，不是批准排期；当前 0 实验 / 0 运行；领域 05
   设计稿仍在评审前；`scripts/rd-check.mjs` 只做结构校验，不判断研究设计质量。
 - **Known Issues**：校验脚本只检查必需文件、命名、状态和字段，不检查科学有效性；还没有
-  真实实验卡可验证；`experiment/rd-foundation` 是本地 git 分支，不是 OpenResearch 实验节点；
-  分支未推送（GitHub publication 未启用）。
+  真实实验卡可验证；`experiment/rd-foundation` 是 git 实验分支，不是 OpenResearch 实验节点；
+  远端分支已存在，本地最新提交未手动 push（GitHub publication 未启用）。
 - **Next Steps**：从 `DOMAIN_INDEX.md` 选 01 / 02 / 03 中一个，先写七要素任务卡与实验卡；
   确定第一个固定 run command 后，再决定是否创建 orx baseline 节点。
 - **Verification**：`npm run rd:check` → `RD workspace check OK`，0 experiments / 0 errors /

@@ -286,7 +286,8 @@ compose 起套后开发/模拟都不再碰 PGlite。
   否则实验卡只是空壳。
 - **大日志不进仓库**：原始日志、大体积数据、模型输出应放项目 artifact；仓库只留索引。
   `.gitignore` 已忽略 `research/rd/experiments/*/logs/` 与 `tmp/`。
-- **分支未推送**：GitHub publication 未启用；`experiment/rd-foundation` 目前只在本地 worktree。
+- **分支同步状态**：`origin/experiment/rd-foundation` 已存在；截至 2026-12-07 本地最新提交
+  领先 origin 2 个，未手动 push。GitHub publication 未启用。
 - **地图仍为 PROPOSED**：研发工作区是 `ACTIVE` 流程，不代表 13 个领域或启动顺序已批准；
   领域 05 设计稿仍为 `PROPOSED`，评审前不改代码。
 
