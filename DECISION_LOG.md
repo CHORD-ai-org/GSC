@@ -1992,3 +1992,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   会删掉约 6 层现有结构（含 canvas 与图集），不可回退到当前版式。
 - **Related:** `SITE_LAYOUT_REBUILD.md` · `docs/site-refactor/ref-0*.png` · D-138。
 - **Status:** `PROPOSED` — 未动代码。待确认：标题字体、首屏倾斜与否、是否保留画布 inset。
+
+## D-140 — 只借版式，叙事归自己（2026-12-07，PROPOSED）
+
+- **Proposal:** 版式照 `ref-02..06`（圆角画布 inset、倾斜窗口、五种块型），**叙事一句不借**。
+  `SITE_LAYOUT_REBUILD.md §3.1` 给出七层可直接用的中文文案，主线是「你已经在三个地方说过同一件事了，
+  GSC 让它只说一次」；例子全部取自本仓库真实材料（`接口鉴权不能走 cookie`、`访谈记录 07`、`待优先核查`）。
+  机构 logo 条换成四个宿主 Agent logo；`LaTeX / PDF / 期刊排版` 那段整段不借。
+- **Reasoning:** 参照站是科研产品，它的说服力来自「论文、署名、顶级机构」。GSC 的说服力来自
+  「同一个决定不会被问三遍」，借它的叙事会把产品讲成另一个东西。
+- **Alternatives:** ① 直接翻译参照文案再换主语（否决：句式仍是别人的，读起来像代言）；
+  ② 留白让文案后补（否决：版式里每块都绑着具体内容，文案不定就排不出真实密度）。
+- **Consequences:** 七层文案已定，M1–M6 可照此排版；`Tau` 不在官网出现（那是产品里的助手名，
+  首屏窗口里露出即可）；收束不喊口号，只给 `带走 Context Passport`。
+- **Related:** `SITE_LAYOUT_REBUILD.md §3.1` · D-138（真名与配色）· D-139（版式）。
+- **Status:** `PROPOSED` — 未动代码。
