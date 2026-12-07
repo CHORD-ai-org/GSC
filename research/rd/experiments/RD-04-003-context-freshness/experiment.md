@@ -1,6 +1,6 @@
 # RD-04-003 — Context freshness
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `research + unit test`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-04-003-context-freshness`
-Commit: `<sha before run>`
+Commit: `22429cf`
 Run command: `npm test -- src/lib/contextFreshness.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; pure function`
 
@@ -60,26 +60,38 @@ yet; this is the classification core.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-003-context-freshness/result.md` | planned |
+| `local-2026-12-07-RD-04-003-01` | `22429cf` | `research/rd/experiments/RD-04-003-context-freshness/result.md` | `ANSWERED` |
+
+Observed:
+
+- 7/7 tests pass: fresh at 0/TTL, stale at TTL+1ms, unknown for invalid dates, clock skew,
+  negative TTL; `as_of` / `age_ms` / `stale_after_ms` exposed.
+- 4ms runtime.
+
+Inference:
+
+- Pure freshness classification is feasible; this is L2, not an integrated consumer signal.
+  C2 stays L3 from RD-04-001.
 
 ## 11. Decision
 
-Pending: promote helper → integrate into Context DTO/projection.
+Promote the helper; next integrate `as_of` / `stale` into Context DTO/projection and add a consumer
+test. C2 does not increase from this unit test alone.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Freshness helper | code | `src/lib/contextFreshness.ts` | planned |
-| Unit tests | test | `src/lib/contextFreshness.test.ts` | planned |
-| Result summary | result | `research/rd/experiments/RD-04-003-context-freshness/result.md` | planned |
+| Freshness helper | code | `src/lib/contextFreshness.ts` | final |
+| Unit tests | test | `src/lib/contextFreshness.test.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-04-003-context-freshness/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C2
 - **Paper section:** 3.3 / 6.1
 - **Contribution:** freshness contract + deterministic classifier
-- **Evidence level:** L2 target
+- **Evidence level:** L2
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** a persistent Context must tell consumers when it may be stale.
 - **If NON-PAPER:** n/a

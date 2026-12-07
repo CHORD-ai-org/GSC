@@ -382,3 +382,14 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **C2 仍是 L3 / IN_PROGRESS**：显式成员/多消费者通过，不等于完整 Context Contract 或 L4 效果。
 - **全量套件 94 files / 409 tests 通过，1 skipped**：仍有既有的 `integrations/gsc-push.test.ts`
   导入失败；`backup-restore.test.ts` 在并行负载下曾超 20s，已单独设 60s 并重跑通过。
+
+## 2026-12-07 — RD-04-003 的已知边界
+
+- **Freshness 只是纯分类器**：`contextFreshness` 未接入 `ContextDTO`/API/projection；Agent 还
+  读不到 `as_of`/`stale`。
+- **没有产品 TTL 默认值**：caller 必须提供 `staleAfterMs`；不能把某个 7 天值当成产品承诺。
+- **只覆盖分类逻辑**：7 tests 是 L2 单元证据，不是真实任务/Agent 使用效果。
+- **时间依赖**：分类依赖 `Date.parse`/`toISOString` 的时区/格式行为；跨系统时钟漂移只覆盖
+  `asOf < updatedAt` 一种。
+- **3 个计划卡未跑**：`RD-04-002` Boundary、`RD-04-004` Access、`RD-04-005` Relations 仍是
+  `PLANNED`；不要把它们当成已完成。

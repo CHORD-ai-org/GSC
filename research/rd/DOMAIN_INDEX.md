@@ -94,8 +94,10 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 - **已完成**：`RD-03-001` Ingestion Envelope + batch 重复采集幂等（L3；C10 `IN_PROGRESS`）；
   3 tests pass。
 - **已完成**：`RD-04-001` Context Contract（5/9 字段）+ 多消费者成员测试（L3；C2
-  `IN_PROGRESS`）。
-- **可以开始设计**：领域 04 的 Boundary / Freshness / Access / Relations，或 05 Context Pack v0。
+  `IN_PROGRESS`）；`RD-04-003` freshness 纯分类器（L2，未接入）。
+- **已建卡 / 待跑**：`RD-04-002` Boundary、`RD-04-004` Access、`RD-04-005` Relations
+  （`PLANNED`）。
+- **可以开始设计**：领域 04 的 Boundary / Access / Relations，或 05 Context Pack v0。
 - **可以并行准备**：06 的 20 条查询集、11 的 5 个任务与 rubric。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
 - **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。

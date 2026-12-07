@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domains 01 `RD-01-001/002/003`, 02 `RD-02-001`, 03 `RD-03-001`, 04 `RD-04-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, PGlite backup/restore drill, Ingestion Envelope, and Context Contract implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domains 01 `RD-01-001/002/003`, 02 `RD-02-001`, 03 `RD-03-001`, 04 `RD-04-001/003` answered at L3/L2; all-type/Raw-immutability, lifecycle-status guards, PGlite backup/restore drill, Ingestion Envelope, Context Contract, and freshness classifier implemented; 3 domain-04 cards planned; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1366,6 +1366,31 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `1b21cf0`）；`npm run check` 通过；全量 `npm test` → 94 files passed / 1 failed import /
   1 skipped, 409 tests passed；失败仍为既有 `gsc-push` 导入。并行负载下
   `backup-restore.test.ts` 曾超 20s，已单独设 60s 超时；重跑通过（7.4s）。
+
+### 2026-12-07 · 领域 04 freshness 分类器（RD-04-003）
+
+- **Completed**：先建 3 个 `PLANNED` 实验卡（`RD-04-002` Boundary / `RD-04-004` Access /
+  `RD-04-005` Relations），再执行 `RD-04-003`：新增 `src/lib/contextFreshness.ts` 纯函数 +
+  `src/lib/contextFreshness.test.ts` 7 tests。`fresh` / `stale` / `unknown` 由 `updated_at` /
+  `as_of` / TTL 决定；TTL 边界、invalid date、clock skew、negative TTL 都有显式结果。
+- **Modified Files**：`src/lib/contextFreshness.ts`（新）、
+  `src/lib/contextFreshness.test.ts`（新）、
+  `research/rd/experiments/RD-04-003-context-freshness/`（实验卡 + result）、
+  `research/rd/experiments/RD-04-002-boundary/`、`RD-04-004-context-access/`、
+  `RD-04-005-context-relations/`（新 PLANNED 卡）、`research/rd/experiments/README.md`、
+  `research/rd/paper/CLAIM_LEDGER.md`、`CONTEXT_CONTRACT.md`、`research/rd/DOMAIN_INDEX.md`、
+  `THINKING.md`、`KNOWN_ISSUES.md`、`DOCS_MAP.md`、`IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：Freshness 先做纯分类器，不读时钟/DB/网络；`asOf` 和 TTL 由 caller 提供，
+  不硬编码产品默认值；`asOf < updatedAt` 是 `unknown`（clock skew），不是 fresh。L2，不把 C2
+  从 L3 往上抬。
+- **Assumptions**：尚未接入 `ContextDTO` / API / Agent consumer；没有产品 TTL 默认值；
+  Boundary/Access/Relations 仍是 PLANNED。
+- **Known Issues**：freshness 信号未进入 projection；无真实 Agent 读取测试；时间格式依赖
+  `Date.parse`/`toISOString`；PGlite/API 未涉及。
+- **Next Steps**：把 `as_of` / `stale` 接入 Context DTO/projection + consumer test；或推进
+  Boundary/Access/Relations。
+- **Verification**：`npm test -- src/lib/contextFreshness.test.ts` → 7/7 passed（4ms，`22429cf`）；
+  `npm run check` 通过；全量 `npm test` 未在 RD-04-003 后重跑（仅新增纯函数/测试/文档）。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

@@ -213,6 +213,8 @@
 | `research/rd/experiments/RD-03-001-ingestion-envelope/` | 领域 03 第一切片：batch 幂等回归 | `ANSWERED` / L3 |
 | `CONTEXT_CONTRACT.md` | 领域 04 Context 契约：9 字段、C1–C8、当前证据与缺口 | `PROPOSED` |
 | `research/rd/experiments/RD-04-001-context-contract/` | 领域 04 第一切片：多消费者成员测试 | `ANSWERED` / L3 |
+| `research/rd/experiments/RD-04-003-context-freshness/` | 领域 04 freshness 纯分类器 + 7 tests | `ANSWERED` / L2 |
+| `research/rd/experiments/RD-04-002/004/005-*` | 领域 04 Boundary / Access / Relations 计划卡 | `PLANNED` |
 | `scripts/rd-check.mjs` | 校验 R&D 工作区必需文件、实验目录命名、实验卡字段 / output / claim 映射、状态词与重复 ID；`npm run rd:check` | 🆕 |
 
 > 三份 HTML 都是 OpenResearch 项目 artifact，不在本仓库；源数据仍是 `docs/rd-map/`。

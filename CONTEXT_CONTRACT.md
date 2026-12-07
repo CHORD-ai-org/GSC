@@ -17,7 +17,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | **Owner** | 谁负责维护？ | `contexts.owner_id`（默认 `usr_local`） | 所有权；不等于完整 ACL |
 | **Members** | 哪些对象 / Cluster 在里面？ | `context_members` 显式行，复合主键 | 只存引用，不复制内容；重复添加拒绝 |
 | **Boundary** | 哪些信息明确缺失？ | **未实现** | 计划字段/结构；不能假装“完整” |
-| **Freshness** | 最后更新、过期策略 | 只有 `updated_at`；无 stale 标记 | 计划 `as_of` / `stale` / TTL |
+| **Freshness** | 最后更新、过期策略 | `updated_at` + `src/lib/contextFreshness.ts`（`RD-04-003`，L2）；尚未接入 DTO/projection | 需要 caller 提供 `as_of` / TTL；`stale` 未进入 API |
 | **Access** | 谁可以读、写、共享？ | `owner_id`；Context 级 shares 未实现 | 领域 09；不能暗示所有人可见 |
 | **Relations** | 与哪些 Context 相关/派生/替代？ | **未实现** | 领域 04 后续；不能只靠 title 猜 |
 
@@ -45,6 +45,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | 更新 purpose 不改成员 | `server/persistence/context-contract.test.ts` |
 | 同一对象属于两个 Context 不复制 | `server/persistence/context-contract.test.ts` |
 | 移除成员不删 item | `context-contract.test.ts`；`roundtrip.test.ts` |
+| Freshness 纯分类器 | `src/lib/contextFreshness.ts` + 7 tests（L2；未集成） |
 
 `RD-04-001` 新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个任务消费者
 读取；改 purpose 后成员不变；同一 concept 进入第二个 Context 仍只有 1 item / 1 content；
@@ -52,12 +53,14 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 
 ## 4. 已知缺口
 
-- **Boundary / Freshness / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/
-  members。不能把文档里的字段当成已实现。
+- **Boundary / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/members +
+  freshness 纯分类器（未接入）。不能把文档里的字段当成已实现。
 - **Context 级 shares 未实现**：`shares` 当前 scope_type 只有 cluster；Context 共享仍是缺口。
 - **成员变更不写事件**：`addContextMember` / `removeContextMember` 只改成员行；没有
   `events` 历史（领域 04/10）。
 - **生命周期缺失**：无 draft/active/archived/merged 状态；无合并/拆分。
+- **Freshness 未接入**：`contextFreshness` 只做分类，`as_of`/`stale` 还没有进入
+  `ContextDTO`/API；也没有产品 TTL 默认值。
 - **任务维度缺失**：没有 `task` 字段；“一个 Context 服务两个任务”目前靠任务消费者读取同一
   membership，不是模型层的任务建模。
 - **Context 间关系缺失**：引用/派生/替代没有 typed edge。

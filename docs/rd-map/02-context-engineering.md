@@ -67,7 +67,8 @@
 ### 主要缺口
 
 - 已有 `CONTEXT_CONTRACT.md`（`PROPOSED`）与 `RD-04-001` 多消费者成员测试；9 字段中
-  Subject/Scope/Purpose/Owner/Members 已实现，Boundary/Freshness/Access/Relations 仍是缺口。
+  Subject/Scope/Purpose/Owner/Members 已实现，Freshness 有纯分类器（`RD-04-003`，L2，未接入），
+  Boundary/Access/Relations 仍是缺口。
 - Context 之间的关系（引用、派生、替代）还没有系统化。
 - Context 的生命周期（草案 → 活跃 → 归档 → 合并）没有定义。
 - 「一个 Context 服务多个任务」缺少任务维度的建模。
