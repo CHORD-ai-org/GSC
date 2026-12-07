@@ -131,18 +131,15 @@
 
   const verdict = document.getElementById('verdict');
   const verdictResult = document.getElementById('verdict-result');
-  const verdictCopy = {
-    open: '等你拍板',
-    yes: '已写进事实库 · 刚刚',
-    no: '已退回，并记下理由',
-  };
+  const verdictCopy = (state) =>
+    verdictResult?.dataset[state] || (state === 'yes' ? 'done' : state === 'no' ? 'sent back' : 'pending');
 
   verdict?.querySelectorAll('[data-verdict]').forEach((button) => {
     button.addEventListener('click', () => {
       const answer = button.dataset.verdict;
       const state = answer === 'yes' ? 'yes' : 'no';
       verdict.dataset.state = state;
-      if (verdictResult) verdictResult.textContent = verdictCopy[state];
+      if (verdictResult) verdictResult.textContent = verdictCopy(state);
     });
   });
 

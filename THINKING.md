@@ -2,7 +2,13 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **去橙 + 单一冷白 + 模板式斜置（2026-12-07，D-147）**：创始人要「模板那种斜着的页面 + 删掉橙色 + 对标质感」。
+> Status: **英文版 + 衬线展示字（2026-12-07，D-148）**：`site/en/index.html` 与中文页同构（共用 CSS/JS/assets，引用改 `../`），
+> 两页导航各挂语言胶囊 + 互相 `hreflang`；裁决文案从 `field.js` 挪到 `data-open/yes/no`，中英各写各的。
+> 展示字改 **Source Serif 4** 自托管（latin 97KB；`--display`），`h1/.h2/.closing-title` 字重 400、字距 −0.015em、字号上调。
+> 坑：本机 curl 到 gstatic 502，字体只能用无头 Chrome 取再落盘；`text-wrap: balance` 遇 `<br>` 失效；
+> 窄屏隐藏英文页的 `<br>` 后两词会粘连，**必须在 `<br>` 后补空格**。
+> 17 张截图 0 错误 0 溢出；英文页截屏仍是中文界面（待英文构建换图）。
+> Prior: **去橙 + 单一冷白 + 模板式斜置（2026-12-07，D-147）**：创始人要「模板那种斜着的页面 + 删掉橙色 + 对标质感」。
 > 令牌删 `--orange`，按钮改纸白（`--accent #f3f1ec`）；暖光斑全换 `rgba(148,168,255,…)`；酒红卡→石板蓝、墨绿卡→青灰；
 > **三张产品截图统一 `grayscale(1)`**（`.win img` 之前漏了滤镜，橙线从那里漏出）；窗口 `rotateZ` 由 `+1.6°` 改 **`-4.2°`**
 > 让右端翘起、`perspective 2000`、高 `clamp(310px,39vw,570px)`。删 `.float` 便签与 `.dev-stack` 暗片（斜置后压边/读成脏）。

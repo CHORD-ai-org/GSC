@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSC — thinking infrastructure for humans and agents</title>
+<meta name="description" content="GSC is thinking infrastructure shared by humans and agents: the judgment calls you have made and the material you have gathered, in one place any agent can read.">
+<meta name="theme-color" content="#1e1e1e">
+<meta property="og:title" content="GSC — thinking infrastructure for humans and agents">
+<meta property="og:description" content="You have said the same thing three times today, because every agent meets you for the first time. GSC says it once.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="alternate" hreflang="x-default" href="https://chord-ai-org.github.io/gsc/">
+<link rel="alternate" hreflang="zh-CN" href="https://chord-ai-org.github.io/gsc/">
+<link rel="alternate" hreflang="en" href="https://chord-ai-org.github.io/gsc/en/">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body class="is-en">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="frame">
+  <div class="canvas">
+
+    <header class="nav" id="nav">
+      <a class="brand" href="#top" aria-label="GSC home">
+        <img src="../assets/gsc-logo.svg" alt="GSC" class="brand-logo">
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#problem">Problem</a>
+        <a href="#how">How it works</a>
+        <a href="#where">Workspace</a>
+        <a href="#who">Who</a>
+      </nav>
+      <a class="lang" href="../" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--ghost btn--sm" href="#close">Get started</a>
+    </header>
+
+    <main id="main">
+
+      <!-- ─────────── A · 首屏 ─────────── -->
+      <section class="hero" id="top">
+        <p class="eyebrow">GSC · Global Shared Context</p>
+        <h1 class="hero-title">Thinking infrastructure,<br> shared by humans and agents.</h1>
+        <p class="hero-sub">Your judgment calls and your material stay in one place;<br> whichever agent connects, it reads the same copy.</p>
+        <div class="hero-actions">
+          <a class="btn btn--solid" href="#close">Take the Context Passport <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#how">See one real hand-off</a>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="stage-light" aria-hidden="true"></div>
+
+          <div class="stage-rig" id="stage-rig">
+            <figure class="hero-window" id="hero-window">
+              <div class="bezel">
+                <div class="chrome">
+                  <i></i><i></i><i></i>
+                  <span class="mono chrome-title">GSC · Workspace</span>
+                </div>
+                <div class="screen">
+                  <img src="../assets/product/02-overview.png" alt="The GSC workspace: 10 suggestions waiting for your call" width="2068" height="1366">
+                </div>
+                <span class="sheen" aria-hidden="true"></span>
+                <span class="sheen sheen--hover" aria-hidden="true"></span>
+              </div>
+            </figure>
+          </div>
+        </div>
+
+        <div class="trust">
+          <p class="trust-line mono">These agents read the same context</p>
+          <ul class="trust-logos">
+            <li>Codex</li>
+            <li>opencode</li>
+            <li>WorkBuddy</li>
+            <li>Claude Code</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ─────────── C · 时间轴 · 痛点铺垫 ─────────── -->
+      <section class="section timeline" id="problem">
+        <header class="section-head">
+          <p class="eyebrow">01 / The problem</p>
+          <h2 class="h2">Every agent meets<br>you for the first time.</h2>
+          <p class="section-sub">The same thing, three times a day. Three places, and none of them can read the other.</p>
+        </header>
+
+        <ol class="timeline-list">
+          <li>
+            <div class="t-mark">
+              <span class="t-time mono">09:12</span>
+              <span class="t-label">In Codex</span>
+            </div>
+            <div class="t-body">
+              <p class="bubble">Auth on this endpoint can't go through cookies — the token lives in the header only.</p>
+            </div>
+          </li>
+          <li>
+            <div class="t-mark">
+              <span class="t-time mono">11:40</span>
+              <span class="t-label">Another session</span>
+            </div>
+            <div class="t-body">
+              <p class="bubble">Again: no cookies for auth.</p>
+            </div>
+          </li>
+          <li>
+            <div class="t-mark">
+              <span class="t-time mono">14:05</span>
+              <span class="t-label">A different agent</span>
+            </div>
+            <div class="t-body">
+              <p class="bubble">No cookies for auth.</p>
+              <p class="t-tail">…and it doesn't know yet.</p>
+              <p class="t-evidence mono"><span class="dot dot--pink"></span>Same question asked 3 times today · 0 places it was written down</p>
+            </div>
+          </li>
+        </ol>
+
+        <p class="section-note">Three sentences, one meaning. By evening, only you remember.</p>
+      </section>
+
+      <!-- ─────────── B · 三卡 ─────────── -->
+      <section class="section cards" id="what">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">02 / What it is</p>
+          <h2 class="h2">A dossier,<br>not a chat log.</h2>
+          <p class="section-sub">Chat logs sink. Dossiers don't.</p>
+        </header>
+
+        <ul class="card-row">
+          <li class="card card--purple">
+            <h3 class="card-title">Cluster</h3>
+            <p class="card-desc">One card per project. Material, decisions, open questions — all on it. Read it before the meeting instead of scrolling three months of chat.</p>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-body dev-body--purple">
+                <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="mono">Cluster · 13 files</span>
+                  <span class="mono dev-head-r">3 members</span>
+                </div>
+                <p class="dev-title">“Smart mattress” line</p>
+                <div class="dev-chips">
+                  <span>Files 13</span><span>Concepts 4</span><span>Proposals 7</span>
+                </div>
+
+                <ul class="dev-rows">
+                  <li><span class="dot dot--ink"></span><b>Interview 07</b><em>Unverified</em></li>
+                  <li><span class="dot dot--green"></span><b>Teardown · SleepPod</b><em>Confirmed</em></li>
+                  <li><span class="dot dot--pink"></span><b>Pricing v3</b><em>Waiting</em></li>
+                </ul>
+
+                <div class="dev-bar"><i style="--v:56%"></i></div>
+                <p class="dev-foot mono">5/9 questions answered · 7 waiting on you</p>
+              </div>
+            </div>
+          </li>
+
+          <li class="card card--wine">
+            <h3 class="card-title">Proposal</h3>
+            <p class="card-desc">Tau puts the evidence, the exact passage on screen, and the one line it wants to change side by side. Nothing becomes fact until you press Accept.</p>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-body dev-body--wine">
+                <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="mono">Tau drafted</span>
+                  <span class="mono dev-badge"><span class="dot dot--pink"></span>Pending</span>
+                </div>
+
+                <p class="dev-quote">“Interview 07 says the user went back to the old mattress on the third night — that lands straight on ‘support’.”</p>
+                <p class="dev-text">Suggest the tag <b>“Check first”</b></p>
+
+                <div class="dev-chips dev-chips--dim"><span>3 sources</span><span>Interview 07</span><span>Pricing v3</span></div>
+
+                <div class="dev-actions">
+                  <span class="dev-btn dev-btn--solid">Accept</span>
+                  <span class="dev-btn">Decline</span>
+                  <span class="dev-time mono">Waiting on you</span>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <li class="card card--moss">
+            <h3 class="card-title">Passport</h3>
+            <p class="card-desc">Take it with you when you switch tools. Three pages: you, your work, your world. Export md / json / pdf — it opens on any machine.</p>
+
+            <div class="device" aria-hidden="true">
+              <div class="dev-body dev-body--moss">
+                <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="mono">Context Passport</span>
+                  <span class="mono dev-head-r">v4</span>
+                </div>
+
+                <ul class="dev-lines">
+                  <li><span>You</span><b>Background, preferences, current work</b></li>
+                  <li><span>Your work</span><b>5 projects · 33 confirmed facts</b></li>
+                  <li><span>Your world</span><b>23 sources, each one traceable</b></li>
+                </ul>
+
+                <div class="dev-barcode" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <p class="dev-foot mono">Export md · json · pdf</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ─────────── D · 窗口段：怎么运转 ─────────── -->
+      <section class="section panel-section" id="how">
+        <div class="panel">
+          <div class="panel-copy">
+            <p class="eyebrow">03 / How it works</p>
+            <h2 class="h2 h2--sm">It doesn't decide for you. It puts the decision in front of you.</h2>
+            <p class="section-sub">It reads only the few files you circled. Not one more.</p>
+            <ol class="steps">
+              <li><span class="mono">01</span><p>Circle the material for this run</p></li>
+              <li><span class="mono">02</span><p>Cross-check it, draft a proposal</p></li>
+              <li><span class="mono">03</span><p>Wait for your call — then it becomes fact</p></li>
+            </ol>
+          </div>
+
+          <div class="panel-window">
+            <div class="win">
+              <div class="win-bar"><i></i><i></i><i></i><span class="win-title mono">Tau · “Smart mattress” line</span></div>
+              <img src="../assets/product/03-chat.png" alt="In chat, Tau has drafted a proposal and is waiting for your call" width="2034" height="1406">
+            </div>
+
+            <div class="verdict" id="verdict" data-state="open">
+              <p class="verdict-line">Tag “Interview 07” with <b>“Check first”</b></p>
+              <div class="verdict-actions">
+                <button type="button" class="btn btn--solid btn--sm" data-verdict="yes">Accept</button>
+                <button type="button" class="btn btn--ghost btn--sm" data-verdict="no">Decline</button>
+              </div>
+              <p class="verdict-result mono" id="verdict-result" aria-live="polite"
+                 data-open="Waiting on you" data-yes="Written to the fact base · just now" data-no="Sent back, with a reason">Waiting on you</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────── D · 窗口段：你在哪工作 ─────────── -->
+      <section class="section panel-section" id="where">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">04 / Where you work</p>
+          <h2 class="h2">Four numbers,<br>once a day.</h2>
+          <p class="section-sub">They come from your own library, not an industry average.</p>
+        </header>
+
+        <ul class="kpis">
+          <li><span class="kpi-n mono kpi-n--pink">10</span><span class="kpi-l">Waiting on you</span><span class="kpi-f">Takes effect once you accept</span></li>
+          <li><span class="kpi-n mono">5</span><span class="kpi-l">Clusters in motion</span><span class="kpi-f">7/9 questions answered</span></li>
+          <li><span class="kpi-n mono">33</span><span class="kpi-l">Facts and assets</span><span class="kpi-f">1 map · 3 drafts</span></li>
+          <li><span class="kpi-n mono">+24</span><span class="kpi-l">New in 24h</span><span class="kpi-f">2/3 sources online</span></li>
+        </ul>
+
+        <ul class="win-row">
+          <li>
+            <button type="button" class="shot" data-src="../assets/product/01-clusters.jpg" aria-label="Open: Cluster library">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">clusters</span></span>
+              <img src="../assets/product/01-clusters.jpg" alt="Cluster library: four tinted cards" width="1920" height="1270">
+            </button>
+            <p class="shot-cap mono">CLUSTERS</p>
+          </li>
+          <li>
+            <button type="button" class="shot" data-src="../assets/product/02-overview.png" aria-label="Open: Workspace overview">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">overview</span></span>
+              <img src="../assets/product/02-overview.png" alt="Workspace overview: four numbers and three analysis cards" width="2068" height="1366">
+            </button>
+            <p class="shot-cap mono">OVERVIEW</p>
+          </li>
+          <li>
+            <button type="button" class="shot" data-src="../assets/product/03-chat.png" aria-label="Open: Chat and proposal">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">chat</span></span>
+              <img src="../assets/product/03-chat.png" alt="Chat and proposal: a three-step plan and a proposal card" width="2034" height="1406">
+            </button>
+            <p class="shot-cap mono">CHAT</p>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ─────────── B · 三卡：谁能用 ─────────── -->
+      <section class="section cards" id="who">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">05 / Who can use it</p>
+          <h2 class="h2">Anyone can connect.<br>They all read the same copy.</h2>
+          <p class="section-sub">Write the config once, restart the host once, and it knows who you are.</p>
+        </header>
+
+        <ul class="card-row">
+          <li class="card">
+            <h3 class="card-title">MCP</h3>
+            <p class="card-desc">Drop it into mcp.json and restart the host. 11 tools: read freely, write only as a proposal.</p>
+            <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">mcp.json</span></div>
+              <div class="paper-body">
+              <p class="paper-line"><span class="paper-dim">{</span></p>
+              <p class="paper-line">&nbsp;&nbsp;<span class="paper-key">"gsc"</span>: { <span class="paper-key">"command"</span>: <span class="paper-val">"npx"</span> }</p>
+              <p class="paper-line"><span class="paper-dim">}</span> <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-dim">$</span> gsc init <span class="paper-val">--host</span> codex</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> 11 tools registered</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> write mode: proposal only</p>
+              </div>
+            </div>
+          </li>
+          <li class="card">
+            <h3 class="card-title">HTTP</h3>
+            <p class="card-desc">Any language can call it. A read is a GET; a write is a proposal waiting for you.</p>
+            <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">api.md</span></div>
+              <div class="paper-body">
+              <p class="paper-line"><span class="paper-method">GET</span> /api/v1/items</p>
+              <p class="paper-line"><span class="paper-method">GET</span> /api/v1/clusters</p>
+              <p class="paper-line"><span class="paper-method paper-method--post">POST</span> /api/v1/proposals <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-dim">200</span> 61 items · 5 clusters</p>
+              <p class="paper-line"><span class="paper-dim">401</span> <span class="paper-val">token required</span></p>
+              </div>
+            </div>
+          </li>
+          <li class="card">
+            <h3 class="card-title">Host plugins</h3>
+            <p class="card-desc">Codex, opencode, WorkBuddy, Claude Code: push a line at wrap-up, read it back at kickoff.</p>
+            <div class="paper" aria-hidden="true">
+              <div class="paper-bar"><i></i><i></i><i></i><span class="mono">sync.sh</span></div>
+              <div class="paper-body">
+              <p class="paper-line"><span class="paper-dim"># wrap-up</span></p>
+              <p class="paper-line">gsc sync-context <span class="paper-val">--cluster</span> clu_7f3</p>
+              <p class="paper-line"><span class="paper-dim"># kickoff</span> <span class="paper-more">…</span></p>
+              <p class="paper-line paper-gap"><span class="paper-ok">✓</span> Pushed 3 items · 12:04</p>
+              <p class="paper-line"><span class="paper-ok">✓</span> Read back at the next start</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ─────────── A · 收束：窗口转正 ─────────── -->
+      <section class="closing" id="close">
+        <div class="section-head section-head--center">
+          <p class="eyebrow">06 / Take it with you</p>
+          <h2 class="closing-title">You and your world,<br>described once.</h2>
+          <p class="section-sub">The day you switch agents, you don't start over.</p>
+        </div>
+
+        <div class="passport" id="passport">
+          <div class="passport-head">
+            <p class="mono">CONTEXT PASSPORT</p>
+            <p class="mono passport-date">2026-12-07</p>
+          </div>
+          <ul class="passport-rows">
+            <li><span>You</span><b>Background, preferences, current work</b></li>
+            <li><span>Your work</span><b>5 projects · 33 confirmed facts</b></li>
+            <li><span>Your world</span><b>23 sources, each one traceable</b></li>
+          </ul>
+          <div class="passport-foot">
+            <a class="btn btn--solid" href="#close">Export this one <span aria-hidden="true">↓</span></a>
+            <span class="mono passport-note">A file, not an account</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="../assets/gsc-logo.svg" alt="GSC" class="footer-logo">
+        <p class="mono">Global Shared Context</p>
+      </div>
+      <nav class="footer-nav mono" aria-label="Footer">
+        <a href="#problem">Problem</a>
+        <a href="#how">How it works</a>
+        <a href="#where">Workspace</a>
+        <a href="#who">Who</a>
+      </nav>
+      <p class="footer-meta mono">© 2026 GSC</p>
+    </footer>
+
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lightbox-close mono" id="lightbox-close">Close ✕</button>
+  <img id="lightbox-img" alt="">
+</div>
+
+<script src="../field.js"></script>
+</body>
+</html>

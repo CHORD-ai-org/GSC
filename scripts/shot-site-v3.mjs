@@ -4,6 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9551;
 const BASE = process.argv[2] || 'http://127.0.0.1:8099';
+const EN = BASE + '/en/';
 const OUT = 'site/shots';
 mkdirSync(OUT, { recursive: true });
 
@@ -52,10 +53,11 @@ try {
   }, sessionId);
 
   const shot = async (name, w, h, scrollTo = null, opts = {}) => {
+    const base = opts.en ? EN : BASE;
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 }, sessionId);
     if (opts.reduce) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
     else await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId);
-    await send('Page.navigate', { url: BASE + '/?v=' + Date.now() }, sessionId);
+    await send('Page.navigate', { url: base.replace(/\/$/, '') + '/?v=' + Date.now() }, sessionId);
     await sleep(2600);
     if (scrollTo) {
       await send('Runtime.evaluate', { expression: scrollTo, returnByValue: true }, sessionId);
@@ -94,6 +96,12 @@ try {
   await shot('v3-mobile-what', 390, 844, go('#what', -30));
   await shot('v3-mobile-where', 390, 844, go('#where', -30));
   await shot('v3-reduced', 1440, 900, go('#top', 0), { reduce: true });
+  await shot('v3-en-hero', 1440, 900, go('#top', 0), { en: true });
+  await shot('v3-en-what', 1440, 900, go('#what', -40), { en: true });
+  await shot('v3-en-how', 1440, 900, go('#how', -60), { en: true });
+  await shot('v3-en-who', 1440, 900, go('#who', -40), { en: true });
+  await shot('v3-en-close', 1440, 900, go('#close', -40), { en: true });
+  await shot('v3-en-mobile', 390, 844, go('#top', 0), { en: true });
 
   ws.close();
 } finally {

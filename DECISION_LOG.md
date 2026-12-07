@@ -2135,3 +2135,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `site/styles.css`（令牌 / 全部辉光 / 截图滤镜）· `site/index.html`（删 `.float`、删 `.dev-stack`）·
   `scripts/shot-site-v3.mjs`（首屏截图先滚一次，否则入场动画未完截到半透明）· D-144/D-146。
 - **Status:** `DECIDED` — 2026-12-07。`grep` 确认 0 处橙色；12 张截图 0 JS 错误 / 0 横向溢出；三档与 reduced-motion 复验。
+
+## D-148 — 英文版 + 衬线展示字（2026-12-07）
+
+- **Decision:** ① 加英文版：`site/en/index.html`，与中文页同构、共用 `styles.css` / `field.js` / `assets/`（引用改 `../`），
+  body 加 `class="is-en"`；两页导航各放一个语言胶囊（中文页 `EN` → `en/`，英文页 `中文` → `../`），并互相声明
+  `hreflang`。② 展示字改衬线：自托管 **Source Serif 4** 400/600（latin 子集，97KB），令牌 `--display`
+  = `"Source Serif 4", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif`；`h1 / .h2 / .closing-title` 全部改用
+  **400 字重**、`letter-spacing -0.015em`，字号相应上调（h1 → clamp(36,5.1vw,70)）。
+- **Reasoning:** Anthropic 那套是 **Tiempos**（Klim 商用字体，不可自托管）；Source Serif 4 是公开可商用的同气质替代
+  （过渡衬线、正文色偏稳、有光学尺寸），且 `opsz` 变体在大字号下不显单薄。英文页需要自己的断行规则：
+  英文按空格断行，中文页的硬 `<br>` 在窄屏会把 `infrastructure,` 和 `shared` 粘在一起。
+- **Alternatives:** ① 只做中英切换不建目录（否决：SEO 与 `lang` 属性都需要独立文档）；② 用 Google CDN 引字体
+  （否决：本机 curl 到 gstatic 502，且离线时整页掉字）；③ 用 Styrene 类无衬线（否决：用户明确要衬线）。
+- **Consequences:** gstatic 在本机被墙，字体只能用无头 Chrome 取再落盘（`/tmp/font.mjs`）——`curl` 直接下会 502；
+  `text-wrap: balance` 在带 `<br>` 的块上不生效，英文页长标题要去掉硬换行交给 balance，短标题保留 `<br>` 并在窄屏
+  `body.is-en ... br { display: none }`，同时**给 `<br>` 后补一个空格**，否则隐藏后两词粘连；
+  产品截屏是中文界面，英文页暂时沿用同一组图，等英文构建出来再换图。
+- **Related:** `site/en/index.html` · `site/styles.css`（`--display` / `.lang` / `body.is-en`）· `site/assets/fonts/serif-*.woff2` ·
+  `site/field.js`（裁决文案改读 `data-open/yes/no`，两语言各写各的）· `scripts/shot-site-v3.mjs`（新增 5 张英文截图）· D-145…D-147。
+- **Status:** `DECIDED` — 2026-12-07。17 张截图：中英两版 1440/390 均 0 JS 错误 / 0 横向溢出；英文页导航六项不换行。

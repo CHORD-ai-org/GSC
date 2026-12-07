@@ -1211,3 +1211,17 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **验证**：12 张 0 JS 错误 / 0 横向溢出 / 0 图片失败；`grep` 无 `orange`、无 `242,144,63`。
 - **白纸**：纸面由暖米色（`#f1efe8 / #e5e2d8`）改中性白（`#f5f5f3 / #e7e7e4`），纸纹不透明度 .5 → .28，
   文件条与三点同步去暖；`paper-key` 由棕（`#7a4a1e`）改石板蓝（`#33456e`），JSON 里最后一处暖色清掉。
+
+## 2026-12-07 · 英文版 + Source Serif 4（D-148）
+
+- **英文版**：`site/en/index.html`（整页英译，`lang="en"`、`body.is-en`），资源引用改 `../assets/`、`../styles.css`、`../field.js`；
+  导航 `Problem / How it works / Workspace / Who` + `中文`；中文页导航加 `EN`。两页互挂 `hreflang`（zh-CN / en / x-default）。
+- **语言胶囊**：`.lang`（Plex Mono 10.5px、1px 边、胶囊、hover 提亮）。
+- **裁决文案**：`field.js` 不再写死中文，改读 `.verdict-result` 的 `data-open / data-yes / data-no`，中英各写各的。
+- **字体**：自托管 Source Serif 4 400/600（`serif-400.woff2` 48KB、`serif-600.woff2` 52KB，latin 子集），
+  `--display` 令牌落到 `h1 / .h2 / .closing-title`，字重 400、字距 −0.015em、字号上调；中文走 `Noto Serif SC` → `Songti SC` 回退。
+- **断行**：英文页 `body.is-en` 打开 `text-wrap: balance`，窄屏隐藏 `.hero-title br / .hero-sub br`（并在 `<br>` 后补空格防粘连）；
+  中文页保持原有硬断行。`.h2--sm` 收到 `clamp(23px,2.5vw,32px)`，`.panel` 左栏 34% → 36%，避免英文长句折出孤词。
+- **截图**：`shot-site-v3.mjs` 加 `opts.en`，新增 en-hero / en-what / en-how / en-who / en-close / en-mobile 六张。
+- **验证**：17 张 0 JS 错误 / 0 横向溢出 / 0 图片失败；英文 1440 导航六项同行；中英 390 首屏均无孤行。
+- **已知**：英文页的产品截屏仍是中文界面（尚无英文构建）。

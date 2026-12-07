@@ -40,6 +40,21 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/serif-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("assets/fonts/serif-600.woff2") format("woff2");
+}
+
 /* GSC — official site
    Layout borrowed from the reference plates (rounded canvas inset on a lighter ground,
    tilted product window, five repeating block types). Narrative is ours.
@@ -75,6 +90,7 @@
   --t-edge-moss: rgba(124, 178, 190, .2);
 
   --sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --display: "Source Serif 4", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   --gut: clamp(20px, 4.2vw, 64px);
@@ -211,6 +227,18 @@ button { font: inherit; color: inherit; }
 }
 .nav-links a:hover,
 .nav-links a.is-current { color: var(--ink); }
+.lang {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  color: var(--ink-2);
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  transition: color var(--dur-quick) var(--ease), border-color var(--dur-quick) var(--ease);
+}
+.lang:hover { color: var(--ink); border-color: rgba(255, 255, 255, .38); }
 
 /* ── buttons ────────────────────────────────────────────── */
 
@@ -245,10 +273,11 @@ button { font: inherit; color: inherit; }
 
 .hero-title {
   margin: 18px 0 0;
-  font-size: clamp(34px, 4.7vw, 62px);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -.04em;
+  font-family: var(--display);
+  font-size: clamp(36px, 5.1vw, 70px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -.015em;
   color: var(--ink);
 }
 
@@ -548,12 +577,14 @@ button { font: inherit; color: inherit; }
 
 .h2 {
   margin: 16px 0 0;
-  font-size: clamp(28px, 3.5vw, 46px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -.035em;
+  font-family: var(--display);
+  font-size: clamp(30px, 3.9vw, 52px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.012em;
+  text-wrap: balance;
 }
-.h2--sm { font-size: clamp(24px, 2.6vw, 34px); }
+.h2--sm { font-size: clamp(23px, 2.5vw, 32px); }
 
 .section-sub {
   margin: 16px auto 0;
@@ -565,6 +596,7 @@ button { font: inherit; color: inherit; }
 .section-head--center .section-sub { text-align: center; }
 .section-head:not(.section-head--center) .section-sub { margin-left: 0; }
 .panel-copy .section-sub { margin-top: 12px; font-size: 13px; line-height: 1.8; max-width: 26em; }
+body.is-en .hero-title, body.is-en .hero-sub { text-wrap: balance; }
 
 .section-note {
   max-width: var(--max);
@@ -902,7 +934,7 @@ button { font: inherit; color: inherit; }
   border-radius: 20px;
   padding: clamp(20px, 2.6vw, 40px);
   display: grid;
-  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
   gap: clamp(20px, 3vw, 44px);
   align-items: start;
 }
@@ -1274,10 +1306,11 @@ button { font: inherit; color: inherit; }
 
 .closing-title {
   margin: 16px 0 0;
-  font-size: clamp(32px, 4.6vw, 62px);
-  font-weight: 600;
-  line-height: 1.06;
-  letter-spacing: -.04em;
+  font-family: var(--display);
+  font-size: clamp(34px, 4.9vw, 68px);
+  font-weight: 400;
+  line-height: 1.07;
+  letter-spacing: -.015em;
 }
 
 .passport {
@@ -1473,6 +1506,8 @@ body.is-locked { overflow: hidden; }
   .timeline-list li { grid-template-columns: 1fr; gap: 8px; }
   .t-mark { flex-direction: row; align-items: baseline; gap: 10px; }
   .h2, .closing-title { text-wrap: balance; }
+  /* English breaks at spaces, so on a phone the forced break leaves orphans */
+  body.is-en .hero-title br, body.is-en .hero-sub br { display: none; }
   .passport-rows li { grid-template-columns: 78px minmax(0, 1fr); }
   .verdict { align-items: flex-start; }
   .verdict-result { margin-left: 0; }

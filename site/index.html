@@ -10,7 +10,10 @@
 <meta property="og:description" content="同一件事你说过三遍，因为 AI 每次都在重新认识你。GSC 让它只讲一次。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="alternate" hreflang="x-default" href="https://chord-ai-org.github.io/gsc/">
+<link rel="alternate" hreflang="zh-CN" href="https://chord-ai-org.github.io/gsc/">
+<link rel="alternate" hreflang="en" href="https://chord-ai-org.github.io/gsc/en/">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,6 +32,7 @@
         <a href="#where">工作台</a>
         <a href="#who">谁能用</a>
       </nav>
+      <a class="lang" href="en/" hreflang="en" lang="en">EN</a>
       <a class="btn btn--ghost btn--sm" href="#close">开始使用</a>
     </header>
 
@@ -233,7 +237,8 @@
                 <button type="button" class="btn btn--solid btn--sm" data-verdict="yes">采用</button>
                 <button type="button" class="btn btn--ghost btn--sm" data-verdict="no">不用</button>
               </div>
-              <p class="verdict-result mono" id="verdict-result" aria-live="polite">等你拍板</p>
+              <p class="verdict-result mono" id="verdict-result" aria-live="polite"
+                 data-open="等你拍板" data-yes="已写进事实库 · 刚刚" data-no="已退回，并记下理由">等你拍板</p>
             </div>
           </div>
         </div>
