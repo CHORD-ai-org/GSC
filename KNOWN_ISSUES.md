@@ -380,7 +380,7 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **生命周期缺失**：无 draft/active/archived/merged，无合并/拆分。
 - **PGlite only**：Context 约束未在 PostgreSQL 验证。
 - **C2 仍是 L3 / IN_PROGRESS**：显式成员/多消费者通过，不等于完整 Context Contract 或 L4 效果。
-- **全量套件 94 files / 409 tests 通过，1 skipped**：仍有既有的 `integrations/gsc-push.test.ts`
+- **全量套件 95 files / 416 tests 通过，1 skipped**：仍有既有的 `integrations/gsc-push.test.ts`
   导入失败；`backup-restore.test.ts` 在并行负载下曾超 20s，已单独设 60s 并重跑通过。
 
 ## 2026-12-07 — RD-04-003 的已知边界

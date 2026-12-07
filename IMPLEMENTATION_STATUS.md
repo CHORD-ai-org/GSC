@@ -1390,7 +1390,8 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Next Steps**：把 `as_of` / `stale` 接入 Context DTO/projection + consumer test；或推进
   Boundary/Access/Relations。
 - **Verification**：`npm test -- src/lib/contextFreshness.test.ts` → 7/7 passed（4ms，`22429cf`）；
-  `npm run check` 通过；全量 `npm test` 未在 RD-04-003 后重跑（仅新增纯函数/测试/文档）。
+  `npm run check` 通过；全量 `npm test` → 95 files passed / 1 failed import / 1 skipped,
+  416 tests passed；失败仍为既有 `integrations/gsc-push.test.ts` 导入期 `SyntaxError`。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 
