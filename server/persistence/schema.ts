@@ -488,6 +488,38 @@ export const providerPrices = pgTable('provider_prices', {
 
 /* CREDITS_PLAN §9.1 — independent AC credit pack ledger. One payment order =
    one grant (UNIQUE order_id). Does not reset with subscription periods. */
+export const automations = pgTable('automations', {
+  id: text('id').primaryKey(),
+  owner_id: text('owner_id').notNull().default('usr_local'),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  category: text('category').notNull().default('gsc_pipeline'),
+  trigger: text('trigger').notNull().default('schedule'),
+  cron_expr: text('cron_expr').notNull().default(''),
+  schedule_label: text('schedule_label').notNull().default(''),
+  target_cluster_id: text('target_cluster_id'),
+  instruction: text('instruction').notNull(),
+  status: text('status').notNull().default('active'),
+  last_run_at: timestamp('last_run_at', { withTimezone: true }),
+  proposal_count: integer('proposal_count').notNull().default(0),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
+}, (t) => [index('automations_owner_idx').on(t.owner_id, t.created_at)]);
+
+export const automationRuns = pgTable('automation_runs', {
+  id: text('id').primaryKey(),
+  automation_id: text('automation_id').notNull().references(() => automations.id, { onDelete: 'cascade' }),
+  owner_id: text('owner_id').notNull().default('usr_local'),
+  trigger: text('trigger').notNull(),
+  status: text('status').notNull().default('running'),
+  steps: text('steps').notNull().default('[]'),
+  summary: text('summary').notNull().default(''),
+  proposal_id: text('proposal_id'),
+  error: text('error').notNull().default(''),
+  started_at: timestamp('started_at', { withTimezone: true }).notNull(),
+  finished_at: timestamp('finished_at', { withTimezone: true }),
+}, (t) => [index('automation_runs_auto_idx').on(t.automation_id, t.started_at)]);
+
 export const shareLinks = pgTable('share_links', {
   id: text('id').primaryKey(),
   token_hash: text('token_hash').notNull().unique(),
@@ -522,4 +554,4 @@ export const creditPacks = pgTable('credit_packs', {
   userStatus: index('credit_packs_user_status').on(table.user_id, table.status),
 }));
 
-export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, shares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices, creditPacks, chordIdentities, shareLinks };
+export const schema = { items, itemContent, relations, events, contexts, contextMembers, clusters, clusterMembers, proposals, sources, users, shares, clusterShareEvents, tagDefinitions, tagValues, idempotencyKeys, sourceSnapshots, captureTasks, spatialLayouts, outlineNodes, schedules, metaGroups, metaTagGroups, assignmentParams, itemMetaParams, oauthTokens, paymentOrders, paymentWebhookEvents, entitlements, usageLedger, providerPrices, creditPacks, chordIdentities, shareLinks, automations, automationRuns };

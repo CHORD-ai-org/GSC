@@ -26,6 +26,12 @@ import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, re
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
+import { AUTOMATION_TEMPLATES, templateById, type AutomationCategory, type AutomationTrigger } from './automations/catalog.ts';
+import { executeAutomation } from './automations/executor.ts';
+import {
+  createAutomation, listAutomations, getAutomation, updateAutomation, deleteAutomation,
+  startRun, finishRun, listRuns, bumpProposalCount,
+} from './repo/automations.ts';
 import { paymentOrders, taskStages } from './persistence/schema.ts';
 import { WatchStore, computeChangeDigests } from './watch.ts';
 import { createShareLink, listShareLinks, resolveShareLink, revokeShareLink } from './repo/share-links.ts';
