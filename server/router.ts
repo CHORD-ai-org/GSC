@@ -1438,6 +1438,102 @@ async function hAiLinkRevoke(ctx: RouteCtx): Promise<RouteResult> {
   return removed ? ok({ ok: true, revoked: true }) : fail('not_found', 'Link not found');
 }
 
+/* B1 — automations. Owner-scoped by repo; no global visibility. */
+async function hAutomationTemplates(ctx: RouteCtx): Promise<RouteResult> {
+  return ok({ ok: true, templates: AUTOMATION_TEMPLATES });
+}
+
+async function hAutomationList(ctx: RouteCtx): Promise<RouteResult> {
+  return ok({ ok: true, automations: await listAutomations(ctx.db, ctx.viewerId) });
+}
+
+const AUTO_CATEGORIES: AutomationCategory[] = ['gsc_pipeline', 'news', 'research', 'productivity'];
+const AUTO_TRIGGERS: AutomationTrigger[] = ['schedule', 'on_material', 'on_conflict', 'manual'];
+
+async function hAutomationCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const b = (ctx.body ?? {}) as {
+    template_id?: unknown; name?: unknown; description?: unknown; category?: unknown;
+    trigger?: unknown; schedule_label?: unknown; target_cluster_id?: unknown; instruction?: unknown;
+  };
+  let base = {
+    name: '', description: '', category: 'gsc_pipeline' as AutomationCategory,
+    trigger: 'schedule' as AutomationTrigger, scheduleLabel: '', instruction: '',
+  };
+  if (typeof b.template_id === 'string') {
+    const tpl = templateById(b.template_id);
+    if (!tpl) return fail('not_found', 'Template not found');
+    base = {
+      name: tpl.name, description: tpl.description, category: tpl.category,
+      trigger: tpl.default_trigger, scheduleLabel: tpl.schedule_label, instruction: tpl.instruction,
+    };
+  }
+  const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim() : base.name;
+  const instruction = typeof b.instruction === 'string' && b.instruction.trim() ? b.instruction.trim() : base.instruction;
+  if (!name || !instruction) return fail('contract', 'name and instruction are required');
+  const category = AUTO_CATEGORIES.includes(b.category as AutomationCategory) ? b.category as AutomationCategory : base.category;
+  const trigger = AUTO_TRIGGERS.includes(b.trigger as AutomationTrigger) ? b.trigger as AutomationTrigger : base.trigger;
+  const created = await createAutomation(ctx.db, {
+    ownerId: ctx.viewerId, name, description: typeof b.description === 'string' ? b.description : base.description,
+    category, trigger, scheduleLabel: typeof b.schedule_label === 'string' ? b.schedule_label : base.scheduleLabel,
+    targetClusterId: typeof b.target_cluster_id === 'string' && b.target_cluster_id ? b.target_cluster_id : null,
+    instruction,
+  });
+  return ok({ ok: true, automation: created }, 201);
+}
+
+async function hAutomationGet(ctx: RouteCtx): Promise<RouteResult> {
+  const found = await getAutomation(ctx.db, ctx.params[0], ctx.viewerId);
+  const denied = ownerOnly(ctx, found?.owner_id, 'Automation not found');
+  if (denied) return denied;
+  return ok({ ok: true, automation: found! });
+}
+
+async function hAutomationPatch(ctx: RouteCtx): Promise<RouteResult> {
+  const existing = await getAutomation(ctx.db, ctx.params[0], ctx.viewerId);
+  const denied = ownerOnly(ctx, existing?.owner_id, 'Automation not found');
+  if (denied) return denied;
+  const b = (ctx.body ?? {}) as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const key of ['name', 'description', 'trigger', 'cron_expr', 'schedule_label', 'target_cluster_id', 'instruction', 'status']) {
+    if (typeof b[key] === 'string') patch[key] = b[key];
+  }
+  const updated = await updateAutomation(ctx.db, ctx.params[0], ctx.viewerId, patch as never);
+  return updated ? ok({ ok: true, automation: updated }) : fail('not_found', 'Automation not found');
+}
+
+async function hAutomationDelete(ctx: RouteCtx): Promise<RouteResult> {
+  const existing = await getAutomation(ctx.db, ctx.params[0], ctx.viewerId);
+  const denied = ownerOnly(ctx, existing?.owner_id, 'Automation not found');
+  if (denied) return denied;
+  return await deleteAutomation(ctx.db, ctx.params[0], ctx.viewerId)
+    ? ok({ ok: true, deleted: true }) : fail('not_found', 'Automation not found');
+}
+
+async function hAutomationRuns(ctx: RouteCtx): Promise<RouteResult> {
+  const found = await getAutomation(ctx.db, ctx.params[0], ctx.viewerId);
+  const denied = ownerOnly(ctx, found?.owner_id, 'Automation not found');
+  if (denied) return denied;
+  return ok({ ok: true, runs: await listRuns(ctx.db, found!.id, ctx.viewerId) });
+}
+
+async function hAutomationRunNow(ctx: RouteCtx): Promise<RouteResult> {
+  const auto = await getAutomation(ctx.db, ctx.params[0], ctx.viewerId);
+  if (!auto) return fail('not_found', 'Automation not found');
+  const run = await startRun(ctx.db, auto.id, ctx.viewerId, 'manual');
+  const visibleIds = await ctx.authz.visibleItemIds();
+  const outcome = await executeAutomation(ctx.db, {
+    automationId: auto.id, name: auto.name, instruction: auto.instruction,
+    targetClusterId: auto.target_cluster_id, ownerId: ctx.viewerId, visibleIds,
+  });
+  const finished = await finishRun(ctx.db, run.id, {
+    status: outcome.error ? 'failed' : 'completed',
+    steps: outcome.steps, summary: outcome.summary,
+    proposalId: outcome.proposalId, error: outcome.error ?? '',
+  });
+  if (outcome.proposalId) await bumpProposalCount(ctx.db, auto.id);
+  return ok({ ok: true, run: finished, proposal_id: outcome.proposalId });
+}
+
 async function hWatchChanges(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, viewerId } = ctx;
   const since = url.searchParams.get('since') ?? '';
@@ -2749,6 +2845,18 @@ export const ROUTES: RouteSpec[] = [
     { method: 'POST', handler: hAiLinkCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, body: true, idem: true },
   ] },
   { pattern: /^\/api\/clusters\/([^/]+)\/ai-links\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hAiLinkRevoke, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true }] },
+  { pattern: /^\/api\/automations\/templates$/, ops: [{ method: 'GET', handler: hAutomationTemplates, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/automations$/, ops: [
+    { method: 'GET', handler: hAutomationList, access: { kind: 'session' } },
+    { method: 'POST', handler: hAutomationCreate, access: { kind: 'session' }, body: true, idem: true },
+  ] },
+  { pattern: /^\/api\/automations\/([^/]+)$/, ops: [
+    { method: 'GET', handler: hAutomationGet, access: { kind: 'session' } },
+    { method: 'PATCH', handler: hAutomationPatch, access: { kind: 'session' }, body: true, idem: true },
+    { method: 'DELETE', handler: hAutomationDelete, access: { kind: 'session' }, idem: true },
+  ] },
+  { pattern: /^\/api\/automations\/([^/]+)\/runs$/, ops: [{ method: 'GET', handler: hAutomationRuns, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/automations\/([^/]+)\/run$/, ops: [{ method: 'POST', handler: hAutomationRunNow, access: { kind: 'session' }, idem: true }] },
   { pattern: /^\/api\/watch\/changes$/, ops: [{ method: 'GET', handler: hWatchChanges, access: { kind: 'session' } }] },
   { pattern: /^\/api\/watch\/subscriptions$/, ops: [
     { method: 'GET', handler: hWatchList, access: { kind: 'session' } },

@@ -4,7 +4,7 @@
  * can show. A future LLM-backed executor can replace buildProposal without
  * changing the run/proposal contract.
  */
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { clusterMembers, items } from '../persistence/schema.ts';
 import { createProposal } from '../repo/proposals.ts';
@@ -26,9 +26,10 @@ async function targetItem(db: Database, clusterId: string | null, visibleIds: Se
     }
     return null;
   }
-  const rows = await db.select({ id: items.id }).from(items)
-    .where(and(eq(items.status, 'confirmed')))
-    .limit(50);
+  /* Prefer confirmed facts, but fall back to any visible non-deleted item so
+     an automation can still produce a review target on a young workspace. */
+  const rows = await db.select({ id: items.id, status: items.status }).from(items).limit(100);
+  rows.sort((a, b) => (a.status === 'confirmed' ? -1 : 0) - (b.status === 'confirmed' ? -1 : 0));
   for (const row of rows) {
     if (!visibleIds || visibleIds.has(row.id)) return row.id;
   }
