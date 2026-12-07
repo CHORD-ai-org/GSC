@@ -32,6 +32,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 | C6 | Permission Matrix + 拒绝优先测试能把未授权访问降到 0；四种变更语义（Append / Correct / Supersede / Conflict）能保留历史并让冲突可见。 | 3.7 / 6.4 | `RD-09-*` / `RD-10-*` | L0 | `PLANNED` | Table 4 | 治理与演化可分开报告 |
 | C7 | 两个不同模型/宿主的 Agent 能围绕同一 Cluster 继续工作，不共享内部状态，重复劳动/交接成本有可测量变化，越权 = 0。 | 5.7 / 6.5 | `RD-12-*` | L0 | `PLANNED` | Table 5 | 需要「只共享原文」vs「投影+边界+引用」对照 |
 | C8 | GSC 的贡献是持久、可治理、可共享的 Context Infrastructure，与模型 Memory、RAG、Agent Runtime 有明确边界。 | 2 / 7 / 9 | 文献 + 设计 + 实证 | L1 | `CONCEPTUAL` | — | 由 C1–C7 的实证结果支撑，不单独当效果结论 |
+| C9 | 数据分类/保留矩阵与真实备份 → 丢失 → 恢复演练能保住 item、原文、关系与事件。 | 3.1 / 6.1 | `RD-02-001` | L3 | `PLANNED` | Table 6 / Appendix A | PGlite 目录备份；PostgreSQL/并发写入未覆盖 |
 
 ## 3. 从实验到 claim
 

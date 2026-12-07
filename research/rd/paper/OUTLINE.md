@@ -41,8 +41,8 @@ GSC 把 Context 从「一次检索结果」变成**持久、可寻址、可治�
 |---|---|---|---|---|---|
 | 1 Introduction | 问题、缺口、贡献 | 00 | C0 | — | `PLANNED` |
 | 2 Related Work | RAG、Context Engineering、Agent Memory、多 Agent | — | C0 / C8 | 文献综述 | `PLANNED` |
-| 3 GSC Design | 信息模型、Context 组织、组装、检索、接口、治理、演化 | 01–04, 05, 06, 07, 09, 10 | C1 / C2 / C4 / C5 / C6 | 设计 + 契约测试 | `IN_PROGRESS`（C1 L3） |
-| 4 Research Questions | 5 个问题与可证伪假设 | 01–13 | C1–C8 | — | `PLANNED` |
+| 3 GSC Design | 信息模型、Context 组织、组装、检索、接口、治理、演化 | 01–04, 05, 06, 07, 09, 10 | C1 / C2 / C4 / C5 / C6 / C9 | 设计 + 契约测试 | `IN_PROGRESS`（C1 L3） |
+| 4 Research Questions | 5 个问题与可证伪假设 | 01–13 | C1–C9 | — | `PLANNED` |
 | 5 Experimental Setup | fixtures、条件、指标、模型、复现 | 05 / 06 / 11 / 12 | C3–C7 | 全部实证实验 | `PLANNED` |
 | 6 Results | 对照结果、负结果、代价 | 05 / 06 / 07 / 09 / 10 / 11 / 12 | C1–C7 | 全部实证实验 | `PLANNED` |
 | 7 Discussion | 什么成立、什么不成立、为什么 | 全部 | C1–C8 | — | `PLANNED` |
