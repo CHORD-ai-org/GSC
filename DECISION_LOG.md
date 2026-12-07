@@ -1853,3 +1853,59 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `site/styles.css`（`:root` / `.sheet` / `.panel` / `.closing` / `.texture`）·
   `site/index.html`（`.texture` 层 + 内联 SVG 重着色）· `site/field.js`（层深 / mesh 描边）· D-129..D-135。
 - **Status:** `DECIDED` — 2026-12-07。对比度 0 处低于 AA；接缝明度阶梯全部可见；25 张截图 0 错误 0 溢出。
+## D-137 — 授权从「算集合」改为「SQL 谓词」，并加静态闸门（2026-12-07）
+
+- **决策：** 可见性不再由应用层把可见 id 全集拉回进程再拼 `IN (…)`，而是由
+  `authz.visibleItemPredicate()` 作为 SQL 谓词直接进查询；列表/搜索/事件/聚合/导出全部改用该谓词。
+  同时新增静态闸门 `authz_static_gate.test.ts`：扫描路由表，凡「路径含捕获组」而 handler 内
+  既无授权调用、也不在对 `ownerOnly`/`clusterOwnerOnly`/`contextHidden`/`sourceHidden`
+  的调用中出现的，直接红；显式白名单须逐条写理由。
+- **理由：** 2026-12-06 的只读评估真跑复现了 6 类跨租户越权（view 共享者可物理删除他人条目、
+  陌生人读 outline 正文、搜索泄漏分组标题、提案可跨租裁决、聚合端点全库、内部错误原文出网）。
+  根因不是个别 bug，而是两件事：(1) 授权被实现为「先查全表再过滤」的应用层计算，
+  (2) 没有任何机制强制「带 :id 的路由必须判权」。前者随数据量线性劣化，后者每次新增路由都重新交付一次风险机会。
+- **替代方案：** 只修那六个 handler。否决——修完下次重构照样复现，且性能没有改善。
+- **后果：** 列表/关键词/搜索 p50 下降 4.5–6×（137→30ms / 140→26ms / 149→25ms，见
+  `BACKEND_PERF_BEFORE_AFTER.md`）；`visibleItemIds()` 保留为 Set 形态供少数需要枚举的端点，
+  与谓词同源必须同步维护（矩阵测试交叉验证）。新增路由若漏判授权，闸门在测试期即红，
+  而不是等到线上越权。残余：未启用 RLS，隔离仍非数据库强制（见 KNOWN_ISSUES 2026-12-07 §9）。
+- **状态：** `DECIDED` — 2026-12-07，用户「用最严苛的标准eval这个项目的backend」后的修复执行。
+
+## D-138 — 内部错误的响应面与日志面分离（2026-12-07）
+
+- **决策：** 未知异常不再把 `error.message` 回给客户端；响应只给固定文案 + `request id`，
+  原文进结构化日志（同一 request id 关联）。`/metrics` 与 `/readyz` 在开鉴权时要求 Bearer。
+- **理由：** 评估复现 SQL 报错、文件路径、DSN 片段可经 14 处 `fail('internal', e.message)` 出网；
+  `/metrics` 暴露路由基数与状态分布，`/readyz` 失败时回驱动错误。
+- **替代方案：** 只对生产环境脱敏。否决——分支判断本身是新漏点，且本地开发也需要同样的可观测性。
+- **后果：** 排障须按 `x-request-id` 查日志；测试 `authz_matrix` 内「内部错误不回原文」钉住。
+- **状态：** `DECIDED` — 2026-12-07。
+
+## D-139 — 配额闸门合并为一次查询，用量改 SQL 聚合（2026-12-07）
+
+- **决策：** `usageSince()` 由「把该用户全部用量行读进内存再 filter 求和」改为 SQL `sum()` +
+  `(user_id, kind, created_at)` 索引范围扫描；每请求 4 次串行查询合并为 `quotaLimit()` 一次调用
+  （entitlement + pack + ac/bt 用量）。浏览器会话（`usr_local`）与 billing 路径完全不进闸门。
+- **理由：** 这是每个已鉴权请求都付的常数税，且与数据量正相关——1 万条目基准里它占列表请求
+  137ms 中的可观一块（authz 全表扫 28ms + 配额 4 次往返）。
+- **替代方案：** 给配额加短 TTL 缓存。否决——余额是钱，缓存会让超支延迟生效。
+- **后果：** 闸门 1.4ms；`quota-hardstop.test.ts` 三例（打包购买、双超限、free 默认）全绿。
+- **状态：** `DECIDED` — 2026-12-07。
+
+## D-137 — 官网加入真实工作台截屏（2026-12-07）
+
+- **Decision:** 新增 `#screens`（The workspace / 真实界面）层，紧接产品预览之后：三张真实工作台截屏
+  （Cluster 库 / 工作台总览 / 对话与提案）横向排列，中间一张下沉 40px 形成接触印相感；每张 `1px` 亮框，
+  点击开全尺寸灯箱（Esc / 点背景关闭 / 焦点回到原按钮），移动端改横向 scroll-snap（78% 宽）。
+  文案只有一句：「这不是示意图。上面那些页签里的东西，在这个工作台里真的存在。三个页面，点开看全尺寸。」
+- **Reasoning:** 落地页最缺的是可信度：预览面板里的行与数字都是画的。真实截屏把「工作台长什么样」直接交出来，
+  也回应了「不要放 JSON / 不要示意图」这条线。不做逐张命名，因为截图内容由创始人提供、我这边读不到图，
+  命名错了比不命名更糟；编号 01–03 + 一句总述足够。
+- **Alternatives:** ① 把截屏塞进原预览页签（否决：页签讲的是四种看法，不是四张图；塞进去两套逻辑打架）；
+  ② 三张并排等大栅格（否决：太像模板画廊，没有「翻档案」的手感）；③ 自动轮播（否决：劫持注意力）。
+- **Consequences:** 段数从 12 增到 13，层索引同步加一条「实拍」；图片共约 1.1MB，走 `loading="lazy"`；
+  灯箱打开时 `body.is-locked` 锁滚动，关闭复原；图片 `object-fit: contain` 保证截图不被裁。
+- **Related:** `site/index.html`（`#screens` / `.lightbox`）· `site/styles.css`（`.filmstrip` / `.shot` /
+  `.lightbox`）· `site/field.js`（灯箱 + `railMap.screens`）· `site/assets/product/*` · D-136。
+- **Status:** `DECIDED` — 2026-12-07。图片 200、灯箱开合与焦点往返实测；27 张截图 0 错误、0 溢出；
+  对比度审计 0 处低于 AA。

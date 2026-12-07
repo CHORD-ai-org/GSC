@@ -532,6 +532,38 @@
     });
   });
 
+  // screens: open the real thing at full size
+  const shots = Array.from(document.querySelectorAll('.shot'));
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxClose = document.getElementById('lightbox-close');
+  let lightboxFrom = null;
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.classList.remove('is-locked');
+    if (lightboxImg) lightboxImg.removeAttribute('src');
+    if (lightboxFrom) { lightboxFrom.focus(); lightboxFrom = null; }
+  }
+  function openLightbox(button) {
+    if (!lightbox || !lightboxImg) return;
+    const src = button.dataset.src;
+    if (!src) return;
+    lightboxFrom = button;
+    lightboxImg.src = src;
+    lightboxImg.alt = button.querySelector('img')?.alt || '';
+    lightbox.hidden = false;
+    document.body.classList.add('is-locked');
+    lightboxClose?.focus();
+  }
+  shots.forEach((b) => b.addEventListener('click', () => openLightbox(b)));
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
   // relay
   const relayData = [
     { reads: '6 篇论文 · 4 条上下文', writes: 'findings / f1 · 12 条来源引用', lands: '提案 · 人确认后生效' },
@@ -698,8 +730,8 @@
 
   if ('IntersectionObserver' in window) {
     // nested sections resolve to the nearest navigable parent
-    const map = { hero: null, lead: null, pivot: null, preview: null, problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: null };
-    const railMap = { hero: '#hero', lead: '#lead', pivot: '#pivot', preview: '#preview', problem: '#problem', idea: '#idea', infrastructure: '#infrastructure', experience: '#experience', stack: '#stack', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: '#closing' };
+    const map = { hero: null, lead: null, pivot: null, preview: null, screens: null, problem: '#problem', idea: '#problem', infrastructure: '#infrastructure', experience: '#experience', stack: '#experience', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: null };
+    const railMap = { hero: '#hero', lead: '#lead', pivot: '#pivot', preview: '#preview', screens: '#screens', problem: '#problem', idea: '#idea', infrastructure: '#infrastructure', experience: '#experience', stack: '#stack', relay: '#relay', 'relay-card': '#relay', atlas: '#atlas', closing: '#closing' };
     const parentSpy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;

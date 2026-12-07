@@ -12,7 +12,7 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
 | 03 — Core implementation | COMPLETE, 2026-11-18 | app, API, PGlite persistence, tests and verification pass |
 | 04 — Context views | COMPLETE, 2026-11-19 | explicit Knowledge Context, member add/remove, persistence and UI |
 | 05 — UI shell & interaction layer | IMPLEMENTED, 2026-11-19 | light shell, Overview+Composer, Canvas, Sync, Settings, animations; see §4 checks |
-| 06 — Evaluation & integration prep | NOT STARTED | no evaluation (former Phase 05, renumbered by D-030) |
+| 06 — Evaluation & integration prep | IN PROGRESS | 2026-12-06 后端严苛评估已做（`BACKEND_EVAL_2026-12-06.md`），C1–C3 加固已落地（D-137/138/139）；C4（RLS）/C5（数据完整性）未做 |
 
 ## 2. Implemented capabilities
 
@@ -25,9 +25,9 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
 | Browse / filter | IMPLEMENTED |
 | Context views | IMPLEMENTED — explicit Knowledge Context membership |
 | Registration receipt demo | IMPLEMENTED — self-written ReceiptPrinter, tearable receipt after create account (D-089) |
-| Persistence layer | IMPLEMENTED — PGlite |
-| Validation | IMPLEMENTED — shared contract checks |
-| Tests | IMPLEMENTED — 16 tests pass |
+| Persistence layer | IMPLEMENTED — PGlite（默认）+ postgres 适配器（`DB_ADAPTER=postgres`，D-004/DB-1） |
+| Validation | IMPLEMENTED — shared contract checks（`src/lib/*` 单一真源，前后端共用） |
+| Tests | IMPLEMENTED — **92 files / 412 tests pass**（`npx vitest run`，2026-12-07） |
 | Thylas integration | NOT IMPLEMENTED (intentionally out of scope) |
 
 ## 3. Files created or changed in Phase 00
@@ -1105,3 +1105,15 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Verification**：WCAG 对比度审计 0 处低于 AA（纸面板内同查）；七处接缝明度阶梯可见
   （发丝 0.13–0.17 → 层底 0.03–0.09）；画布墨量 舞台 1.7% / 网格 16.9% / 图集 2.6%；
   25 张截图 0 JS 错误 / overflowX 0。
+
+## 2026-12-07 · 真实界面段（D-137）
+
+- 新增 `#screens`：三张真实工作台截屏（`site/assets/product/01-clusters.jpg`、`02-overview.png`、
+  `03-chat.png`），接触印相式横向排布，中间一张下沉 40px；每张 1px 亮框 + 深底。
+- 灯箱：点击开全尺寸（`max-width: 92vw` / `max-height: 84vh`），Esc 或点背景关闭，关闭后焦点回到触发按钮，
+  打开时 `body.is-locked` 锁滚动。
+- 小屏：`grid-auto-flow: column` + `scroll-snap`，单卡 78% 宽，不压成三列。
+- 层索引加一条「实拍」，`railMap.screens` 已接。
+- 修：`.shot img` 用 `aspect-ratio: 3/2` + `object-fit: contain` 预留位——最初不设比例时图片未加载前
+  按钮只有 2px 高，且点击区域几乎不可见。
+- 验证：27 张截图 0 JS 错误 / 0 横向溢出；灯箱开→焦点在关闭键→Esc→焦点回按钮；对比度 0 处低于 AA。

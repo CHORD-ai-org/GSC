@@ -1,8 +1,16 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-04
+> Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **视觉转向 M1·M2 完成（2026-12-07，D-136）**：暗底 + 纸面。令牌翻成 `--paper #0b0b0b` 一套；
+> Status: **后端加固 C1–C3 完成（2026-12-07，D-137/138/139）**：授权从「算集合」改为 SQL 谓词
+> （列表/搜索/事件/聚合/导出全改）；新增静态门禁 `authz_static_gate.test.ts`——带 `:id` 的路径若无授权检查即红；
+> 新增角色矩阵 `authz_matrix.test.ts`（10 条真 HTTP 断言）。6 类越权读写全部闭合；
+> 内部错误原文不出网（安全响应头 + request id）；`/metrics` `/readyz` 需鉴权；
+> token 恒时比较；每请求同步文件读归零（json-cache）；待计费改 SQL 聚合 + 索引（1.4 ms）。
+> 实测同脚本同并发（10k 条，串行）：列表 137→30 ms、关键词 140→26 ms、搜索 149→25 ms、关系 49→8 ms
+> ——**4.5–6×**，不是 10×（详见 `BACKEND_PERF_BEFORE_AFTER.md` §2，其地板来自 PGlite 单线程与 97 KB 载荷）。
+> 92 文件 / 412 测绿，tsc 0 错，eslint 0 错。
+> Prior: **视觉转向 M1·M2 完成（2026-12-07，D-136）**：暗底 + 纸面。令牌翻成 `--paper #0b0b0b` 一套；
 > 十段各给不同近黑明度（0d–1a）靠明度差分层次；层边缘改 1px 亮发丝 + 下方暗线；层深由「压暗」改
 > 「位移 + 黑罩 0.72」；预览整块翻成 `#f2f1ec` 纸面、收束跳纸面收尾；内联 SVG 全部重着色。
 > 对比度审校 0 处低于 AA；接缝明度阶梯全部可见；25 张截图 0 错误 0 溢出。M3–M5 待做。

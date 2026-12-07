@@ -70,6 +70,7 @@ try {
   await shot('v2-desktop-pivot-a', 1440, 900, go('#pivot', 160), false);
   await shot('v2-desktop-pivot-b', 1440, 900, go('#pivot', 980), false);
   await shot('v2-desktop-preview', 1440, 900, go('#preview'), false);
+  await shot('v2-desktop-screens', 1440, 900, go('#screens'), false);
   await shot('v2-desktop-problem', 1440, 900, go('#problem'), false);
   await shot('v2-desktop-idea', 1440, 900, go('#idea'), false);
   await shot('v2-desktop-infra', 1440, 900, go('#infrastructure'), false);
@@ -87,6 +88,7 @@ try {
   await shot('v2-mobile-preview', 390, 844, go('#preview'), false);
   await shot('v2-mobile-relay', 390, 844, go('#relay'), false);
   await shot('v2-mobile-atlas', 390, 844, go('#atlas'), false);
+  await shot('v2-mobile-screens', 390, 844, go('#screens'), false);
   await shot('v2-tablet-pivot', 834, 1050, go('.pivot-stage'), false);
   await shot('v2-tablet-relay', 834, 1050, go('#relay'), false);
   await shot('v2-reduced-motion', 1440, 900, null, true);

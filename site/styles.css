@@ -2051,3 +2051,139 @@ button { font: inherit; color: inherit; }
 .access-desc { margin: 14px 0 0; font-size: 13.5px; line-height: 1.9; color: var(--ink-2); max-width: 26em; font-weight: 500; }
 
 .idea-figure { border: 0; background: transparent; }
+
+/* ─────────────────────────────────────────────────────────
+   D-137 · the workspace: real screens, not mock UI
+   ───────────────────────────────────────────────────────── */
+
+.screens {
+  position: relative;
+  z-index: 1;
+  background: #0a0a0a;
+  border-top: 1px solid var(--line);
+  padding: clamp(80px, 12vh, 150px) var(--gut);
+}
+.screens-head { max-width: var(--max); margin-inline: auto; }
+.screens-head h2 {
+  margin: 26px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(32px, 4.6vw, 60px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.screens-sub {
+  margin: 22px 0 0;
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: var(--ink-2);
+  max-width: 38em;
+}
+
+.filmstrip {
+  list-style: none;
+  margin: clamp(40px, 6vh, 68px) auto 0;
+  padding: 0;
+  max-width: var(--max);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 30px);
+}
+.filmstrip li { display: flex; flex-direction: column; gap: 12px; }
+/* a contact sheet, not a merchandising row: the middle frame sits lower */
+.filmstrip li:nth-child(2) { transform: translateY(clamp(0px, 2.4vw, 40px)); }
+
+.shot {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 4px;
+  background: #0d0d0d;
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .06) inset,
+    0 30px 60px -44px rgba(0, 0, 0, .95);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* reserve the frame before the bytes land, and never crop a screenshot */
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: #0d0d0d;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.shot:hover {
+  border-color: rgba(255, 255, 255, .34);
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .1) inset,
+    0 40px 70px -44px rgba(0, 0, 0, 1);
+}
+.shot:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.shot-cap {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: .16em;
+  color: var(--ink-3);
+}
+
+/* the lightbox: full size, nothing else on screen */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 56px);
+  background: rgba(4, 4, 4, .94);
+  backdrop-filter: blur(6px);
+  animation: lb-in var(--dur-fast) var(--ease) both;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img {
+  max-width: 92vw;
+  max-height: 84vh;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 4px;
+  box-shadow: 0 60px 120px -60px #000;
+}
+.lightbox-close {
+  position: absolute;
+  top: clamp(14px, 2.4vw, 28px);
+  right: clamp(14px, 2.4vw, 28px);
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-quick) var(--ease), color var(--dur-quick) var(--ease);
+}
+.lightbox-close:hover { background: var(--ink); color: var(--paper); }
+@keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+body.is-locked { overflow: hidden; }
+
+@media (max-width: 860px) {
+  .filmstrip {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .filmstrip::-webkit-scrollbar { display: none; }
+  .filmstrip li { scroll-snap-align: center; }
+  .filmstrip li:nth-child(2) { transform: none; }
+}
