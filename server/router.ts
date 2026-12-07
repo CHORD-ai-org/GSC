@@ -26,7 +26,7 @@ import { clearLocalUserId, llmPublicConfig, markLlmVerified, readLocalUserId, re
 import { isProviderId, detectProvider, USD_PER_MILLION } from '../src/lib/providers.ts';
 import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
-import { paymentOrders } from './persistence/schema.ts';
+import { paymentOrders, taskStages } from './persistence/schema.ts';
 import { WatchStore, computeChangeDigests } from './watch.ts';
 import { createShareLink, listShareLinks, resolveShareLink, revokeShareLink } from './repo/share-links.ts';
 import { renderClusterMarkdown } from './public-page.ts';

@@ -2074,5 +2074,5 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   O7 行式 DSL 保留；O8 我起草基线、创始人终审。
 - **Reasoning:** v3 为 PROPOSED，创始人授权按默认执行；不推翻 D-042/D-110/D-111/D-113。
 - **Consequences:** V3.1 不依赖 LLM；旧 `plan_version=1` 四段计划必须向后兼容。
-- **Status:** `DECIDED` — 2026-12-07（创始人授权执行）。
+- **Status:** `DECIDED` — 2026-12-07（创始人授权执行）。V3.1 已落地并真机验证（评论→diff→PATCH→写回）。
 

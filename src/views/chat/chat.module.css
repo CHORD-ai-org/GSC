@@ -67,3 +67,11 @@
 .proposalReject:hover { background: #f2f2ee; }
 .proposalAccept:disabled, .proposalReject:disabled { opacity: .55; cursor: default; }
 .proposalRefDone { display: inline-block; margin-top: 8px; font-size: 11.5px; color: #6a6862; background: #f2f2ee; border-radius: 999px; padding: 3px 12px; }
+
+/* V3.1 — node-scoped plan review */
+.stageReview { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; }
+.reviewMeta { font-size: 11px; line-height: 1.5; color: var(--ink-2); }
+.reviewBox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.diffBox { flex: 1 0 100%; display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-surface); }
+.diffRow { font-size: 11px; line-height: 1.5; color: var(--ink-2); word-break: break-word; }
+.diffRow b { color: var(--ink); }

@@ -27,10 +27,11 @@ export type ChatMessageDTO = { id: string; conversation_id: string; role: string
 export type StageDTO = {
   id: string; task_id: string; kind: string; name: string; ord: number;
   status: string; attempts: number; steps: string[]; detail: string;
+  phase: string; assumption: string; acceptance: string;
 };
 export type TaskProjectionResponse = {
   ok: true;
-  task: { id: string; message_id: string; title: string; goal: string; status: string; version: number };
+  task: { id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number };
   stages: StageDTO[];
   uiflows: { id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string }[];
   patches: { id: string; op_hash: string; op_kind: string; op: string; status: string }[];
@@ -61,6 +62,21 @@ export function sendChatMessage(conversationId: string, content: string, mention
   });
 }
 
+export type StageDiffDTO = {
+  stage_id: string;
+  changes: { field: string; before: string; after: string }[];
+};
+export type StageDiffResponse = {
+  ok: true; op: Record<string, unknown>; diff: StageDiffDTO[];
+};
+export function previewStageDiff(taskId: string, stageId: string, comment: string): Promise<StageDiffResponse> {
+  return request<StageDiffResponse>(`/api/tasks/${encodeURIComponent(taskId)}/stage-diff`, {
+    method: 'POST', body: JSON.stringify({ stage_id: stageId, comment }),
+  });
+}
+export function listStageComments(taskId: string): Promise<{ ok: true; comments: ChatBlockDTO[] }> {
+  return request<{ ok: true; comments: ChatBlockDTO[] }>(`/api/tasks/${encodeURIComponent(taskId)}/stage-comments`);
+}
 export function getTaskProjection(taskId: string): Promise<TaskProjectionResponse> {
   return request<TaskProjectionResponse>(`/api/tasks/${encodeURIComponent(taskId)}`);
 }
@@ -225,6 +241,8 @@ export type ApiResponse =
   | BillingPlansResponse
   | BillingEntitlementResponse
   | BillingCaptureResponse
+  | StageDiffResponse
+  | { ok: true; comments: ChatBlockDTO[] }
   | BillingBalanceResponse
   | BillingUsageResponse
   | BillingCheckoutResponse

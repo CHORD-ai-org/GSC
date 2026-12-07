@@ -55,9 +55,13 @@ class VersionMiss extends Error {}
 
 /** C5：并发写冲突。router 映射成 409；不是「没找到」。 */
 export class ItemVersionConflictError extends Error {
-  constructor(readonly expected: number, readonly actual: number) {
+  readonly expected: number;
+  readonly actual: number;
+  constructor(expected: number, actual: number) {
     super(`Item version conflict: expected ${expected}, actual ${actual}`);
     this.name = 'ItemVersionConflictError';
+    this.expected = expected;
+    this.actual = actual;
   }
 }
 

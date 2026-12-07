@@ -280,3 +280,12 @@ compose 起套后开发/模拟都不再碰 PGlite。
   但没有标「示例」。接真实数据需要 `/api/v1/clusters` 之类的只读接口。
 - **旧截图仍在**：`site/shots/v2-*.png` 是上一版（层叠纸）的验收图，已作废，仅作沿革；当前以 `v3-*.png` 为准。
 - **未接部署**：仍是 `site/` 静态三文件 + 本地 8099；域名、缓存、CDN 都没动。
+
+## 2026-12-07 — authz 生成矩阵遗留失败（非 V3.1 引入）
+
+- `server/authz_matrix_generated.test.ts` C7-3：owner 对 7 条 items 路由被拒 404
+  （`.../outline`、`.../ensure-titles`、item GET/PATCH/file/discard-original/meta-params）。
+- 与 V3.1 新增的 `/api/tasks/*/stage-comments|stage-diff` 无关（路由不同）。
+- 已修一个相关真 bug：`server/repo/items.ts` 用 constructor parameter property，Node strip-only
+  不支持，导致 items 模块加载失败（API 启动直接崩）。改成显式字段后服务正常启动。
+- 剩余 7 条 404 为 authz 归属判定问题，状态 OPEN；全量 443 passed / 1 failed。

@@ -19,7 +19,7 @@ export type StageDTO = {
   status: StageStatus; attempts: number; steps: string[]; detail: string;
   phase: string; assumption: string; acceptance: string;
 };
-export type TaskDTO = { id: string; message_id: string; title: string; goal: string; status: string; version: number };
+export type TaskDTO = { id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number };
 
 export type PatchOp =
   | { op: 'add_stage'; after?: string | number; kind: StageKind; name: string; steps?: string[] }
@@ -224,7 +224,7 @@ export async function createTask(
     stages.push(await insertStage(db, id, s, (i + 1) * ORD_STEP));
   }
   return {
-    task: { id, message_id: body.message_id, title: body.title, goal: body.goal, status: 'active', version: 1 },
+    task: { id, message_id: body.message_id, title: body.title, goal: body.goal, status: 'active', version: 1, plan_version: 1 },
     stages,
   };
 }
@@ -258,7 +258,7 @@ export async function getTaskWithStages(db: Database, taskId: string): Promise<{
   if (!row) return undefined;
   const rows = await db.select().from(taskStages).where(eq(taskStages.task_id, taskId)).orderBy(asc(taskStages.ord));
   return {
-    task: { id: row.id, message_id: row.message_id, title: row.title, goal: row.goal, status: row.status, version: row.version },
+    task: { id: row.id, message_id: row.message_id, title: row.title, goal: row.goal, status: row.status, version: row.version, plan_version: row.plan_version },
     stages: rows.map(stageDTO),
   };
 }
@@ -422,7 +422,7 @@ export async function resolvePatchOp(
     await logTaskEvent(db, p.task_id, null, 'patch_rejected', `${p.op_kind} ${p.op_hash.slice(0, 8)}`, 'user');
   }
   const [t] = await db.select().from(tasks).where(eq(tasks.id, p.task_id)).limit(1);
-  return { id: t.id, message_id: t.message_id, title: t.title, goal: t.goal, status: t.status, version: t.version };
+  return { id: t.id, message_id: t.message_id, title: t.title, goal: t.goal, status: t.status, version: t.version, plan_version: t.plan_version };
 }
 
 export async function listTaskPatches(db: Database, taskId: string, status?: string): Promise<{ id: string; op_hash: string; op_kind: string; op: string; status: string }[]> {

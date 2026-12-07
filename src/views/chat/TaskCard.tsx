@@ -37,6 +37,10 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
   const [draft, setDraft] = useState('');
   const [ghost, setGhost] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reviewStage, setReviewStage] = useState<string | null>(null);
+  const [comment, setComment] = useState('');
+  const [diff, setDiff] = useState<api.StageDiffDTO[] | null>(null);
+  const [pendingOp, setPendingOp] = useState<Record<string, unknown> | null>(null);
   const timer = useRef<number | null>(null);
 
   const load = useCallback(() => {
@@ -50,6 +54,27 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
       if (timer.current) window.clearInterval(timer.current);
     };
   }, [load]);
+
+  async function previewReview(stageId: string) {
+    if (!comment.trim() || !proj) return;
+    setBusy(true);
+    try {
+      const r = await api.previewStageDiff(taskId, stageId, comment.trim());
+      setDiff(r.diff); setPendingOp(r.op);
+    } catch { setDiff([]); setPendingOp(null); }
+    finally { setBusy(false); }
+  }
+
+  async function applyReview() {
+    if (!proj || !pendingOp) return;
+    setBusy(true);
+    try {
+      await api.patchTaskOps(taskId, proj.task.version, [pendingOp as never]);
+      setComment(''); setDiff(null); setPendingOp(null); setReviewStage(null);
+      load(); onPatched?.();
+    } catch { /* keep diff for retry */ }
+    finally { setBusy(false); }
+  }
 
   async function addStage() {
     const text = draft.trim();
@@ -109,6 +134,39 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
                   <ul className={styles.stageSteps}>
                     {steps.map((step, j) => <li key={`${s.id}-${j}`}>{step}</li>)}
                   </ul>
+                ) : null}
+                {opened && proj.task.plan_version >= 2 ? (
+                  <div className={styles.stageReview}>
+                    {s.phase ? <div className={styles.reviewMeta}>阶段：{s.phase}</div> : null}
+                    {s.assumption ? <div className={styles.reviewMeta}>假设：{s.assumption}</div> : null}
+                    {s.acceptance ? <div className={styles.reviewMeta}>验收：{s.acceptance}</div> : null}
+                    <button type="button" className={styles.subtleButton} onClick={() => {
+                      setReviewStage(reviewStage === s.id ? null : s.id);
+                      setDiff(null); setPendingOp(null); setComment('');
+                    }}>评论此节点</button>
+                    {reviewStage === s.id ? (
+                      <div className={styles.reviewBox}>
+                        <input
+                          className={styles.cardInput}
+                          placeholder="对这个节点的假设提一条意见"
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') void previewReview(s.id); }}
+                        />
+                        <button type="button" className={styles.sendBtn} disabled={!comment.trim()} onClick={() => void previewReview(s.id)}>预览</button>
+                        {diff ? (
+                          <div className={styles.diffBox}>
+                            {diff.flatMap((d) => d.changes.map((c, k) => (
+                              <div key={`${d.stage_id}-${k}`} className={styles.diffRow}>
+                                <b>{c.field}</b>：{c.before || '（空）'} → {c.after}
+                              </div>
+                            )))}
+                            <button type="button" className={styles.subtleButton} onClick={() => void applyReview()}>应用 PATCH</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             );
