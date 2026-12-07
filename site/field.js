@@ -36,27 +36,69 @@
   /* ── nav ───────────────────────────────────────────────── */
 
   const nav = document.getElementById('nav');
-  const heroWindow = document.getElementById('hero-window');
+  const stage = document.getElementById('stage');
+  const rig = document.getElementById('stage-rig');
   const narrow = window.matchMedia('(max-width: 860px)');
   const links = Array.from(document.querySelectorAll('.nav-links a'));
   const sections = Array.from(document.querySelectorAll('[id]')).filter((el) =>
     links.some((a) => a.getAttribute('href') === `#${el.id}`)
   );
 
+  /* ── the stage: one object in real perspective ────────────
+     Three inputs, one transform: the page scroll relaxes the tilt,
+     the pointer pushes it a degree or two, and both are eased. */
+
+  const REST = { rx: 11, ry: -20, rz: 1.6 };
+  const target = { ...REST };
+  const cur = { ...REST };
+  let pointer = { x: 0, y: 0 };
+  let raf = 0;
+
+  const still = () => !stage || reduce || narrow.matches;
+
+  const frame = () => {
+    raf = 0;
+    let moving = false;
+    for (const key of ['rx', 'ry', 'rz']) {
+      const d = target[key] - cur[key];
+      if (Math.abs(d) > 0.01) moving = true;
+      cur[key] += d * 0.14;
+      rig.style.setProperty(`--${key}`, `${cur[key].toFixed(3)}deg`);
+    }
+    if (moving) raf = requestAnimationFrame(frame);
+  };
+  const kick = () => {
+    if (raf || still()) return;
+    raf = requestAnimationFrame(frame);
+  };
+
+  stage?.addEventListener('pointermove', (event) => {
+    if (still()) return;
+    const r = stage.getBoundingClientRect();
+    pointer = {
+      x: ((event.clientX - r.left) / r.width - 0.5) * 2,
+      y: ((event.clientY - r.top) / r.height - 0.5) * 2,
+    };
+    target.ry = REST.ry + pointer.x * 3.4;
+    target.rx = REST.rx - pointer.y * 2.4 + (target.rx - REST.rx) * 0;
+    kick();
+  });
+  stage?.addEventListener('pointerleave', () => {
+    pointer = { x: 0, y: 0 };
+    paintNav();
+  });
+
   const paintNav = () => {
     const y = window.scrollY || window.pageYOffset;
     nav?.classList.toggle('is-scrolled', y > 12);
-    if (!heroWindow || reduce || narrow.matches) return;
-    const heroBottom = heroWindow.getBoundingClientRect().bottom;
-    const t = Math.max(0, Math.min(1, (window.innerHeight - heroBottom) / (window.innerHeight * 0.7)));
-    const ry = -14 + t * 6;
-    const rx = 4 - t * 1.5;
-    heroWindow.style.transform = `perspective(1900px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotate(1.4deg)`;
+    if (still()) return;
+    const heroBottom = stage.getBoundingClientRect().bottom;
+    const t = Math.max(0, Math.min(1, (window.innerHeight - heroBottom) / (window.innerHeight * 0.8)));
+    target.rx = REST.rx - t * 7 - pointer.y * 2.4;
+    target.ry = REST.ry + t * 8 + pointer.x * 3.4;
+    target.rz = REST.rz - t * 1.2;
+    kick();
   };
-
-  /* ── hero window: the tilt relaxes as it leaves ─────────── */
-
-  /* ── section spy ───────────────────────────────────────── */
 
   if ('IntersectionObserver' in window && sections.length) {
     const spy = new IntersectionObserver((entries) => {
@@ -80,11 +122,9 @@
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', () => {
-    if (narrow.matches && heroWindow) heroWindow.style.transform = '';
     paintNav();
   });
 
-  if (narrow.matches && heroWindow) heroWindow.style.transform = '';
   paintNav();
 
   /* ── the one real decision on the page ─────────────────── */

@@ -1157,3 +1157,18 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 新增 `scripts/shoot.sh`：起静态服务 → 跑截图 → 收服务，避免服务中途被杀导致截到错误页。
 - 修：`.paper` 规则缺一个闭括号，把后面整段 `@media` 吞掉 —— 表现为移动端三卡变三列、KPI 变四列。
 - 验证：12 张截图 0 JS 错误 / 0 横向溢出；对比度 0 处低于 AA；`measure2` 实测三卡 341/341/341、白纸 188/188/188。
+
+## 2026-12-07 · 官网立体感重做（D-144）
+
+- **首屏**：`figure.hero-window` 换成 `.stage > .stage-rig > figure`；`.bezel`（窗框 + 窗控条 + `.screen` + 两道 `.sheen`）。
+  透视 `1900px`，静置 `rotateX 11° / rotateY -18° / rotateZ 1.6°`；`field.js` 用 `target/cur + rAF lerp` 同时吃鼠标视差与滚动回正。
+- **厚度**：`.bezel` 的边光是 `mask-composite: exclude` 画的 1px 渐变圈（152°：上 0.72 → 中断 0 → 下 0.34），不是 border。
+- **光**：`.stage-light` 暖橙 + 冷紫两团；`.stage::after` 地面光；`.hero-window::after` 接触阴影；删除 `.canvas::after` 的大暗角。
+- **材质**：`.canvas::before` 是 `feTurbulence` 颗粒（180px 平铺，overlay 5.5%）；`.paper` 加纸纹同上（`multiply`，`.paper-bar/.paper-body` 置 `z-index:1`）。
+- **产品窗**：`.shot` / `.win` 改成 `padding:5px` 的金属框（158° 灰阶 + 内上亮线 + 外 1px 暗线）；`.win-row` 三窗各 `rotateY 4.5 / -3.5 / -4.5°`；`.win` 自身 `rotateY -3.6°`。
+- **三卡**：`.dev-dots` 窗控三点；`.device::after` 屏光；`.card--purple|wine|moss` 给 `--wash`（卡底染色）与 `--dev-glow`。
+- **结构光**：`.section::before` 渐隐发丝线 + `.section::after` 上方微光。
+- **移除**：`ghost` 双层窗口（深底上只剩两块灰板）、`.floor` 镜像倒影（透视不匹配，读成错位）。
+- **对比度**：`.chrome-title` .38→.52、`.shot-chrome .mono` .38→.56、`.float .mono` .46→.58。
+- **验证**：12 张（1440/834/390/1200 含 reduced-motion）0 JS 错误 / 0 横向溢出；0 图片加载失败；移动端窗口满宽、浮层隐藏。
+- **已知**：`captureBeyondViewport` 长截图会出现假空白区（分段截图正常），验收只认分段图。

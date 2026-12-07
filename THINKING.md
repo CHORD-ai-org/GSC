@@ -2,7 +2,13 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **C5 数据完整性完成 + C4 可行性验完（2026-12-07，D-140..143）**：条目乐观锁（`items.version`，
+> Status: **官网立体感重做（2026-12-07，D-144）**：用户判「没达到示例的立体感」，核对后确认差在**厚度 / 方向光 / 真透视**三件。
+> 首屏改 `.stage` 真透视舞台（`perspective 1900`、`rotateX 11 / rotateY -18`，鼠标视差 ±3.4° 与滚动回正共用一条 lerp）；
+> 边光用 mask-composite 沿 152° 渐变「会转向」；屏幕用 `mask-image` 沉底 + 接触阴影 + 一张 `translateZ 160px` 的 3D 便签；
+> 产品窗全部换**金属边框**（5px 灰阶渐变 + 内外发丝线），工作台三窗各 −3.5…−4.5° 不同倾角；三卡补窗控三点、
+> 屏光 `--dev-glow`、卡底 `--wash`；全局 `feTurbulence` 颗粒 5.5%，删掉压暗内容的大暗角；段缝改渐隐发丝线 + 上方微光；
+> 白纸加纸纹（内容置 `z-index:1`，否则被纸纹盖住）。12 张截图 0 JS 错误 / 0 横向溢出，1440·834·390 与 reduced-motion 均验。
+> Prior: **C5 数据完整性完成 + C4 可行性验完（2026-12-07，D-140..143）**：条目乐观锁（`items.version`，
 > 严格模式 409 / 非严格 20 次重试后 last-write-wins 留痕）、幂等键原子占位 + 按租户隔离
 > （`stored_key=sha256(viewer|key|endpoint)`，并发同键只执行一次，其余 409 retryable）、
 > webhook 三态（processed 才算重复、failed 可重投）。`integrity_c5.test.ts` 8 条全绿，

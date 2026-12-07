@@ -44,9 +44,29 @@
           <a class="btn btn--ghost" href="#how">看它怎么运转</a>
         </div>
 
-        <figure class="hero-window" id="hero-window">
-          <img src="assets/product/02-overview.png" alt="GSC 工作台：今天有 10 条建议等你拍板" width="2068" height="1366">
-        </figure>
+        <div class="stage" id="stage">
+          <div class="stage-light" aria-hidden="true"></div>
+
+          <div class="stage-rig" id="stage-rig">
+            <figure class="hero-window" id="hero-window">
+              <div class="float float--near" aria-hidden="true">
+                <span class="mono">同一个问题 · 第 3 次</span>
+                <b>鉴权不能走 cookie</b>
+              </div>
+              <div class="bezel">
+                <div class="chrome">
+                  <i></i><i></i><i></i>
+                  <span class="mono chrome-title">GSC · Workspace</span>
+                </div>
+                <div class="screen">
+                  <img src="assets/product/02-overview.png" alt="GSC 工作台：今天有 10 条建议等你拍板" width="2068" height="1366">
+                </div>
+                <span class="sheen" aria-hidden="true"></span>
+                <span class="sheen sheen--hover" aria-hidden="true"></span>
+              </div>
+            </figure>
+          </div>
+        </div>
 
         <div class="trust">
           <p class="trust-line mono">这些 Agent 读的是同一份上下文</p>
@@ -119,6 +139,7 @@
 
               <div class="dev-body dev-body--purple">
                 <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="mono">Cluster · 13 份</span>
                   <span class="mono dev-head-r">3 位成员</span>
                 </div>
@@ -149,6 +170,7 @@
 
               <div class="dev-body dev-body--wine">
                 <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="mono">Tau 起草</span>
                   <span class="mono dev-badge"><span class="dot dot--pink"></span>待确认</span>
                 </div>
@@ -177,6 +199,7 @@
 
               <div class="dev-body dev-body--moss">
                 <div class="dev-head">
+                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="mono">Context Passport</span>
                   <span class="mono dev-head-r">v4</span>
                 </div>
@@ -244,18 +267,21 @@
         <ul class="win-row">
           <li>
             <button type="button" class="shot" data-src="assets/product/01-clusters.jpg" aria-label="放大：Cluster 库">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">clusters</span></span>
               <img src="assets/product/01-clusters.jpg" alt="Cluster 库：四张染色卡片" width="1920" height="1270">
             </button>
             <p class="shot-cap mono">CLUSTERS</p>
           </li>
           <li>
             <button type="button" class="shot" data-src="assets/product/02-overview.png" aria-label="放大：工作台总览">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">overview</span></span>
               <img src="assets/product/02-overview.png" alt="工作台总览：四个数与三张分析卡" width="2068" height="1366">
             </button>
             <p class="shot-cap mono">OVERVIEW</p>
           </li>
           <li>
             <button type="button" class="shot" data-src="assets/product/03-chat.png" aria-label="放大：对话与提案">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">chat</span></span>
               <img src="assets/product/03-chat.png" alt="对话与提案：三步计划与提案卡" width="2034" height="1406">
             </button>
             <p class="shot-cap mono">CHAT</p>

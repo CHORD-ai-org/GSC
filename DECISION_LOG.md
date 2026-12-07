@@ -2041,3 +2041,26 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   窄屏 `@media` 必须先重置 `grid-template-rows` 与 `min-height`，否则 bento 会在单列下留出 430px 空洞。
 - **Related:** `site/index.html`（`.dev-*` / `.paper-*` / `.verdict`）· `site/styles.css` · `scripts/shoot.sh`。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 错误 0 溢出；对比度 0 处低于 AA；三卡/白纸实测等高。
+
+## D-144 — 官网立体感重做：真透视、玻璃边、光与颗粒（2026-12-07）
+
+- **Decision:** 参照图里的「立体」不是投影更重，是**一个物体在真透视里 + 有厚度 + 有方向光**。
+  逐项落地：① 首屏改成 `.stage`（`perspective: 1900px`）+ `.stage-rig`（`rotateX 11° / rotateY -18° / rotateZ 1.6°`），
+  鼠标视差 ±3.4°、滚动时角度回正，两路输入用同一个 lerp（`field.js` 的 `target/cur` 循环，`rAF` 只在动时跑）；
+  ② `.bezel` 用 mask-composite 画**一圈会转向的边光**（`152deg` 渐变，上亮下暗），`.sheen` 只留一道 1.4% 宽的反射带；
+  ③ 屏幕底部用 `mask-image` 沉入背景，`.hero-window::after` 给一块接触阴影；④ 一张 3D 浮层便签（`translateZ 160px`）落在玻璃外沿；
+  ⑤ 所有产品窗（首屏 / 怎么运转 / 工作台三窗）换成**金属边框**：`padding: 5px` + `158deg` 灰阶渐变 + 内外两条发丝线，
+  工作台三窗各给 `rotateY ±3.5~4.5°` 不同倾角；⑥ 三卡内屏补窗控三点、加屏幕向上打的彩色光（`--dev-glow`）与卡片底部 `--wash`；
+  ⑦ 全局加 `feTurbulence` 颗粒（`.canvas::before`，overlay 5.5%）与顶部主光，删掉压暗内容的大菱形暗角；
+  ⑧ 每段接缝换成**渐隐发丝线 + 上方微光**（`.section::before/::after`）；⑨ 白纸给纸纹与按压阴影（`.paper::after`，内容 `z-index:1`）。
+- **Reasoning:** 用户判定「没有示例里那种立体的感觉」。核对参照图后确认差在三件事：**没有厚度**（我们是 1px 边框贴图）、
+  **没有方向光**（全是等亮度的 #171717）、**没有真实透视**（旧版只有 `rotateY -14°` 且窗口与文字平行堆叠）。
+  这三件事都在 CSS 里可做，不需要新依赖。
+- **Alternatives:** ① 用 3D 模型/WebGL（否决：一张截图不值得引渲染器）；② 加更多浮层窗口（否决：试过 `ghost` 双层，
+  在深底上只剩两块灰板，读成脏）；③ 直接放大截屏铺满首屏（否决：产品截图本身暗，缺边框会看成背景图）。
+- **Consequences:** 3D 变换元素内的 `overflow:hidden` 会破 `preserve-3d`，`.bezel` 因此不裁屏幕、改用 `mask-image` 沉底；
+  `.stage` 上有入场动画，截图脚本需等动画结束，否则截到半透明态（已用 3s 等待）；小字对比度重算，
+  `chrome-title` / `shot-chrome` / `.float .mono` 从 .38–.46 提到 .52–.58 才过 AA。
+- **Related:** `site/index.html`（`.stage`/`.float`/`.shot-chrome`/`.dev-dots`）· `site/styles.css` · `site/field.js` ·
+  `scripts/shot-site-v3.mjs` · `site/shots/v3-*.png` · D-141/D-142。
+- **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；1440·834·390 三档与 reduced-motion 均验。
