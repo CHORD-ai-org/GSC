@@ -338,3 +338,14 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **全量套件只剩 1 个既有失败**：`integrations/gsc-push.test.ts` 导入期 `SyntaxError`；
   91 个文件 / 403 tests 通过，1 skipped。
 - **C1 仍是 L3 / IN_PROGRESS**：全类型 + Raw 不可变是结构证据，不是 L4 对照或真实任务效果。
+
+## 2026-12-07 — RD-01-003 的已知边界
+
+- **状态守卫覆盖 PATCH + repo**：Raw/Object 的非法 status 被拒绝，合法转换保留事件；
+  proposal/import 等其它写路径没有逐条审计。
+- **状态图未完整定义**：`outdated` 是允许状态，但何时从 `active` 进入 `outdated`、如何回到
+  `active`，没有正式转移图；本实验只做类型词汇边界。
+- **PGlite only**：PostgreSQL adapter 未验证。
+- **全量套件仍只有 1 个既有失败**：`integrations/gsc-push.test.ts` 导入期 `SyntaxError`；
+  92 个文件 / 407 tests 通过，1 skipped。
+- **C1 仍是 L3 / IN_PROGRESS**：生命周期守卫是结构证据，不是 L4 效果结论。

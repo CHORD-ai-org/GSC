@@ -1,6 +1,6 @@
 # RD-01-003 — Lifecycle status transitions by item type
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `01 — Information Modeling`
 Phase: `P01`
 Track: `engineering test + repair`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-01-003-status-transitions`
-Commit: `<sha before run>`
+Commit: `cd030a9`（fix; tests commit `bef45f9`）
 Run command: `npm test -- server/persistence/status-transition-invariants.test.ts server/router.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite`
 
@@ -89,35 +89,39 @@ transition no longer emits `status_changed`.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-01-003-status-transitions/result.md` | pending |
+| `local-2026-12-07-RD-01-003-01` | `bef45f9` | `result.md` §1–2 (pre-fix) | 3 failed / 19 passed |
+| `local-2026-12-07-RD-01-003-02` | `cd030a9` | `result.md` | 22/22 passed |
 
 Observed:
 
-- pending.
+- Pre-fix: invalid Raw/Object statuses stored, PATCH returned 200.
+- Post-fix: invalid statuses rejected before write; PATCH 400 `contract`; valid transitions and
+  `status_changed` events preserved.
+- Full suite 92 files / 407 tests passed, 1 skipped; one pre-existing `gsc-push` import failure.
 
 Inference:
 
-- pending.
+- Lifecycle vocabulary is typed at repository and HTTP boundaries in PGlite; C1 stays L3.
 
 ## 11. Decision
 
-Pending: promote (status guard works), repair (route compatibility), or split UI/import audit.
+Promote the status guard; keep C1 `IN_PROGRESS` at L3. Next: domain 02/03 or PostgreSQL adapter.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Status-transition test | test | `server/persistence/status-transition-invariants.test.ts` | ready |
-| Route contract test | test | `server/router.test.ts` | pending |
-| Status guard + typed error | code | `server/repo/items.ts`, `server/router.ts` | pending |
-| Result summary | result | `research/rd/experiments/RD-01-003-status-transitions/result.md` | pending |
+| Status-transition test | test | `server/persistence/status-transition-invariants.test.ts` | final |
+| Route contract test | test | `server/router.test.ts` | final |
+| Status guard + typed error | code | `server/repo/items.ts`, `server/router.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-01-003-status-transitions/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C1
 - **Paper section:** 3.2 / 6.1
 - **Contribution:** lifecycle contract + regression test
-- **Evidence level:** L3 target
+- **Evidence level:** L3
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** it shows lifecycle is typed, not a global mutable string.
 - **If NON-PAPER:** n/a

@@ -206,6 +206,7 @@
 | `MODEL_DECISION_TABLE.md` | 领域 01 模型决策表：7 概念 × 8 字段、I1–I9、当前证据与缺口 | 🆕 `PROPOSED` |
 | `research/rd/experiments/RD-01-001-model-invariants/` | 领域 01 第一纵向切片：实验卡 + 结果；组合身份/多归属测试 | `ANSWERED` / L3 |
 | `research/rd/experiments/RD-01-002-all-types-invariants/` | 领域 01 第二切片：10 类型 + Raw 不可变；修 `updateItem` 与 project-brief 回归 | `ANSWERED` / L3 |
+| `research/rd/experiments/RD-01-003-status-transitions/` | 领域 01 第三切片：生命周期状态守卫；非法 status → 400，合法转换留事件 | `ANSWERED` / L3 |
 | `scripts/rd-check.mjs` | 校验 R&D 工作区必需文件、实验目录命名、实验卡字段 / output / claim 映射、状态词与重复 ID；`npm run rd:check` | 🆕 |
 
 > 三份 HTML 都是 OpenResearch 项目 artifact，不在本仓库；源数据仍是 `docs/rd-map/`。

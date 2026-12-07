@@ -87,8 +87,8 @@ GSC 现在有 Raw Information、Chunk、Structured Object、Context、Cluster、
 Structured Object 中，且不会产生副本或身份冲突。
 
 > 2026-12-07：`RD-01-001` 已产出 `MODEL_DECISION_TABLE.md`（`PROPOSED`）与组合测试；
-> `RD-01-002` 覆盖全部 10 个类型并修复 Raw 正文可被更新覆盖的 bug。C1 仍为 `IN_PROGRESS`，
-> 未到 L4；覆盖 PGlite，invalid status transition 未拦截。
+> `RD-01-002` 覆盖全部 10 个类型并修复 Raw 正文可被更新覆盖的 bug；`RD-01-003` 按类型拦截
+> 非法 lifecycle status。C1 仍为 `IN_PROGRESS`，未到 L4；覆盖 PGlite，状态转移图未完整定义。
 
 ### 验证信号
 

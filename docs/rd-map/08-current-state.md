@@ -19,7 +19,7 @@
 
 | # | 领域 | 状态 | 已经有什么 | 主要缺口 |
 |---|---|---|---|---|
-| 01 | Information Modeling | **部分落地** | 概念模型、4 raw + 6 object 类型、items/item_content、relations、clusters、contexts、tags；`MODEL_DECISION_TABLE.md`（`PROPOSED`）+ `RD-01-001` 组合不变量 + `RD-01-002` 全类型/Raw 不可变测试（L3） | 决策表待评审；PGlite only；invalid status transition 未拦截；仍缺生命周期规则、统一 Schema 演进策略；taxonomy 文档未同步 competency_question |
+| 01 | Information Modeling | **部分落地** | 概念模型、4 raw + 6 object 类型、items/item_content、relations、clusters、contexts、tags；`MODEL_DECISION_TABLE.md`（`PROPOSED`）+ `RD-01-001` 组合不变量 + `RD-01-002` 全类型/Raw 不可变 + `RD-01-003` 生命周期守卫（L3） | 决策表待评审；PGlite only；状态转移图未完整定义；仍缺统一 Schema 演进策略；taxonomy 文档未同步 competency_question |
 | 02 | Data Management | **部分落地** | PGlite/PG、迁移到 0032、events、idempotency、soft delete、备份/恢复脚本、sources、assets retention（D-128） | 缺统一版本模型、Object Storage 层、整体保留/归档策略、迁移回滚演练 |
 | 03 | Information Ingestion | **部分落地** | Light Up、文件导入、URL ingest、GitHub sync、Drive/Dropbox 连接器（后端）、gsc-push、detector、规则切块 | 缺统一 Ingestion Envelope、Notion/X 等更多连接器、OAuth 真链/UI、同步冲突处理、语义切块 |
 | 04 | Context Organization | **部分落地** | contexts + members、clusters + members、meta tags、shares/share links | 缺 Context Contract、Context 间关系、生命周期、任务维度 |

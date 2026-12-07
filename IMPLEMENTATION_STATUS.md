@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domain 01 `RD-01-001` answered at L3; `RD-01-002` all-type/Raw-immutability answered at L3 and fixed a raw mutation + project-brief regression; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domain 01 `RD-01-001` / `RD-01-002` / `RD-01-003` answered at L3; all-type/Raw-immutability and lifecycle-status guards fixed; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1261,6 +1261,33 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   1 failed import / 1 skipped, 403 tests passed；失败仍为既有
   `integrations/gsc-push.test.ts` `SyntaxError`。`npm run rd:check` → 2 experiments /
   0 errors / 0 warnings。
+
+### 2026-12-07 · 领域 01 生命周期状态守卫（RD-01-003）
+
+- **Completed**：新增 `server/persistence/status-transition-invariants.test.ts` + `router.test.ts`
+  用例。预跑发现 Raw 可设 `superseded`、Object 可设 `archived`，PATCH 返回 200；新增
+  `InvalidStatusError` 与 `statusesFor(current.type)` 守卫，`hItemPatch` 映射为 400 `contract`。
+  合法转换仍记录 `status_changed`。
+- **Modified Files**：`server/repo/items.ts`、`server/router.ts`、
+  `server/persistence/status-transition-invariants.test.ts`（新）、`server/router.test.ts`、
+  `research/rd/experiments/RD-01-003-status-transitions/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/DOMAIN_INDEX.md`、`THINKING.md`、`KNOWN_ISSUES.md`、`DOCS_MAP.md`、
+  `docs/rd-map/01-information-foundation.md`、`docs/rd-map/08-current-state.md`、
+  `IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：生命周期词汇按 item 类型校验，不在全局 union 上放行；非法状态返回
+  400 contract，不写库、不留 `status_changed` 事件；`outdated` 仍是允许状态，但完整状态图
+  不在本片范围。C1 仍为 L3 / `IN_PROGRESS`。
+- **Assumptions**：PGlite；proposal/import 等其它写路径未逐条审计；UI 未覆盖。
+- **Known Issues**：PostgreSQL adapter 未验证；状态图（尤其 `outdated`）未完整定义；
+  `gsc-push.test.ts` 导入失败仍是既有环境问题。
+- **Next Steps**：领域 02 保留矩阵 + 备份/恢复演练；领域 03 Ingestion Envelope；
+  或用 PostgreSQL adapter 补 C1 的 L4/L5。
+- **Verification**：预跑 `npm test -- server/persistence/status-transition-invariants.test.ts
+  server/router.test.ts` → 3 failed / 19 passed（`bef45f9`）；修复后 → 22/22 passed
+  （`cd030a9`，19.97s）；`npm run check` 通过；全量 `npm test` → 92 files passed /
+  1 failed import / 1 skipped, 407 tests passed；失败仍为既有 `gsc-push` 导入。
+  `npm run rd:check` → 3 experiments / 0 errors / 0 warnings。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 
