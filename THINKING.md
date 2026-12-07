@@ -2,10 +2,12 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **领域 02 第一切片已完成（2026-12-07，ANSWERED/L3）**：`RD-02-001` 新增
-> `DATA_CLASSIFICATION_RETENTION_MATRIX.md` + 真实 PGlite 备份 → 丢失 → 恢复演练；
-> 1 test pass（6.14s），对象/原文/关系/事件都恢复。C9 仍 `IN_PROGRESS` / L3；
-> 分支 `experiment/RD-02-001-retention-backup`。
+> Status: **领域 03 第一切片已完成（2026-12-07，ANSWERED/L3）**：`RD-03-001` 新增
+> `INGESTION_ENVELOPE.md`，复用 `server/ingest.test.ts` 验证同一 batch 第二次 imported 0 /
+> skipped 2 / source_id 不变；3 tests pass（3.38s）。C10 仍 `IN_PROGRESS` / L3；
+> 分支 `experiment/RD-03-001-ingestion-envelope`。
+> Prior: **领域 02 第一切片（2026-12-07，ANSWERED/L3）**：`RD-02-001` 保留矩阵 + PGlite
+> 备份/丢失/恢复演练；1 drill pass；C9 仍 `IN_PROGRESS` / L3。
 > Prior: **领域 01 三项实验（2026-12-07，ANSWERED/L3）**：`RD-01-001` 组合不变量；
 > `RD-01-002` 全 10 类型 + Raw 不可变，修 `updateItem` 与 project-brief 回归；
 > `RD-01-003` 按类型校验 lifecycle status，非法状态 400。C1 仍 `IN_PROGRESS` / L3。
@@ -40,6 +42,8 @@
 > 修后 22/22 pass；全量 407 pass / 1 skipped / 1 既有导入失败。
 > 追加：领域 02 `RD-02-001`（2026-12-07，ANSWERED/L3）——保留矩阵 + 备份/丢失/恢复演练；
 > 1 drill pass；对象/原文/关系/事件恢复；C9 仍 IN_PROGRESS。
+> 追加：领域 03 `RD-03-001`（2026-12-07，ANSWERED/L3）——Ingestion Envelope + batch 幂等；
+> 3 tests pass；同一 batch 第二次 imported 0/skipped 2/source 不变；C10 仍 IN_PROGRESS。
 > Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
 > 按钮改胶囊；接入段删掉 MCP JSON，换成四节点→中心圆的可点 SVG（点节点换说明）；层深改成
 > 「判离层滞后 36px + 压暗 34%」的视差（缩放会露纸边，已否）；小字统一 500；「四个角色，一份上下文」

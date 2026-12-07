@@ -1,6 +1,6 @@
 # Experiments
 
-当前实验数：**4**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**5**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
@@ -10,6 +10,7 @@
 | `RD-01-002` | Raw immutability and all item-type invariants | 01 | `ANSWERED` | `experiment/RD-01-002-all-types-invariants` | C1 | 10/10 pass; L3; fixed raw mutation |
 | `RD-01-003` | Lifecycle status transitions by item type | 01 | `ANSWERED` | `experiment/RD-01-003-status-transitions` | C1 | 22/22 pass; L3; invalid statuses rejected |
 | `RD-02-001` | Data retention matrix and backup/restore drill | 02 | `ANSWERED` | `experiment/RD-02-001-retention-backup` | C9 | 1 drill pass; L3; PGlite |
+| `RD-03-001` | Ingestion Envelope and batch idempotency | 03 | `ANSWERED` | `experiment/RD-03-001-ingestion-envelope` | C10 | 3 tests pass; L3; batch dedupe |
 
 ## 新建一个实验
 

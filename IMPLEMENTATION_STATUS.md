@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domain 01 `RD-01-001` / `RD-01-002` / `RD-01-003` and domain 02 `RD-02-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, and PGlite backup/restore drill implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domains 01 `RD-01-001/002/003`, 02 `RD-02-001`, 03 `RD-03-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, PGlite backup/restore drill, and Ingestion Envelope implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1315,6 +1315,31 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `c922582`）；`npm run check` 通过；全量 `npm test` → 93 files passed / 1 failed import /
   1 skipped, 408 tests passed；失败仍为既有 `integrations/gsc-push.test.ts` `SyntaxError`。
   `npm run rd:check` → 4 experiments / 0 errors / 0 warnings（本轮结束前重跑）。
+
+### 2026-12-07 · 领域 03 Ingestion Envelope 与 batch 幂等（RD-03-001）
+
+- **Completed**：新增 `INGESTION_ENVELOPE.md`（`PROPOSED`）——source / source_ref / captured_at /
+  content_hash / raw_content / chunks / proposals 的字段、存储、幂等键与缺口。`RD-03-001` 复用
+  `server/ingest.test.ts` 验证同一 batch 第二次 `imported=0 / skipped=2 / source_id` 不变；
+  3 tests pass（3.38s）。未改生产代码。
+- **Modified Files**：`INGESTION_ENVELOPE.md`（新）、
+  `research/rd/experiments/RD-03-001-ingestion-envelope/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/paper/README.md`、`research/rd/paper/OUTLINE.md`、
+  `research/rd/DOMAIN_INDEX.md`、`research/rd/README.md`、`THINKING.md`、`KNOWN_ISSUES.md`、
+  `DOCS_MAP.md`、`docs/rd-map/01-information-foundation.md`、`docs/rd-map/08-current-state.md`、
+  `IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：幂等键是 `(external_id, content_hash)`；source 锚点按 client×project；
+  提案只 pending；chunk/proposal 的统一回溯字段与失败状态仍待定义。C10 为 `IN_PROGRESS` / L3。
+- **Assumptions**：batch 路径是当前 agent 接入路径；URL/file/sync adapter 各自有实现，未全部
+  收敛到同一个 `IngestionEnvelope` 类型。
+- **Known Issues**：没有逐 chunk `derived_from` / proposal `source_ref` 断言；失败采集没有统一
+  `failed` snapshot 契约；去重可能误杀同哈希不同语义；PGlite only。
+- **Next Steps**：chunk/proposal traceability、失败状态契约、跨 adapter 收敛，或 PostgreSQL 适配。
+- **Verification**：`npm test -- server/ingest.test.ts` → 3 passed（3.38s，`6097afc`）；
+  `npm run check` 通过（本轮 doc-only，无代码变更）；全量 `npm test` 仍为 93 files /
+  408 tests 通过、1 skipped、1 既有 `gsc-push` 导入失败；`npm run rd:check` →
+  5 experiments / 0 errors / 0 warnings（本轮结束前重跑）。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

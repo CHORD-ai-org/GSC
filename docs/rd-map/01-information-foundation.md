@@ -89,7 +89,8 @@ Structured Object 中，且不会产生副本或身份冲突。
 > 2026-12-07：`RD-01-001` 已产出 `MODEL_DECISION_TABLE.md`（`PROPOSED`）与组合测试；
 > `RD-01-002` 覆盖全部 10 个类型并修复 Raw 正文可被更新覆盖的 bug；`RD-01-003` 按类型拦截
 > 非法 lifecycle status。领域 02：`RD-02-001` 产出保留矩阵 + PGlite 备份/丢失/恢复演练（C9）。
-> C1 仍为 `IN_PROGRESS`，未到 L4；覆盖 PGlite，状态转移图/PostgreSQL 备份未完整定义。
+> 领域 03：`RD-03-001` 产出 `INGESTION_ENVELOPE.md` + batch 幂等回归（C10）。
+> C1/C9/C10 仍为 `IN_PROGRESS`，未到 L4；覆盖 PGlite，跨 adapter/PostgreSQL/状态图仍缺。
 
 ### 验证信号
 

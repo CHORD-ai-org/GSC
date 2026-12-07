@@ -33,7 +33,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 | C7 | 两个不同模型/宿主的 Agent 能围绕同一 Cluster 继续工作，不共享内部状态，重复劳动/交接成本有可测量变化，越权 = 0。 | 5.7 / 6.5 | `RD-12-*` | L0 | `PLANNED` | Table 5 | 需要「只共享原文」vs「投影+边界+引用」对照 |
 | C8 | GSC 的贡献是持久、可治理、可共享的 Context Infrastructure，与模型 Memory、RAG、Agent Runtime 有明确边界。 | 2 / 7 / 9 | 文献 + 设计 + 实证 | L1 | `CONCEPTUAL` | — | 由 C1–C7 的实证结果支撑，不单独当效果结论 |
 | C9 | 数据分类/保留矩阵与真实备份 → 丢失 → 恢复演练能保住 item、原文、关系与事件。 | 3.1 / 6.1 | `RD-02-001` | L3 | `IN_PROGRESS` | Table 6 / Appendix A | PGlite 目录备份；PostgreSQL/并发写入未覆盖 |
-| C10 | batch ingestion 的 `(external_id, content_hash)` 幂等能避免重复 raw 与重复 source 锚点。 | 3.1 / 6.1 | `RD-03-001` | L3 | `PLANNED` | Table 7 / Appendix A | batch 路径；URL/file/sync 未全部覆盖 |
+| C10 | batch ingestion 的 `(external_id, content_hash)` 幂等能避免重复 raw 与重复 source 锚点。 | 3.1 / 6.1 | `RD-03-001` | L3 | `IN_PROGRESS` | Table 7 / Appendix A | batch 3 tests pass；URL/file/sync 未全部覆盖 |
 
 ## 3. 从实验到 claim
 
@@ -82,9 +82,8 @@ Figure/Table: Table 1, Fig 3
 
 ## 6. 当前状态
 
-- 4 个实验（`RD-01-001` / `RD-01-002` / `RD-01-003` / `RD-02-001`）；4 个 `ANSWERED`；
-  0 个 `SUPPORTED`。
-- C1 为 `IN_PROGRESS` / L3（组合 + 全类型/Raw 不可变 + 生命周期守卫通过；仍 PGlite）；
-  C9 为 `IN_PROGRESS` / L3（PGlite 备份恢复演练）；其余实证 claim 为 `PLANNED`；
-  C0 / C8 为 `CONCEPTUAL`。
-- 下一个动作：领域 03 Ingestion Envelope；之后 PostgreSQL 备份/适配器；再用真实任务补 L4/L5。
+- 5 个实验（`RD-01-001` / `RD-01-002` / `RD-01-003` / `RD-02-001` / `RD-03-001`）；
+  5 个 `ANSWERED`；0 个 `SUPPORTED`。
+- C1 / C9 / C10 为 `IN_PROGRESS` / L3；其余实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
+- 下一个动作：chunk/proposal traceability、failure-state contract，或 PostgreSQL 适配器；
+  再用真实任务补 L4/L5。

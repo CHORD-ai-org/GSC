@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | 01 | Information Modeling | **部分落地** | 概念模型、4 raw + 6 object 类型、items/item_content、relations、clusters、contexts、tags；`MODEL_DECISION_TABLE.md`（`PROPOSED`）+ `RD-01-001` 组合不变量 + `RD-01-002` 全类型/Raw 不可变 + `RD-01-003` 生命周期守卫（L3） | 决策表待评审；PGlite only；状态转移图未完整定义；仍缺统一 Schema 演进策略；taxonomy 文档未同步 competency_question |
 | 02 | Data Management | **部分落地** | PGlite/PG、迁移到 0032、events、idempotency、soft delete、备份/恢复脚本、sources、assets retention（D-128）；`DATA_CLASSIFICATION_RETENTION_MATRIX.md`（`PROPOSED`）+ `RD-02-001` PGlite 备份/恢复演练（L3） | 缺统一版本模型、Object Storage 层、整体保留/归档策略、迁移回滚演练；PostgreSQL 备份/并发写入未验证 |
-| 03 | Information Ingestion | **部分落地** | Light Up、文件导入、URL ingest、GitHub sync、Drive/Dropbox 连接器（后端）、gsc-push、detector、规则切块 | 缺统一 Ingestion Envelope、Notion/X 等更多连接器、OAuth 真链/UI、同步冲突处理、语义切块 |
+| 03 | Information Ingestion | **部分落地** | Light Up、文件导入、URL ingest、GitHub sync、Drive/Dropbox 连接器（后端）、gsc-push、detector、规则切块；`INGESTION_ENVELOPE.md`（`PROPOSED`）+ `RD-03-001` batch 幂等回归（L3） | 统一 Envelope 只覆盖 batch 路径；chunk/proposal 回溯字段、失败状态、更多连接器、OAuth 真链/UI、同步冲突、语义切块仍缺 |
 | 04 | Context Organization | **部分落地** | contexts + members、clusters + members、meta tags、shares/share links | 缺 Context Contract、Context 间关系、生命周期、任务维度 |
 | 05 | Context Construction & Assembly | **早期** | 四问投影 + boundary、项目 brief、导出与自检、显式 Context View | 缺 task-aware assembly pipeline、选择/过滤/排序/压缩、理由与 token 预算 |
 | 06 | Context Retrieval | **部分落地（关键词基线）** | 子串搜索（items/clusters/contexts/tags，扫描上限 400/200/200/300）、分页、metadata filter、关系读取 | 缺 FTS、语义/向量/混合、temporal、agent-aware、检索评估集 |

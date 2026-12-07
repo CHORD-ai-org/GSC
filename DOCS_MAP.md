@@ -209,6 +209,8 @@
 | `research/rd/experiments/RD-01-003-status-transitions/` | 领域 01 第三切片：生命周期状态守卫；非法 status → 400，合法转换留事件 | `ANSWERED` / L3 |
 | `DATA_CLASSIFICATION_RETENTION_MATRIX.md` | 领域 02 数据分类/保留矩阵：存储、保留、删除、缺口 | `PROPOSED` |
 | `research/rd/experiments/RD-02-001-retention-backup/` | 领域 02 第一切片：PGlite 备份/丢失/恢复演练 | `ANSWERED` / L3 |
+| `INGESTION_ENVELOPE.md` | 领域 03 采集契约：source / source_ref / captured_at / content_hash / raw / chunks / proposals | `PROPOSED` |
+| `research/rd/experiments/RD-03-001-ingestion-envelope/` | 领域 03 第一切片：batch 幂等回归 | `ANSWERED` / L3 |
 | `scripts/rd-check.mjs` | 校验 R&D 工作区必需文件、实验目录命名、实验卡字段 / output / claim 映射、状态词与重复 ID；`npm run rd:check` | 🆕 |
 
 > 三份 HTML 都是 OpenResearch 项目 artifact，不在本仓库；源数据仍是 `docs/rd-map/`。

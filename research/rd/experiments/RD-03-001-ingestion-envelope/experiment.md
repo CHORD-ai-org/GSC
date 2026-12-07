@@ -1,6 +1,6 @@
 # RD-03-001 — Ingestion Envelope and batch idempotency
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `03 — Information Ingestion`
 Phase: `P01`
 Track: `design review + regression evidence`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-03-001-ingestion-envelope`
-Commit: `<sha before run>`
+Commit: `6097afc`
 Run command: `npm test -- server/ingest.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite; auth on`
 
@@ -86,34 +86,37 @@ idempotency result.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-03-001-ingestion-envelope/result.md` | pending |
+| `local-2026-12-07-RD-03-001-01` | `6097afc` | `research/rd/experiments/RD-03-001-ingestion-envelope/result.md` | `ANSWERED` |
 
 Observed:
 
-- pending.
+- First batch imported 2 / skipped 0; second identical batch imported 0 / skipped 2 / same source.
+- Agent source anchor `agent:workbuddy:GSC` visible; contract guards 400; proposals pending/0.
+- 3 tests passed, 3.38s.
 
 Inference:
 
-- pending.
+- Batch path satisfies the minimum envelope + idempotency contract in PGlite; C10 stays L3.
 
 ## 11. Decision
 
-Pending: promote (contract + regression pass), repair (idempotency bug), or record gaps.
+Promote the contract; keep C10 `IN_PROGRESS` at L3. Next: chunk/proposal traceability,
+failure-state contract, or cross-adapter convergence.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
 | Ingestion Envelope contract | design | `INGESTION_ENVELOPE.md` | `PROPOSED` |
-| Batch idempotency regression | test evidence | `server/ingest.test.ts` | existing |
-| Result summary | result | `research/rd/experiments/RD-03-001-ingestion-envelope/result.md` | pending |
+| Batch idempotency regression | test evidence | `server/ingest.test.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-03-001-ingestion-envelope/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C10
 - **Paper section:** 3.1 / 6.1
 - **Contribution:** ingestion contract + idempotency evidence
-- **Evidence level:** L3 target
+- **Evidence level:** L3
 - **Figure/table target:** Table 7 / Appendix A
 - **Why it matters to the paper:** a persistent context layer is only credible if repeated
   capture does not create duplicate raw items or new source anchors.

@@ -358,3 +358,13 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **无跨版本迁移**：恢复后没有验证旧备份在新 schema 上迁移。
 - **关系/成员墓碑缺失**：端点删除后关系级联消失，历史只能靠事件推断。
 - **C9 仍是 L3 / IN_PROGRESS**：这是最小恢复闭环，不是生产备份保证或 L4 效果结论。
+
+## 2026-12-07 — RD-03-001 的已知边界
+
+- **只覆盖 batch 路径**：URL/file/Drive/Dropbox adapter 未全部收敛到同一个 Envelope。
+- **chunk → raw 未逐条断言**：规则/语义切块的边界稳定性仍未证明。
+- **proposal → chunk/raw 未统一**：block assignment 提案有 `target_id`，但没有统一
+  `source_ref` / `snapshot_id`。
+- **失败状态缺失**：batch block assignment 失败只 `console.error`；没有 `failed` snapshot 契约。
+- **去重误杀风险**：同 `content_hash` 但语义不同的模板实例可能被跳过。
+- **C10 仍是 L3 / IN_PROGRESS**：batch 幂等回归不是跨 adapter 或 PostgreSQL 结论。
