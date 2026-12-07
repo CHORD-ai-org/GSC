@@ -13,10 +13,17 @@ import type {
   Status,
   UpdateItemBody,
 } from '../../src/lib/items.ts';
-import { defaultStatus, editableFieldsForUpdate, fieldKeysFor, itemTextForFilter } from '../../src/lib/items.ts';
+import { defaultStatus, editableFieldsForUpdate, fieldKeysFor, itemTextForFilter, statusesFor } from '../../src/lib/items.ts';
 
 type ItemRow = typeof items.$inferSelect;
 type ContentRow = typeof itemContent.$inferSelect;
+
+export class InvalidStatusError extends Error {
+  constructor(type: string, status: string) {
+    super(`Status "${status}" is not valid for ${type}`);
+    this.name = 'InvalidStatusError';
+  }
+}
 
 /* U3: field vocabulary is single-sourced in src/lib/itemFields.ts (FIELD_KEYS). */
 
@@ -219,6 +226,9 @@ export async function updateItem(
 ): Promise<ItemDTO | undefined> {
   const current = await getItem(db, id);
   if (!current) return undefined;
+  if (body.status && !statusesFor(current.type).includes(body.status)) {
+    throw new InvalidStatusError(current.type, body.status);
+  }
   const now = new Date();
   // O1-4/B3: items + content + events commit or roll back together.
   await db.transaction(async (tx) => {
