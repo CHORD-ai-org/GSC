@@ -1,6 +1,6 @@
 # Experiments
 
-当前实验数：**6**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**10**（6 `ANSWERED` / 4 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
@@ -12,6 +12,10 @@
 | `RD-02-001` | Data retention matrix and backup/restore drill | 02 | `ANSWERED` | `experiment/RD-02-001-retention-backup` | C9 | 1 drill pass; L3; PGlite |
 | `RD-03-001` | Ingestion Envelope and batch idempotency | 03 | `ANSWERED` | `experiment/RD-03-001-ingestion-envelope` | C10 | 3 tests pass; L3; batch dedupe |
 | `RD-04-001` | Context Contract and multi-consumer membership | 04 | `ANSWERED` | `experiment/RD-04-001-context-contract` | C2 | 1 test pass; L3; 5/9 fields |
+| `RD-04-002` | Boundary declaration | 04 | `PLANNED` | `experiment/RD-04-002-boundary` | C2 | planned |
+| `RD-04-003` | Context freshness | 04 | `PLANNED` | `experiment/RD-04-003-context-freshness` | C2 | planned |
+| `RD-04-004` | Context access boundary | 04 | `PLANNED` | `experiment/RD-04-004-context-access` | C2 | planned |
+| `RD-04-005` | Context relations | 04 | `PLANNED` | `experiment/RD-04-005-context-relations` | C2 | planned |
 
 ## 新建一个实验
 
