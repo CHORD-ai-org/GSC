@@ -2,7 +2,14 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **后端加固 C1–C3 完成（2026-12-07，D-137/138/139）**：授权从「算集合」改为 SQL 谓词
+> Status: **C5 数据完整性完成 + C4 可行性验完（2026-12-07，D-140..143）**：条目乐观锁（`items.version`，
+> 严格模式 409 / 非严格 20 次重试后 last-write-wins 留痕）、幂等键原子占位 + 按租户隔离
+> （`stored_key=sha256(viewer|key|endpoint)`，并发同键只执行一次，其余 409 retryable）、
+> webhook 三态（processed 才算重复、failed 可重投）。`integrity_c5.test.ts` 8 条全绿，
+> 全量 93 文件 / 420 测过。C4 探针结论写进 `docs/RLS_FEASIBILITY.md`：PGlite 支持 RLS，
+> 但**超户会绕过策略、`SET LOCAL` 必须在事务内**，落地代价是给 `pipeline.ts` 全请求包事务——
+> D-B 仍 OPEN，本轮不动代码。
+> Prior: **后端加固 C1–C3 完成（2026-12-07，D-137/138/139）**：授权从「算集合」改为 SQL 谓词
 > （列表/搜索/事件/聚合/导出全改）；新增静态门禁 `authz_static_gate.test.ts`——带 `:id` 的路径若无授权检查即红；
 > 新增角色矩阵 `authz_matrix.test.ts`（10 条真 HTTP 断言）。6 类越权读写全部闭合；
 > 内部错误原文不出网（安全响应头 + request id）；`/metrics` `/readyz` 需鉴权；

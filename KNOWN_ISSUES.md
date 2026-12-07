@@ -262,7 +262,11 @@ compose 起套后开发/模拟都不再碰 PGlite。
 4. **静态闸门是白名单制**：`authz_static_gate.test.ts` 允许显式白名单（每条必须写理由）。
    新增带 `:id` 的路由若进白名单，是一次人工 review 声明——不是绕过手段。
 5. **news 仍是单机运营内容**（`.data/news.json`，不属于任何租户），未纳入租户隔离。
-6. **未做 RLS**：C4 的数据库行级安全未启用（PGlite 支持性未验）。当前隔离靠应用层谓词 + 静态闸门两重。
-7. **数据完整性的 C5 未做**：`items` 仍无 `version` 乐观锁；幂等键仍未占位插入、键仍无 viewer 维度；
-   webhook 失败后重投仍会被当重复吞掉。这三条是下一批（C5）的内容，不在本轮交付内。
+6. **未做 RLS（D-B 未拍板）**：PGlite 上已验证可行（`docs/RLS_FEASIBILITY.md`：DDL/角色/策略都支持，
+   `SET LOCAL` 必须在事务内）。但落地要把 `pipeline.ts` 的请求路径改成每请求事务包裹，
+   影响全部 repo 函数签名；且**超户连接会绕过策略**，必须切非超户角色。当前隔离靠应用层谓词 + 静态闸门两重。
+7. **C5 已完成，但留三条残余**：① 非严格模式（不带 `expected_version`）下极端竞争会走 last-write-wins
+   并记 `concurrency_retry_exhausted` 事件——不静默，但仍可能覆盖；② 幂等占位没有 TTL 清理，
+   中断后遗留的 `in_progress` 行会让同键永远 409（只有抛错路径会释放）；③ webhook 重试没有次数上限，
+   恶意重投会重复触发业务逻辑，provider 签名校验是唯一门禁。
 8. **性能只到 4.5–6×**：见 `BACKEND_PERF_BEFORE_AFTER.md`。剩余不在应用层，在 PGlite 单线程底座与 97 KB 的列表载荷。
