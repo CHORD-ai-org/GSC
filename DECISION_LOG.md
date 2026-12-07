@@ -2041,3 +2041,42 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   窄屏 `@media` 必须先重置 `grid-template-rows` 与 `min-height`，否则 bento 会在单列下留出 430px 空洞。
 - **Related:** `site/index.html`（`.dev-*` / `.paper-*` / `.verdict`）· `site/styles.css` · `scripts/shoot.sh`。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 错误 0 溢出；对比度 0 处低于 AA；三卡/白纸实测等高。
+
+## D-144 — 领域 05 以设计先行启动（2026-12-05，合并后顺延编号）
+
+- **Decision:** 领域 05「Context Construction & Assembly」先产出设计稿
+  `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`），定义规则版第一纵向切片：
+  `AssemblyRequest` / `ContextPack` 契约、七段管线、reason/why_not 词表、F1–F3 fixture 与不变量。
+  评审通过前不写 `server/agent/assembly.ts`，不加 MCP/HTTP/CLI 交付面。
+- **Reasoning:** 地图仍是 `PROPOSED`；领域 05 的完成信号依赖领域 11 的三条件评估，而 11 尚未开始。
+  先把契约、边界和验收固定下来，避免实现时把评估口径与权限语义一起写死。规则版零 LLM、零新表、只读。
+- **Alternatives:** 直接实现完整 pipeline（交付面/预算单位未定）；先做三条件评估（C2 条件还不存在）；
+  继续扩投影/导出（解决不了 task-aware 选择与 why_not）。
+- **Consequences:** 新增根目录设计文档 1 份；§9 的 7 个问题需在实现前确认。
+- **Status:** `DECIDED` — 2026-12-05（仅流程：设计先行；设计内容本身为 `PROPOSED`）。
+
+## D-145 — 研发工作区、产出规则与实验分支（2026-12-06，合并后顺延编号）
+
+- **Decision:** 建立 `research/rd/` 作为研发操作工作区，包含方法论、产出规则、13 领域索引、
+  实验卡 / 评估报告 / 决策模板与结构校验脚本 `scripts/rd-check.mjs`；使用 git 实验分支
+  （后续以 `orx create-experiment` 注册为 OpenResearch 节点）。暂不在没有 run contract 时建
+  orx 空节点。
+- **Reasoning:** 地图仍是 `PROPOSED`；先固定「问题 → 假设 → 最小切片 → 基线 → 对照/拒绝测试 →
+  决策」与实验记录，再开始具体领域。
+- **Alternatives:** 只保留 `docs/rd-map/`；把实验产物放进 `output/`；无假设就建 orx baseline。
+- **Consequences:** 实验使用 `RD-<domain>-<NNN>` 编号、`research/rd/experiments/` 目录、
+  `experiment/...` 分支；`npm run rd:check` 校验结构。
+- **Status:** `DECIDED` — 2026-12-06，用户要求开始研发准备。
+
+## D-146 — 每项研究必须有成果，最终汇总为 AlphaXiv 论文（2026-12-07，合并后顺延编号）
+
+- **Decision:** 每个 `RD-*` 研究至少产出一个 durable output，并映射到
+  `research/rd/paper/CLAIM_LEDGER.md` 的 Claim ID / Paper section；没有 output 或 claim 映射
+  不能标 `ANSWERED`。所有研究汇总为一篇 AlphaXiv 论文，默认 AI Track；提交必须填
+  `ai_disclosure`，screening 不是同行评审。
+- **Reasoning:** 只记录实验、不映射 claim，会产生无法汇总的 orphan 结果；每个领域一篇论文会
+  碎片化证据、重复叙述。AlphaXiv 的 AI Track 接受 AI 写/AI 跑实验，但要求真实元数据与披露。
+- **Alternatives:** 每领域独立论文；等所有实验结束再写；只投 arXiv；先写空 `paper.tex`。
+- **Consequences:** 实验卡新增 `Outputs` / `Paper contribution`；`rd-check` 要求 ANSWERED 实验
+  有 output、Claim ID、Paper section；`paper/` 六份计划/规则；`paper.tex` 等 P3 门再创建。
+- **Status:** `DECIDED` — 2026-12-07，用户要求每项研究产出成果并最终汇总为 AlphaXiv 论文。

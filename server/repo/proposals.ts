@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { proposals } from '../persistence/schema.ts';
-import { createItem, updateItem } from './items.ts';
+import { createItem, getItem, updateItem } from './items.ts';
 import { appendEvent } from './events.ts';
 import { createRelation } from './relations.ts';
 import { applyOutlineTitle } from './outline.ts';
@@ -247,7 +247,31 @@ export async function resolveProposalApplying(
         const text = [payload.summary, ...payload.boundaries.map((b) => `不做：${b}`)]
           .filter(Boolean)
           .join('\n');
-        if (text) await updateItem(t, existing.target_id, { fields: { content_text: text } });
+        if (text) {
+          const anchor = await getItem(t, existing.target_id);
+          if (anchor?.type === 'object.concept') {
+            await updateItem(t, existing.target_id, { fields: { definition: text } });
+          } else if (anchor) {
+            /* Legacy anchors were raw.document. Keep the source raw immutable:
+               create a generated concept and link it back instead of overwriting. */
+            const generated = await createItem(t, {
+              type: 'object.concept',
+              title: `${anchor.title} · 生成定义`,
+              domain: 'work',
+              origin: 'agent',
+              source_label: `project_def_generated:${clusterId}`,
+              fields: { definition: text },
+            });
+            await addClusterMember(t, clusterId, generated.id);
+            await createRelation(t, {
+              kind: 'derived_from',
+              from_id: generated.id,
+              to_id: anchor.id,
+              note: 'generated project brief',
+              created_by: 'agent',
+            }, actorId);
+          }
+        }
       }
       await appendEvent(t, {
         item_id: existing.target_id,

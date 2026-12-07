@@ -13,10 +13,17 @@ import type {
   Status,
   UpdateItemBody,
 } from '../../src/lib/items.ts';
-import { defaultStatus, fieldKeysFor, itemTextForFilter } from '../../src/lib/items.ts';
+import { defaultStatus, editableFieldsForUpdate, fieldKeysFor, itemTextForFilter, statusesFor } from '../../src/lib/items.ts';
 
 type ItemRow = typeof items.$inferSelect;
 type ContentRow = typeof itemContent.$inferSelect;
+
+export class InvalidStatusError extends Error {
+  constructor(type: string, status: string) {
+    super(`Status "${status}" is not valid for ${type}`);
+    this.name = 'InvalidStatusError';
+  }
+}
 
 /* U3: field vocabulary is single-sourced in src/lib/itemFields.ts (FIELD_KEYS). */
 
@@ -238,7 +245,7 @@ export async function updateItem(
     expectedVersion?: number;
   } = {},
 ): Promise<ItemDTO | undefined> {
-  /* C5：乐观锁。原实现是 getItem → 拼新值 → update，中间没有版本条件：
+/* C5：乐观锁。原实现是 getItem → 拼新值 → update，中间没有版本条件：
      两个并发 PATCH 后写覆盖先写，静默丢更新，正文与事件表还能不一致。
      现在条件更新带 version，更新 0 行即冲突。 */
   /* 契约里把它放在 body.expected_version；opts 版本供内部调用（提案应用等）直传。 */
@@ -250,6 +257,9 @@ export async function updateItem(
     attempt += 1;
     const current = await getItem(db, id);
     if (!current) return undefined;
+    if (body.status && !statusesFor(current.type).includes(body.status)) {
+      throw new InvalidStatusError(current.type, body.status);
+    }
     if (STRICT && current.version !== expected) {
       throw new ItemVersionConflictError(expected as number, current.version);
     }
@@ -279,7 +289,7 @@ export async function updateItem(
       version: latest.version + 1,
       updated_at: now,
     }).where(eq(items.id, id));
-    const editable = fieldKeysFor(latest.type);
+    const editable = editableFieldsForUpdate(latest.type);
     const patch: Record<string, string | null> = {};
     for (const key of editable) {
       if (body.fields && key in body.fields) patch[key] = body.fields[key] ?? null;
@@ -329,7 +339,7 @@ async function applyUpdate(
         .returning({ id: items.id });
       if (rows.length === 0) throw new VersionMiss();
 
-      const editable = fieldKeysFor(current.type);
+      const editable = editableFieldsForUpdate(current.type);
       const patch: Record<string, string | null> = {};
       for (const key of editable) {
         if (body.fields && key in body.fields) patch[key] = body.fields[key] ?? null;

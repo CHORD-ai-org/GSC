@@ -1,0 +1,85 @@
+# CONTEXT_CONTRACT.md — 上下文契约
+
+Status: `PROPOSED` — 领域 04 第一纵向切片，2026-12-07
+Experiment: `RD-04-001` · Source: `contexts` schema/repo、`CONTEXT_VIEWS.md`、`INFORMATION_MODEL.md` §8
+
+这份契约规定一个 Context 对外的九个字段：**Subject / Scope / Purpose / Owner / Members /
+Boundary / Freshness / Access / Relations**。目标不是再写一个端点，而是让 Context 可解释：
+为什么这些成员在这里、缺什么、是否过时、谁能读写。
+
+## 1. 字段
+
+| 字段 | 回答什么 | 当前实现 | 约束 |
+|---|---|---|---|
+| **Subject** | 这个 Context 关于什么？ | `contexts.subject`（必填） | 一句话主题；不替代 title |
+| **Scope** | 包含什么、不包含什么？ | `contexts.scope`（必填） | 自由文本；尚未结构化 |
+| **Purpose** | 为哪类任务服务？ | `contexts.purpose`（必填） | 更新 purpose 不得复制/丢失成员 |
+| **Owner** | 谁负责维护？ | `contexts.owner_id`（默认 `usr_local`） | 所有权；不等于完整 ACL |
+| **Members** | 哪些对象 / Cluster 在里面？ | `context_members` 显式行，复合主键 | 只存引用，不复制内容；重复添加拒绝 |
+| **Boundary** | 哪些信息明确缺失？ | **未实现** | 计划字段/结构；不能假装“完整” |
+| **Freshness** | 最后更新、过期策略 | `updated_at` + `src/lib/contextFreshness.ts`（`RD-04-003`，L2）；尚未接入 DTO/projection | 需要 caller 提供 `as_of` / TTL；`stale` 未进入 API |
+| **Access** | 谁可以读、写、共享？ | `owner_id`；Context 级 shares 未实现 | 领域 09；不能暗示所有人可见 |
+| **Relations** | 与哪些 Context 相关/派生/替代？ | **未实现** | 领域 04 后续；不能只靠 title 猜 |
+
+## 2. 不变量
+
+- **C1 — 显式成员**：成员必须显式加入；不从标签、嵌入、关系遍历推断。
+- **C2 — 不复制内容**：Context 只存 `context_members` 引用；同一 item 可属于多个 Context，
+  item/content 仍只有一份。
+- **C3 — 复合主键防重复**：同一 Context 不允许重复成员；重复添加返回 `duplicate`。
+- **C4 — 任务无关的成员身份**：更新 title/subject/scope/purpose 不改变成员；一个 Context
+  可被多个任务消费者读取，不需要复制成员。
+- **C5 — View 不是存储层**：Context 是 Context Space 上的显式视图，不拥有成员内容。
+- **C6 — 删除成员不删除 item**：移除 membership 只删关系行；成员仍可寻址。
+- **C7 — 边界不可省略**（`PROPOSED`）：没有 Boundary 的 Context 必须显式标“未声明”，
+  不能默认“完整”。当前未实现，属于缺口。
+- **C8 — 访问不隐式放宽**（`PROPOSED`）：Owner 之外的可读写必须有显式 Access；当前
+  Context 级 shares 未实现，不能把 Cluster share 当成 Context share。
+
+## 3. 当前证据
+
+| 决策 | 代码 / 测试 |
+|---|---|
+| 九字段中的 Subject/Scope/Purpose/Owner/Members | `server/persistence/schema.ts` `contexts` / `context_members` |
+| 显式成员 + 复合主键 + 重复拒绝 | `server/repo/contexts.ts`；`roundtrip.test.ts` |
+| 更新 purpose 不改成员 | `server/persistence/context-contract.test.ts` |
+| 同一对象属于两个 Context 不复制 | `server/persistence/context-contract.test.ts` |
+| 移除成员不删 item | `context-contract.test.ts`；`roundtrip.test.ts` |
+| Freshness 纯分类器 | `src/lib/contextFreshness.ts` + 7 tests（L2；未集成） |
+
+`RD-04-001` 新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个任务消费者
+读取；改 purpose 后成员不变；同一 concept 进入第二个 Context 仍只有 1 item / 1 content；
+从第一个 Context 移除后第二个 Context 仍保留。
+
+## 4. 已知缺口
+
+- **Boundary / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/members +
+  freshness 纯分类器（未接入）。不能把文档里的字段当成已实现。
+- **Context 级 shares 未实现**：`shares` 当前 scope_type 只有 cluster；Context 共享仍是缺口。
+- **成员变更不写事件**：`addContextMember` / `removeContextMember` 只改成员行；没有
+  `events` 历史（领域 04/10）。
+- **生命周期缺失**：无 draft/active/archived/merged 状态；无合并/拆分。
+- **Freshness 未接入**：`contextFreshness` 只做分类，`as_of`/`stale` 还没有进入
+  `ContextDTO`/API；也没有产品 TTL 默认值。
+- **任务维度缺失**：没有 `task` 字段；“一个 Context 服务两个任务”目前靠任务消费者读取同一
+  membership，不是模型层的任务建模。
+- **Context 间关系缺失**：引用/派生/替代没有 typed edge。
+- **PGlite only**：Context 约束未在 PostgreSQL 验证。
+
+## 5. 待评审问题
+
+1. Boundary 是必填字段、可选字段，还是从成员/检索动态计算？
+2. Freshness 用 `updated_at`、内容哈希、TTL，还是显式 `as_of`？
+3. Context 级 Access 与 Cluster share 的关系：继承、复制，还是独立授权？
+4. Context 之间的关系用 `relations` 表，还是 Context 专用边？
+5. “服务两个任务”是否需要 `task` / `purpose` 多值，还是每个任务一个 Context View？
+6. 成员变更是否必须写 `events`，事件挂在 Context 还是 item？
+7. 是否需要 Context 生命周期（draft/active/archived/merged）进入 MVP？
+
+## 6. 结论
+
+当前实现已经支持 Subject / Scope / Purpose / Owner / Members 五个字段，以及显式成员、
+多 Context 引用、防重复、更新 purpose 不改成员。Boundary / Freshness / Access / Relations
+仍是 `PROPOSED` 或缺口，不能写成已实现。本实验先固定契约，并用真实 Context 通过
+「两个消费者读取同一成员集 + 第二 Context 引用同一对象 + 移除后另一 Context 保留」验证
+最小闭环。

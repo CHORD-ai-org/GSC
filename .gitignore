@@ -45,3 +45,7 @@ Thumbs.db
 # Agent workspace data
 .workbuddy/
 .chrome-shot/
+
+# R&D raw outputs (durable copies live in the project artifact store)
+research/rd/experiments/*/logs/
+research/rd/experiments/*/tmp/

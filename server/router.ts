@@ -33,7 +33,7 @@ import { renderClusterMarkdown } from './public-page.ts';
 import { withAcContext } from './agent/ac-context.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
-import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, ItemVersionConflictError, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
+import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, InvalidStatusError, ItemVersionConflictError, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
 import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
@@ -642,12 +642,13 @@ async function hItemPatch(ctx: RouteCtx): Promise<RouteResult> {
   const deny = await authz.itemWriteDenied(params[0]);
   if (deny === 'hidden') return fail('not_found', 'Item not found');
   if (deny === 'forbidden') return fail('forbidden', 'Only the owner can edit this item');
-  try {
+try {
     const item = await updateItem(db, params[0], body as Parameters<typeof updateItem>[2]);
     if (!item) return fail('not_found', 'Item not found');
     return ok({ ok: true, item });
   } catch (e) {
-    /* C5: version conflict is 409, not 5xx — the client should retry with the fresh version. */
+    /* Invalid lifecycle status is a contract error; version conflict is a retryable 409. */
+    if (e instanceof InvalidStatusError) return fail('contract', e.message);
     if (e instanceof ItemVersionConflictError) return fail('conflict', e.message);
     return internalFail('item_patch', e);
   }

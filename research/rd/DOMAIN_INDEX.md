@@ -1,0 +1,105 @@
+# Domain Index — 13 个领域到第一份产出
+
+Status: `PROPOSED`（研发地图） · 工作区: `ACTIVE`
+Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-06
+
+这张表只做一件事：把研发地图里的领域，翻译成「第一份产出是什么、第一个实验是什么、依赖谁」。它不是新的路线图；细节以对应文档为准。
+
+## 1. 一眼看顺序
+
+```text
+01 模型不变量
+  → 02 保留矩阵
+  → 03 Ingestion Envelope
+  → 04 Context Contract
+  → 06 检索基线 + 11 评估 Harness v0
+  → 05 Context Pack v0 + 07 Context Interface v1 + 08 Local Artifact Contract
+  → 09 权限矩阵 + 10 变更语义
+  → 12 两 Agent 实验
+  → 13 立场论文
+```
+
+说明：
+
+- 06 与 05 可以并行，但都依赖 04；11 从 Phase 02 就开始。
+- 07/08 可以提前做接入原型，正式验收要等 Context 质量有基线。
+- 09/10 的模型扩展点应在 01–03 保留，实现可以后置。
+- 12/13 不阻塞前四个阶段。
+
+## 2. 13 个领域
+
+| ID | 领域 | 阶段 | 轨道 | 第一份产出 | 第一个实验 / 测试 | 依赖 | 当前状态 |
+|---|---|---|---|---|---|---|---|
+| 01 | [Information Modeling](../../docs/rd-map/01-information-foundation.md) | P01 | 设计 | Model Decision Table | 跨 Cluster 引用测试 | 无 | 部分落地 |
+| 02 | [Data Management](../../docs/rd-map/01-information-foundation.md) | P01 | 工程 | Data Classification & Retention Matrix | 备份 → 删除 → 恢复演练 | 01 | 部分落地 |
+| 03 | [Information Ingestion](../../docs/rd-map/01-information-foundation.md) | P01 | 工程 | Ingestion Envelope | 同一来源重复采集幂等测试 | 02 | 部分落地 |
+| 04 | [Context Organization](../../docs/rd-map/02-context-engineering.md) | P01 | 设计 | Context Contract | 同一 Context 服务两个任务 | 01 / 03 | 部分落地 |
+| 05 | [Context Construction & Assembly](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Context Pack v0 | 无 Context / 朴素检索 / 组装 三条件 | 04 / 06 / 11 | 早期 |
+| 06 | [Context Retrieval](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Retrieval Baseline | 20 条查询，子串 vs FTS | 04 / 11 | 部分落地（关键词） |
+| 07 | [Agent Integration Layer](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 真机 | Context Interface v1 | 一家宿主真实任务，退出前三家 | 05 / 06 | 部分落地 |
+| 08 | [Agent-side Context Runtime](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 对照 | Local Artifact Contract | 只读 context.md vs 读包 + MCP | 07 | 早期 |
+| 09 | [Context Governance](../../docs/rd-map/04-governance-evolution.md) | P04 | 设计 + 拒绝测试 | Permission Matrix | 未授权 / 越权 / 撤销后访问 = 0 | 01–03（扩展点） | 部分落地 |
+| 10 | [Context Evolution](../../docs/rd-map/04-governance-evolution.md) | P04 | 设计 + 案例 | Change Semantics | Append / Correct / Supersede / Conflict 各一例 | 09 | 部分落地 |
+| 11 | [Context Evaluation](../../docs/rd-map/05-research-validation.md) | P02 | 研究 | Evaluation Harness v0 | 5 任务 × 3 条件，至少 3 次复跑 | 04 / 05 / 06 | 未开始（有评估底座） |
+| 12 | [Shared Context & Multi-Agent](../../docs/rd-map/05-research-validation.md) | P05 | 研究 | Two-Agent Experiment | 同一 Cluster，两个不同 Agent | 07 / 09 / 10 | 早期 |
+| 13 | [Cognitive Context Infrastructure](../../docs/rd-map/05-research-validation.md) | P06 | 研究 | Position Paper | 3–5 个可证伪问题 + 非目标 | 05 / 07 / 12 | 未开始 |
+
+## 3. 五个优先研究问题
+
+| 优先级 | 问题 | 第一个实验 | 对应领域 |
+|---|---|---|---|
+| Q1 | Context 应该如何表示和组织？ | 为 3 类代表对象写模型不变量 + 跨类型引用测试 | 01 / 04 |
+| Q2 | 如何根据任务动态构建 Context？ | 同一任务跑「无 Context / 朴素检索 / 组装」三组 | 05 |
+| Q3 | Agent 如何高效发现和调取 Context？ | 20 条真实查询基线 + 一家宿主真机接入 | 06 / 07 |
+| Q4 | Context 如何在长期使用中演化？ | 四种变更语义 + 各一个真实案例 | 10 |
+| Q5 | 多个 Agent 如何共享 Context？ | 两 Agent 同一 Cluster 实验 | 12 |
+
+来源：[`docs/rd-map/07-priorities-and-dependencies.md`](../../docs/rd-map/07-priorities-and-dependencies.md) §3。
+
+## 4. 六个阶段与退出信号
+
+| 阶段 | 领域 | 退出信号 |
+|---|---|---|
+| P01 Information Foundation | 01–04 | 能保留、寻址、组织、追溯；模型不依赖 Agent 框架 |
+| P02 Context Engine | 05 / 06 / 11 | 同一任务在不同 Context 条件下有可测量差异 |
+| P03 Agent Integration | 07 / 08 | 3 个宿主完成真实任务；写只走 proposal |
+| P04 Governance & Evolution | 09 / 10 | 权限矩阵、变更语义、冲突处理可测试 |
+| P05 Shared Agent Context | 12 | 两 Agent 共享实验；冲突可见、可裁决 |
+| P06 Cognitive Context Infrastructure | 13 | 立场论文 + 可证伪问题 + 非目标 |
+
+来源：[`docs/rd-map/07-priorities-and-dependencies.md`](../../docs/rd-map/07-priorities-and-dependencies.md) §2 与 [`docs/rd-map/00-master-plan.md`](../../docs/rd-map/00-master-plan.md)。
+
+### 4.1 论文映射
+
+所有领域最终汇总为**一篇**论文。每个实验必须选一个 Claim ID；完整表在
+[`paper/CLAIM_LEDGER.md`](paper/CLAIM_LEDGER.md)。
+
+| 领域 | 论文 section | Claim |
+|---|---|---|
+| 01–03 | 3 Design / 6.1 | C1 |
+| 04 | 3.3 / 6.1 | C2 |
+| 05 / 11 | 5 / 6.2 | C3 |
+| 06 | 5.4 / 6.3 | C4 |
+| 07 / 08 | 3.6 / 6.3 | C5 |
+| 09 / 10 | 3.7 / 6.4 | C6 |
+| 12 | 5.7 / 6.5 | C7 |
+| 13 | 2 / 7 / 9 | C8（conceptual） |
+
+## 5. 现在能开什么
+
+- **已完成**：`RD-01-001` Model Decision Table + 组合不变量；`RD-01-002` 全 10 类型 +
+  Raw 不可变；`RD-01-003` 生命周期状态守卫 + PATCH 400。修掉 Raw 正文覆盖、project-brief
+  覆盖 Raw、非法状态写入三个问题（L3；C1 仍 `IN_PROGRESS`，仍 PGlite）。
+- **已完成**：`RD-02-001` 保留矩阵 + PGlite 备份/丢失/恢复演练通过（L3；C9 `IN_PROGRESS`）。
+- **已完成**：`RD-03-001` Ingestion Envelope + batch 重复采集幂等（L3；C10 `IN_PROGRESS`）；
+  3 tests pass。
+- **已完成**：`RD-04-001` Context Contract（5/9 字段）+ 多消费者成员测试（L3；C2
+  `IN_PROGRESS`）；`RD-04-003` freshness 纯分类器（L2，未接入）。
+- **已建卡 / 待跑**：`RD-04-002` Boundary、`RD-04-004` Access、`RD-04-005` Relations
+  （`PLANNED`）。
+- **可以开始设计**：领域 04 的 Boundary / Access / Relations，或 05 Context Pack v0。
+- **可以并行准备**：06 的 20 条查询集、11 的 5 个任务与 rubric。
+- **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
+- **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。
+
+> 这里的「可以开始」是依赖判断，不是排期批准。每个实验仍要先写实验卡并通过评审。

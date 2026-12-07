@@ -73,6 +73,30 @@ describe('API routes', () => {
     expect(result.json).toMatchObject({ ok: false, kind: 'contract' });
   });
 
+  it('rejects a lifecycle status outside the item type vocabulary', async () => {
+    const raw = await call('POST', '/api/items', {
+      type: 'raw.document', title: 'Raw', domain: 'knowledge', origin: 'user',
+      fields: { content_text: 'x' },
+    });
+    const badRaw = await call('PATCH', `/api/items/${raw.json.item.id}`, { status: 'superseded' });
+    expect(badRaw.status).toBe(400);
+    expect(badRaw.json).toMatchObject({ ok: false, kind: 'contract' });
+    const archived = await call('PATCH', `/api/items/${raw.json.item.id}`, { status: 'archived' });
+    expect(archived.status).toBe(200);
+    expect(archived.json.item.status).toBe('archived');
+
+    const concept = await call('POST', '/api/items', {
+      type: 'object.concept', title: 'Concept', domain: 'knowledge', origin: 'user',
+      fields: { definition: 'D' },
+    });
+    const badObject = await call('PATCH', `/api/items/${concept.json.item.id}`, { status: 'archived' });
+    expect(badObject.status).toBe(400);
+    expect(badObject.json).toMatchObject({ ok: false, kind: 'contract' });
+    const active = await call('PATCH', `/api/items/${concept.json.item.id}`, { status: 'active' });
+    expect(active.status).toBe(200);
+    expect(active.json.item.status).toBe('active');
+  });
+
   it('returns not_found for missing item', async () => {
     const result = await call('GET', '/api/items/obj_missing');
     expect(result.status).toBe(404);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './persistence/client.ts';
 import { migrationSql } from './persistence/migrate.ts';
-import { createItem, getItem } from './repo/items.ts';
+import { createItem, getItem, listItems } from './repo/items.ts';
 import { addClusterMember, createCluster, getCluster } from './repo/clusters.ts';
 import { createProposal, resolveProposalApplying } from './repo/proposals.ts';
 import { listRelationsForItems } from './repo/relations.ts';
@@ -44,16 +44,27 @@ describe('project brief → competency questions (G10 M3)', () => {
     const resolved = await resolveProposalApplying(h.db, proposal.id, 'accepted');
     expect(resolved?.status).toBe('accepted');
 
+    const all = await listItems(h.db);
+    const byId = new Map(all.map((item) => [item.id, item]));
     const detail = await getCluster(h.db, cluster.id);
-    const cqIds = (detail?.member_ids ?? []).filter((id) => id !== doc.id);
+    const cqIds = (detail?.member_ids ?? []).filter(
+      (id) => byId.get(id)?.type === 'object.competency_question',
+    );
     expect(cqIds).toHaveLength(3);
 
     const rels = await listRelationsForItems(h.db, cqIds);
     expect(rels.filter((r) => r.kind === 'derived_from')).toHaveLength(2);
 
-    const anchor = await getItem(h.db, doc.id);
-    expect(anchor?.fields.content_text).toContain('把访谈变成可执行的取舍');
-    expect(anchor?.fields.content_text).toContain('不做：不做排期与人力');
+    // The original raw interview is never rewritten; the generated definition is a concept.
+    const source = await getItem(h.db, doc.id);
+    expect(source?.fields.content_text).toBe('用户说价格太高，但说不清高在哪');
+    const definition = all.find(
+      (item) => item.source_label === `project_def:${cluster.id}`
+        || item.source_label === `project_def_generated:${cluster.id}`,
+    );
+    expect(definition?.type).toBe('object.concept');
+    expect(definition?.fields.definition).toContain('把访谈变成可执行的取舍');
+    expect(definition?.fields.definition).toContain('不做：不做排期与人力');
   });
 
   it('rejects the proposal without creating anything', async () => {
