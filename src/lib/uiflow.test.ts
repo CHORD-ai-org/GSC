@@ -60,6 +60,28 @@ describe('G7 UI DSL 解析器（Step 6）', () => {
     expect(badVer.nodes).toHaveLength(3); // 原文三行全保留
   });
 
+  it('D1 回归：值含 ASCII 与 <img onerror> 混排被拒（全串白名单）', () => {
+    const r = parseFlow('flow "x"\n  review a = ok<img onerror=alert(1)>');
+    expect(r.nodes.some((n) => n.type === 'review')).toBe(false);
+    expect(r.degraded).toBe(true);
+    expect(r.errors.join(' ')).toContain('值非法');
+  });
+
+  it('D2 回归：confirm 空参数动作被拒', () => {
+    const r = parseFlow('flow "x"\n  confirm write: meta_tag()');
+    expect(r.nodes.some((n) => n.type === 'confirm')).toBe(false);
+    expect(r.degraded).toBe(true);
+  });
+
+  it('D3 回归：choose 超过 12 个选项显式 degraded 并报错', () => {
+    const opts = Array.from({ length: 13 }, (_, i) => `o${i}`).join(' | ');
+    const r = parseFlow(`flow "x"\n  choose f: ${opts}`);
+    const choose = r.nodes.find((n) => n.type === 'choose');
+    expect(choose && choose.type === 'choose' && choose.options).toHaveLength(12);
+    expect(r.degraded).toBe(true);
+    expect(r.errors.join(' ')).toContain('仅保留前 12 个');
+  });
+
   it('限制：值超长降级；节点超 30 截断+错误', () => {
     const long = parseFlow(['flow "x"', `  review a = ${'v'.repeat(2100)}`].join('\n'));
     expect(long.degraded).toBe(true);

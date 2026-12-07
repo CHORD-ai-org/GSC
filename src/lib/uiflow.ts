@@ -43,7 +43,12 @@ const MAX_NODES = 30;
 const MAX_FIELD = 40;
 const MAX_VALUE = 2000;
 const MAX_TITLE = 80;
-const SAFE_VALUE = /[\u0020-\u007e\u4e00-\u9fa5]/; // 可见 ASCII + CJK
+/* D1: full-string match. RegExp.test on a partial class let "<img onerror=...>"
+   slip through whenever the value also contained an ASCII letter. */
+const SAFE_VALUE = /^[\u0020-\u007e\u4e00-\u9fa5]+$/; // 可见 ASCII + CJK
+/* D1: reject HTML/JS metacharacters outright. Values are rendered as text or
+   bound to props; a "<" must never become markup. */
+const UNSAFE_CHARS = /[<>&"'`=]/;
 
 function noteOf(text: string): FlowNode {
   return { type: 'note', text: text.slice(0, MAX_VALUE) };
@@ -58,13 +63,14 @@ function parseConfirmActions(rest: string): { name: string; arg: string }[] | nu
     if (!m) return null;
     const [, name, arg] = m;
     if (!(FLOW_ACTIONS as readonly string[]).includes(name)) return null; // ④ confirm 动作必须是提案类型
-    if (arg.length > MAX_FIELD) return null;
+    /* D2: a proposal action with no target is meaningless downstream. */
+    if (!arg.trim() || arg.length > MAX_FIELD) return null;
     actions.push({ name, arg: arg.trim() });
   }
   return actions;
 }
 
-function parseLine(line: string): { ok: true; node: FlowNode } | { ok: false; reason: string } {
+function parseLine(line: string): { ok: true; node: FlowNode; truncated?: string } | { ok: false; reason: string } {
   // eslint-disable-next-line no-control-regex -- 控制字符清洗是有意为之
   const clean = line.replace(/[\u0000-\u001f]/g, '').trim();
   if (!clean) return { ok: false, reason: 'empty' };
@@ -76,7 +82,7 @@ function parseLine(line: string): { ok: true; node: FlowNode } | { ok: false; re
     const field = body.slice(0, eq).trim();
     const value = body.slice(eq + 3).trim();
     if (!field || field.length > MAX_FIELD) return { ok: false, reason: '字段名非法' }; // ② 字段类型
-    if (!SAFE_VALUE.test(value) || value.length > MAX_VALUE) return { ok: false, reason: '值非法' };
+    if (!SAFE_VALUE.test(value) || UNSAFE_CHARS.test(value) || value.length > MAX_VALUE) return { ok: false, reason: '值非法' };
     return { ok: true, node: { type: 'review', field, value } };
   }
   if (clean.startsWith('collect ')) {
@@ -89,10 +95,13 @@ function parseLine(line: string): { ok: true; node: FlowNode } | { ok: false; re
     const colon = body.indexOf(': ');
     if (colon < 0) return { ok: false, reason: 'choose 需要 "字段: 选项 | 选项"' };
     const field = body.slice(0, colon).trim();
-    const options = body.slice(colon + 2).split('|').map((o) => o.trim()).filter(Boolean).slice(0, 12);
+    const allOptions = body.slice(colon + 2).split('|').map((o) => o.trim()).filter(Boolean);
+    const options = allOptions.slice(0, 12);
     if (!field || field.length > MAX_FIELD || options.length < 2) return { ok: false, reason: 'choose 需 ≥2 选项' };
     if (options.some((o) => o.length > MAX_FIELD)) return { ok: false, reason: '选项过长' };
-    return { ok: true, node: { type: 'choose', field, options } };
+    /* D3: never silently drop options — surface it so the UI can show degradation. */
+    const truncated = allOptions.length > 12 ? `choose「${field}」选项 ${allOptions.length} 个，仅保留前 12 个` : undefined;
+    return { ok: true, node: { type: 'choose', field, options }, ...(truncated ? { truncated } : {}) };
   }
   if (clean.startsWith('confirm write:')) {
     const actions = parseConfirmActions(clean.slice('confirm write:'.length).trim());
@@ -159,6 +168,7 @@ export function parseFlow(text: string): ParseResult {
     const result = parseLine(line);
     if (result.ok) {
       nodes.push(result.node);
+      if (result.truncated) { errors.push(result.truncated); degraded = true; }
     } else {
       if (result.reason === 'empty') continue;
       errors.push(`第 ${i + 1} 行：${result.reason}`);

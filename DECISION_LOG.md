@@ -2075,4 +2075,5 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Reasoning:** v3 为 PROPOSED，创始人授权按默认执行；不推翻 D-042/D-110/D-111/D-113。
 - **Consequences:** V3.1 不依赖 LLM；旧 `plan_version=1` 四段计划必须向后兼容。
 - **Status:** `DECIDED` — 2026-12-07（创始人授权执行）。V3.1 已落地并真机验证（评论→diff→PATCH→写回）。
+  V3.2 前置 D1–D3 已修：值全串白名单 + HTML 元字符拒绝、confirm 空参数拒绝、choose 截断显式 degraded。
 
