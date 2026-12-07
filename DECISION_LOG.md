@@ -2083,7 +2083,7 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Reasoning:** 前端规划把 automations/runs/proposals 放 localStorage；演示可行但定时/跨设备/真实提案不成立。
   现有 `schedules` 是采集调度，语义不同，不可复用。
 - **Consequences:** 试跑只产 pending proposal（D-042 不变）；worker 扩展而非引入队列。
-- **Status:** `PROPOSED` 规划；B1+B2 已实现并真机验证（2026-12-07）。B3 worker/hook、B4 recent 未做；6 个 OPEN 待拍板。
+- **Status:** `PROPOSED` 规划；B1+B2+B3 已实现并真机验证（2026-12-07）。B4 recent 未做；6 个 OPEN 待拍板。
 
 
 ## D-145 — 文案按参照图的写法重写（2026-12-07）

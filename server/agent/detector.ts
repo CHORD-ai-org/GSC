@@ -139,6 +139,8 @@ export type DetectOpts = {
   fetchImpl?: FetchLike;
   /** ingest 钩子增量模式：LLM 维只跑这批新增条目。 */
   incremental?: string[];
+  /** B3: owner for automation hooks (defaults to local single-user). */
+  ownerId?: string;
 };
 
 export async function runDetection(db: Database, opts: DetectOpts = {}): Promise<DetectionReport> {
@@ -285,6 +287,13 @@ export async function runDetection(db: Database, opts: DetectOpts = {}): Promise
     /* 规则步失败不影响已产出的规则维提案 */
   }
 
+  /* B3: on_conflict hook — non-blocking, after detection completes. */
+  if (opts.ownerId) {
+    void import('../automations/scheduler.ts')
+      .then(({ fireAutomationHook }) => fireAutomationHook(db, { trigger: 'on_conflict', ownerId: opts.ownerId! }))
+      .catch(() => { /* never fail detection */ });
+  }
+
   return report;
 }
 
@@ -325,11 +334,11 @@ async function nameTagCandidates(
 }
 
 /** ingest 钩子（M2）：批采集收尾触发检测，非阻塞；GSC_DETECT_ON_INGEST=0 关闭。 */
-export async function maybeDetectOnIngest(db: Database, config: Config | undefined, newIds: string[]): Promise<void> {
+export async function maybeDetectOnIngest(db: Database, config: Config | undefined, newIds: string[], ownerId = 'usr_local'): Promise<void> {
   if (process.env.GSC_DETECT_ON_INGEST === '0') return;
   if (newIds.length === 0) return;
   try {
-    await runDetection(db, { config, incremental: newIds });
+    await runDetection(db, { config, incremental: newIds, ownerId });
   } catch {
     /* 非阻塞：采集主链不受检测失败影响 */
   }

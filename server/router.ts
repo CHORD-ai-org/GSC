@@ -1845,7 +1845,7 @@ async function hAgentPropose(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hAgentDetect(ctx: RouteCtx): Promise<RouteResult> {
   try {
-    const report = await runDetection(ctx.db, { config: ctx.config }); // 五维轮（META_TAG_PIPELINE M1）
+    const report = await runDetection(ctx.db, { config: ctx.config, ownerId: ctx.viewerId }); // 五维轮（META_TAG_PIPELINE M1）
     return ok({ ok: true, report });
   } catch (e) {
     return internalFail('detection', e);

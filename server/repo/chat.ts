@@ -212,7 +212,7 @@ export async function listBlocks(db: Database, messageIds: string[]): Promise<Bl
 
 export async function createTask(
   db: Database,
-  body: { message_id: string; title: string; goal: string; stages: { kind: StageKind; name: string; steps?: string[] }[] },
+  body: { message_id: string; title: string; goal: string; stages: { kind: StageKind; name: string; steps?: string[]; phase?: string; assumption?: string; acceptance?: string }[] },
 ): Promise<{ task: TaskDTO; stages: StageDTO[] }> {
   const id = `tsk_${randomUUID()}`;
   await db.insert(tasks).values({

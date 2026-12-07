@@ -12,6 +12,7 @@ import { log } from './log.ts';
 import { runCaptureWorker } from './intel/pipeline.ts';
 import { startSyncScheduler } from './sync/scheduler.ts';
 import { runDueSchedules } from './intel/scheduler.ts';
+import { runDueAutomations } from './automations/scheduler.ts';
 
 const config = readConfig(process.env);
 const handle = await getDatabase({ dataDir: config.pgliteDir, adapter: config.dbAdapter, dsn: config.pgDsn });
@@ -31,6 +32,13 @@ startSyncScheduler(handle.db, config, dirname(config.pgliteDir));
 setInterval(() => {
   void runDueSchedules(handle.db, config).catch((e) => {
     log('error', 'scheduler tick error', { error: e instanceof Error ? e.message : String(e) });
+  });
+}, 60_000);
+
+// Automation engine: schedule-triggered rules, same 60s cadence.
+setInterval(() => {
+  void runDueAutomations(handle.db).catch((e) => {
+    log('error', 'automation scheduler tick error', { error: e instanceof Error ? e.message : String(e) });
   });
 }, 60_000);
 

@@ -90,6 +90,12 @@ export async function ingestBatch(
       console.error('[ingest] block assignment skipped:', e instanceof Error ? e.message : e);
     }
   }
+  /* B3: on_material hook — non-blocking; automation failures never fail ingest. */
+  if (newItems.length > 0) {
+    void import('../automations/scheduler.ts')
+      .then(({ fireAutomationHook }) => fireAutomationHook(db, { trigger: 'on_material', ownerId }))
+      .catch(() => { /* never fail ingest */ });
+  }
   return {
     source_id: source.id,
     imported,
