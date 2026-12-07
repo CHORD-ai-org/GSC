@@ -2085,3 +2085,21 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 试跑只产 pending proposal（D-042 不变）；worker 扩展而非引入队列。
 - **Status:** `PROPOSED` — 见 `AUTOMATIONS_BACKEND_PLAN.md`，6 个 OPEN 待拍板。
 
+
+## D-145 — 文案按参照图的写法重写（2026-12-07）
+
+- **Decision:** 参照图的文案有固定三件套：① 大标题是一句断言，不是口号；② 每节都有一行**一句话副标**
+  （`睡前一句话，醒来一份初稿。`）；③ 卡内描述是**场景 + 具体动作 + 数字**，第二句必须能对上屏幕上的东西。
+  按这三条重写全站：首屏副标点名 `Codex`；#02 补副标 `一天里，三个地方各留了一句。谁也读不到谁。`；
+  #03 补 `聊天记录会沉底。档案不会。`；#04 补 `一次只读你圈住的那几份。多一份都不读。`；
+  #05 补 `写一次配置，重启一次宿主，它就知道你是谁。`；#07 改 `换 Agent 的那天，你不用从头讲。`；
+  三卡与三张接入卡全部改成可对账的描述（`Tau 会把依据、原文位置、它想改的那一条摆在一起` /
+  `11 个工具：读随便读，写只落成提案`）；步骤改 `圈定这次要读的材料` / `拍完才写进事实`。
+- **Reasoning:** 旧文案是金句集合（「不是一段聊天记录」「它不替你决定」），有意思但**没有主语和场景**，
+  读者不知道自己在哪一步。参照图每一段都把「谁在什么时候做了什么、屏幕上出现什么」写死。
+- **Alternatives:** ① 保留金句只改卡内（否决：金句本身没错，缺的是每节开头那一行落地句）；② 学参照图写
+  「AI for Science / 值得署上你名字的交付物」（否决：那是 Lemma 的主张，D-140 已定只借版式不借叙事）。
+- **Consequences:** 左对齐的 `.section-head` 里，`.section-sub` 的 `margin-inline:auto` 会把副标推到中间，
+  必须补 `.section-head:not(.section-head--center) .section-sub { margin-left: 0 }`；`.panel-copy` 内单独压到 13px、26em。
+- **Related:** `site/index.html` · `site/styles.css` · `SITE_LAYOUT_REBUILD.md §3.1`（表格已同步）· D-140/D-144。
+- **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；三卡与白纸仍然等高。

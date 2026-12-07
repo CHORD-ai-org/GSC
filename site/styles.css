@@ -562,6 +562,8 @@ button { font: inherit; color: inherit; }
   max-width: 34em;
 }
 .section-head--center .section-sub { text-align: center; }
+.section-head:not(.section-head--center) .section-sub { margin-left: 0; }
+.panel-copy .section-sub { margin-top: 12px; font-size: 13px; line-height: 1.8; max-width: 26em; }
 
 .section-note {
   max-width: var(--max);
