@@ -61,7 +61,9 @@ GSC 现在有 Raw Information、Chunk、Structured Object、Context、Cluster、
 
 ### 主要缺口
 
-- 还没有一份正式的「模型不变量」说明：每种对象的身份、生命周期、所有权、溯源和关系规则。
+- 已有 `MODEL_DECISION_TABLE.md`（`PROPOSED`）与 `server/persistence/model-invariants.test.ts`；
+  仍需评审、覆盖所有对象类型与 PostgreSQL 差异。每种对象的身份、生命周期、所有权、溯源和
+  关系规则已在表中写明，但尚未全部变成可执行校验。
 - Schema 演进目前是逐迁移处理，没有统一的兼容性策略。
 - Context / Cluster / Object 的边界在文档中有定义，但缺少可执行的约束测试。
 - 「一个对象属于多个 Cluster」已支持，但跨 Cluster 的语义关系还没有系统化。
@@ -83,6 +85,9 @@ GSC 现在有 Raw Information、Chunk、Structured Object、Context、Cluster、
 
 然后用一组测试验证：同一对象可以同时出现在两个 Cluster、一个 Context 和一个
 Structured Object 中，且不会产生副本或身份冲突。
+
+> 2026-12-07：`RD-01-001` 已产出 `MODEL_DECISION_TABLE.md`（`PROPOSED`）与组合测试；
+> 1 test pass（L3）。C1 仍为 `IN_PROGRESS`，未到 L4；覆盖 `object.concept` + PGlite。
 
 ### 验证信号
 
