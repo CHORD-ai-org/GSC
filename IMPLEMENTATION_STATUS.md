@@ -1213,6 +1213,7 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `research/rd/experiments/RD-01-001-model-invariants/`（实验卡 + result）、
   `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
   `research/rd/DOMAIN_INDEX.md`、`THINKING.md`、`KNOWN_ISSUES.md`、
+  `docs/rd-map/01-information-foundation.md`、`docs/rd-map/08-current-state.md`、
   `IMPLEMENTATION_STATUS.md`（本节）。
 - **Design Decisions**：第一片只做设计表 + 组合不变量测试，不改生产代码；测试证明的是
   PGlite + `object.concept` 的 wiring，不是所有对象类型、PostgreSQL 或真实任务。C1 保持
