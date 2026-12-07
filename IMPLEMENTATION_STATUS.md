@@ -1363,8 +1363,9 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   Context 成员变更不写 events；PGlite only。
 - **Next Steps**：Boundary/Freshness/Access/Relations 设计或实现；或进入领域 05 Context Pack v0。
 - **Verification**：`npm test -- server/persistence/context-contract.test.ts` → 1 passed（1.09s，
-  `1b21cf0`）；`npm run check` 通过；全量 `npm test` 未在 RD-04 后重跑（本片只新增测试/文档，
-  不改生产代码）。
+  `1b21cf0`）；`npm run check` 通过；全量 `npm test` → 94 files passed / 1 failed import /
+  1 skipped, 409 tests passed；失败仍为既有 `gsc-push` 导入。并行负载下
+  `backup-restore.test.ts` 曾超 20s，已单独设 60s 超时；重跑通过（7.4s）。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

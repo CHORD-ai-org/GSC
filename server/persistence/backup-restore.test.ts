@@ -94,5 +94,5 @@ describe('backup and restore drill', () => {
     const restoredEvents = await listEvents(restored.db, concept.id);
     expect(restoredEvents.length).toBeGreaterThan(0);
     expect(restoredEvents.some((event) => event.action === 'created')).toBe(true);
-  });
+  }, 60_000);
 });
