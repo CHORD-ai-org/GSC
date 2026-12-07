@@ -54,7 +54,16 @@ Run IDs: `<id, id>`
 
 <Promote / refute / inconclusive / repair / stop. State the threshold used before the run.>
 
-## 7. Evidence
+## 7. Paper contribution
+
+- **Claim ID:** <C? | NON-PAPER>
+- **Paper section:** <e.g. 6.2 / RQ2>
+- **What the paper can claim:** <one sentence, limited to this evidence>
+- **What it cannot claim:** <boundary / confound>
+- **Figure/table target:** <Fig ? / Table ?>
+- **Evidence level:** <L0–L5>
+
+## 8. Evidence
 
 - Experiment card: `<link>`
 - Raw logs: `<path/url>`
@@ -62,6 +71,6 @@ Run IDs: `<id, id>`
 - Figures: `<path/url>`
 - Commit: `<sha>`
 
-## 8. Next
+## 9. Next
 
 <Next experiment, or why to stop. Link the child experiment if one exists.>

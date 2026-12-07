@@ -289,3 +289,26 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - **分支未推送**：GitHub publication 未启用；`experiment/rd-foundation` 目前只在本地 worktree。
 - **地图仍为 PROPOSED**：研发工作区是 `ACTIVE` 流程，不代表 13 个领域或启动顺序已批准；
   领域 05 设计稿仍为 `PROPOSED`，评审前不改代码。
+
+## 2026-12-07 — 论文汇总与 AlphaXiv 的已知边界
+
+- **还没有论文**：`research/rd/paper/` 只有计划、outline、claim ledger、引用规则、AI
+  disclosure 模板和投稿检查；没有 `paper.tex`、没有 PDF、没有 AlphaXiv 提交。当前 0 实验 /
+  0 结果 / 0 引用 / 0 个 `SUPPORTED` claim。
+- **一篇论文，不是十三篇**：13 个领域贡献 section / claim / 实验 / 图表；没有 claim 的实验
+  是 orphan，不能进入论文。`CLAIM_LEDGER.md` 是唯一桥。
+- **没有 L4 不写效果结论**：设计稿、fixture、demo、单次运行都不能支持「更好」；负结果也要
+  进正文或附录。`paper.tex` 等 P3 门再创建，避免无结果空壳。
+- **AlphaXiv 轨道未最终确认**：GSC 很可能属于 AI Track（AI 写 / AI 跑实验），但最终以
+  `AI_DISCLOSURE.md` 的实际填写为准。不能为了走 Human-written track 而把 AI 工作写成人类完成。
+- **screening 不是同行评审**：AlphaXiv 只检查是否属于平台、是否重复/垃圾/非学术，不保证结果
+  正确；内部 claim / evidence / 复现审核不能省。提交可能被拒，需记录理由并重新上传。
+- **元数据与许可未定**：标题、作者、顺序、分类、许可证（候选 CC BY 4.0）都还是 `OPEN`；
+  提交前必须由作者确认。不能编造作者、标题或 AI disclosure。
+- **引用未开始**：`REFERENCES.md` 只有主题与规则，0 条已确认引用；不能编造引用，也不能用
+  Related Work 代替 Results 证据。
+- **校验器边界**：`rd-check` 只检查 output / Claim ID / Paper section 是否存在，不判断 claim
+  是否真实、证据等级是否达标、图表是否可复现。
+- **提交机制依赖 AlphaXiv MCP**：上传 PDF（≤ 50 MB）→ `pdfId` → `publish_paper` +
+  `ai_disclosure`；最多等待约 80 秒。一个上传只能提交一次；修订用新版本。具体步骤见
+  `research/rd/paper/SUBMISSION_CHECKLIST.md`。

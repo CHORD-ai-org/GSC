@@ -27,6 +27,24 @@ GSC 的研发地图已经回答了「有哪些领域、为什么重要」。这�
 
 工程切片也可以有实验成分，但**不能把「能跑」当成「研究结论」**。研究实验也可以写代码，但代码只是实验装置，不是产品承诺。
 
+### 2.1 每项研究必须有成果
+
+每个 `RD-*` 研究结束前必须至少产出一个 **durable output**：
+
+- 结果表 / 负结果 / 失败案例；
+- 评估报告；
+- 图或表；
+- 契约 / 设计决策；
+- fixture / dataset；
+- 可复用的工具或脚本。
+
+聊天记录、截图、一次 demo 都不算成果。`experiment.md` 的 **Outputs** 段必须写出
+真实路径与状态；没有 output 的实验不能标 `ANSWERED`。
+
+更重要的是：**每个成果都要映射到论文**。实验卡必须写 `Claim ID` 与 `Paper section`；
+如果不服务论文，写 `NON-PAPER` 并说明原因。论文汇总是
+[`paper/CLAIM_LEDGER.md`](paper/CLAIM_LEDGER.md) 的职责，不是实验结束后临时拼故事。
+
 ## 3. 研究循环
 
 每个 `RD-*` 实验按同一顺序推进：
@@ -37,7 +55,9 @@ GSC 的研发地图已经回答了「有哪些领域、为什么重要」。这�
 4. **Smallest slice**：能回答这个问题的最小实现或最小对照是什么？先规则版、先一个来源、先一家宿主、先 20 条查询。
 5. **Baseline & fixtures**：基线是什么？fixture 从哪来、多大、是否可提交、是否有许可？
 6. **Measure & compare**：主指标、护栏指标、代价指标分别是什么？在运行前写死。
-7. **Decide & record**：结果支持 / 推翻 / 不确定？下一步是 promote、refute、repair 还是 stop？写回实验卡。
+7. **Produce & map**：至少产出一个 durable output，写结果表 / 图 / 负结果；填 Claim ID 与
+   Paper section。没有 output 或没有 claim 映射，不能进入验收。
+8. **Decide & record**：结果支持 / 推翻 / 不确定？下一步是 promote、refute、repair 还是 stop？写回实验卡。
 
 ## 4. 假设的写法
 
@@ -172,6 +192,27 @@ Promote 的条件：主指标达到预设阈值、护栏通过、代价可接受
 - [ ] 原始日志 / 结果文件可追溯。
 - [ ] 结果表包含主指标、护栏、代价。
 - [ ] 负结果与失败案例已记录。
+- [ ] 至少一个 durable output 已写入实验卡 `Outputs` 段。
+- [ ] `Claim ID` / `Paper section` 已填；不服务论文的写 `NON-PAPER` + 原因。
 - [ ] 决策是 promote / refute / inconclusive / repair / stop 之一。
 - [ ] 跨领域决策已进 `DECISION_LOG.md`，限制已进 `KNOWN_ISSUES.md`。
 - [ ] `npm run rd:check` 通过。
+
+## 13. 论文汇总
+
+所有研究最终汇总为**一篇** AlphaXiv 论文；论文计划在
+[`paper/README.md`](paper/README.md)，结构见 [`paper/OUTLINE.md`](paper/OUTLINE.md)，
+主张与证据见 [`paper/CLAIM_LEDGER.md`](paper/CLAIM_LEDGER.md)。
+
+规则：
+
+1. **一个 domain 不是一篇论文**。13 个领域贡献的是 section、claim、实验和图表。
+2. **没有 claim 的实验是 orphan**；没有实验的实证 claim 是空话。两边必须双向链接。
+3. **只有 `ANSWERED` 且证据 ≥ L4 的结果才能写成效果结论**；设计稿只能写 design choice。
+4. **负结果也进论文**；不要只挑支持 claim 的运行。
+5. **论文准备门**：P0 计划 → P1 映射 → P2 证据 → P3 可编译草稿 → P4 复现 →
+   P5 元数据 / AI disclosure → P6 AlphaXiv 提交。详见 `paper/README.md`。
+6. **AlphaXiv 轨道**：论文主要由 AI 写或 AI 跑实验，应走 **AI Track**；提交时必须有
+   `ai_disclosure`，screening 不等于同行评审。提交规则见
+   [`paper/SUBMISSION_CHECKLIST.md`](paper/SUBMISSION_CHECKLIST.md)。
+7. **不编造**：没有 run 的数字、没有读过的引用、没有确认的作者/许可，都不进论文。

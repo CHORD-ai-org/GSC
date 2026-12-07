@@ -17,7 +17,13 @@ const required = [
   'experiments/README.md',
   'fixtures/README.md',
   'reports/README.md',
-  'decisions/README.md'
+  'decisions/README.md',
+  'paper/README.md',
+  'paper/OUTLINE.md',
+  'paper/CLAIM_LEDGER.md',
+  'paper/REFERENCES.md',
+  'paper/AI_DISCLOSURE.md',
+  'paper/SUBMISSION_CHECKLIST.md'
 ];
 
 const requiredSections = [
@@ -28,8 +34,18 @@ const requiredSections = [
   '## 6. Metrics',
   '## 8. Stopping rule',
   '## 10. Evidence',
-  '## 11. Decision'
+  '## 11. Decision',
+  '## 12. Outputs',
+  '## 13. Paper contribution'
 ];
+
+function section(text, heading) {
+  const start = text.indexOf(heading);
+  if (start < 0) return '';
+  const rest = text.slice(start + heading.length);
+  const next = rest.indexOf('\n## ');
+  return next < 0 ? rest : rest.slice(0, next);
+}
 
 const statuses = new Set([
   'PLANNED',
@@ -118,7 +134,42 @@ if (!exists(rdRoot)) {
         const commit = text.match(/^Commit:\s*(.+)$/m)?.[1]?.trim() ?? '';
         if (!commit || commit.includes('<sha')) fail(`${name}: ${status} requires a recorded Commit`);
       }
+      if (status === 'ANSWERED') {
+        const outputs = section(text, '## 12. Outputs');
+        const hasOutput = outputs
+          .split(/\r?\n/)
+          .some((line) => /^\|\s*[^|]+\|\s*[^|]+\|\s*[^|]*[/\\][^|]*\|/.test(line));
+        if (!hasOutput) fail(`${name}: ANSWERED requires at least one durable Outputs row with a path`);
+
+        const paper = section(text, '## 13. Paper contribution');
+        if (!/Claim ID:\s*(C\d+|NON-PAPER)/.test(paper)) {
+          fail(`${name}: ANSWERED requires a Claim ID (C? or NON-PAPER)`);
+        }
+        if (!/Paper section:\s*\S+/.test(paper)) {
+          fail(`${name}: ANSWERED requires a Paper section`);
+        }
+        if (/Claim ID:\s*NON-PAPER/.test(paper) && !/If NON-PAPER:\s*\S+/.test(paper)) {
+          fail(`${name}: NON-PAPER requires a reason`);
+        }
+      }
     }
+  }
+}
+
+// A supported/refuted claim needs a real experiment and L4+ evidence.
+const ledgerPath = path.join(rdRoot, 'paper', 'CLAIM_LEDGER.md');
+if (exists(ledgerPath)) {
+  const ledger = read(ledgerPath);
+  const claimRows = ledger
+    .split(/\r?\n/)
+    .filter((line) => /^\|\s*C\d+\s*\|/.test(line));
+  for (const row of claimRows) {
+    const cells = row.split('|').slice(1, -1).map((cell) => cell.trim());
+    const [id, , section, experiments, evidence, status] = cells;
+    if (!/^(SUPPORTED|REFUTED)$/.test(status)) continue;
+    if (!/RD-/.test(experiments)) fail(`claim ${id}: ${status} requires an experiment id`);
+    if (!/L[45]/.test(evidence)) fail(`claim ${id}: ${status} requires L4+ evidence`);
+    if (!section) fail(`claim ${id}: ${status} requires a paper section`);
   }
 }
 

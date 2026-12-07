@@ -20,8 +20,25 @@ Last updated: 2026-12-06
 | 大体积日志、原始数据、模型输出 | OpenResearch 项目 artifact 目录或外部存储 | 否（只提交索引） |
 | 生成式管线输出 | `output/`（现有约定） | 视大小与敏感性而定 |
 | 真正跑过的代码 | 实验分支上的 commit | 是 |
+| 论文计划、claim ledger、AI disclosure、投稿检查 | `research/rd/paper/` | 是 |
+| 论文源文件 / PDF | 仓库根 `paper.tex` / `paper.pdf`；最终 PDF 可复制到项目 artifact | `paper.tex` 是；大 PDF 视情况 |
 
 **不要**把实验结论只写在聊天里、截图里或某个人的本地目录里。仓库里至少要有实验卡、结果摘要和证据链接。
+
+### 1.1 成果义务
+
+每个 `RD-*` 研究必须至少产出一个 durable output：
+
+- 结果表 / 负结果 / 失败案例；
+- 评估报告；
+- 图或表；
+- 契约 / 设计决策；
+- fixture / dataset；
+- 可复用工具或脚本。
+
+聊天、截图、一次 demo 不算 output。每个 output 必须写进实验卡 `Outputs` 段，并映射到
+`research/rd/paper/CLAIM_LEDGER.md` 的一个 Claim ID / Paper section；不服务论文的写
+`NON-PAPER` 并说明原因。**没有 output 或没有 claim 映射，不能标 `ANSWERED`。**
 
 ## 2. 实验 ID 与命名
 
@@ -83,6 +100,8 @@ experiments/<ID>-<slug>/
 - `Stopping rule`
 - `Evidence`（run id / commit / log / report）
 - `Decision`
+- `Outputs`（至少一个 durable output，含路径与状态）
+- `Paper contribution`（Claim ID / Paper section / evidence level / figure-table target）
 
 缺任何一项，实验可以存在，但不能标记为 `ANSWERED`。
 
@@ -139,7 +158,8 @@ experiments/<ID>-<slug>/
 4. 效果与代价
 5. 威胁与限制
 6. 决策（promote / refute / inconclusive / repair / stop）
-7. 证据链接
+7. 论文贡献（Claim ID / section / evidence level / 能主张什么）
+8. 证据链接
 
 报告里的每个数字都要能回到日志或结果文件；图表放项目 artifact，仓库里留链接。
 
@@ -153,6 +173,8 @@ experiments/<ID>-<slug>/
 - [ ] 原始日志 / 结果文件已保存并可访问。
 - [ ] 主指标、护栏、代价都有数字。
 - [ ] 负结果与失败案例已记录。
+- [ ] `Outputs` 至少有一项真实路径与状态。
+- [ ] `Claim ID` / `Paper section` 已填；不服务论文的写 `NON-PAPER` + 原因。
 - [ ] 决策明确，且没有用结果反改阈值。
 - [ ] 跨领域决策已进 `DECISION_LOG.md`，限制已进 `KNOWN_ISSUES.md`。
 - [ ] `npm run rd:check` 通过。
@@ -163,3 +185,26 @@ experiments/<ID>-<slug>/
 - 用户数据先脱敏；不能脱敏就不进仓库。
 - 原始日志默认保留在项目 artifact；仓库只留可复现的摘要和索引。
 - 删除实验前先确认没有引用它的报告或决策；优先 `ARCHIVED`，不要直接删。
+
+## 11. 论文产出
+
+所有研究最终汇总为**一篇** AlphaXiv 论文，而不是每个领域一篇。
+
+| 文件 | 作用 |
+|---|---|
+| `research/rd/paper/README.md` | 论文计划、AlphaXiv 规则、准备门 |
+| `research/rd/paper/OUTLINE.md` | 论文结构、section ↔ domain ↔ claim |
+| `research/rd/paper/CLAIM_LEDGER.md` | claim ↔ experiment ↔ evidence 的唯一桥 |
+| `research/rd/paper/REFERENCES.md` | 引用规则与待检索主题 |
+| `research/rd/paper/AI_DISCLOSURE.md` | AlphaXiv AI Track disclosure |
+| `research/rd/paper/SUBMISSION_CHECKLIST.md` | 发布前检查与提交步骤 |
+
+规则：
+
+1. 实验的 `Paper contribution` 必须指向 claim ledger 的 Claim ID；没有 claim 的实验写
+   `NON-PAPER` 并说明原因。
+2. 论文正文 `paper.tex` 放仓库根目录；PDF 生成在旁边；最终 PDF 可复制到项目 artifact。
+3. 没有 L4 证据不写效果结论；设计稿只能写 design choice；负结果进正文或附录。
+4. 论文准备门 P0–P6 与 AlphaXiv 提交规则见 `paper/README.md` 和
+   `paper/SUBMISSION_CHECKLIST.md`。
+5. AlphaXiv 的 screening 不是同行评审；提交前必须自己完成 claim / evidence / 复现审核。

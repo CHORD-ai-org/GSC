@@ -1803,3 +1803,28 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `research/rd/README.md` · `research/rd/METHODOLOGY.md` ·
   `research/rd/OUTPUT_RULES.md` · `research/rd/DOMAIN_INDEX.md` · `scripts/rd-check.mjs`。
 - **Status:** `DECIDED` — 2026-12-06，用户要求开始研发准备并新开 experiment branch。
+
+## D-138 — 每项研究必须有成果，最终汇总为 AlphaXiv 论文（2026-12-07）
+
+- **Decision:** 把「成果义务」写进 R&D 规则：每个 `RD-*` 研究至少产出一个 durable output
+  （结果表 / 负结果 / 报告 / 图 / 契约 / fixture / 工具），并必须映射到
+  `research/rd/paper/CLAIM_LEDGER.md` 的 Claim ID / Paper section；没有 output 或没有 claim
+  映射不能标 `ANSWERED`。所有研究最终汇总为**一篇** AlphaXiv 论文，默认走 AI Track；
+  论文计划、结构、claim 表、引用规则、AI disclosure 与投稿检查放在 `research/rd/paper/`。
+- **Reasoning:** 用户要求「每一个研究都要产出成果，最后汇总成一篇发在 AlphaXiv 上的论文」。
+  只记录实验、不映射 claim，会产生无法汇总的 orphan 结果；每个领域一篇论文会碎片化证据、
+  重复叙述。AlphaXiv 的 AI Track 明确接受 AI 写 / AI 跑实验的论文，但要求 AI disclosure、
+  真实元数据与原创性；screening 不是同行评审，因此内部 claim / evidence 审核不能省。
+- **Alternatives:** ① 每个领域独立成论文（否决：证据分散、叙事重复、难以形成统一主张）；
+  ② 等所有实验结束再开始论文（否决：结果与图表会脱节，容易事后挑结果）；③ 只投 arXiv
+  不做 AlphaXiv（不满足用户目标）；④ 建一个空 `paper.tex` 先写（否决：没有结果，容易写
+  占位数字或假结论）。
+- **Consequences:** 实验卡新增 `Outputs` / `Paper contribution` 段；`rd-check` 要求
+  `ANSWERED` 实验有 output 路径、Claim ID、Paper section；`paper/` 新增 6 份计划与规则；
+  `paper.tex` 等 P3 门再创建；AlphaXiv 提交必须填 `ai_disclosure`，并记录 screening 结果。
+  当前 0 实验 / 0 结果 / 0 个 `SUPPORTED` claim，论文不能提交。
+- **Related:** `research/rd/paper/README.md` · `research/rd/paper/OUTLINE.md` ·
+  `research/rd/paper/CLAIM_LEDGER.md` · `research/rd/paper/REFERENCES.md` ·
+  `research/rd/paper/AI_DISCLOSURE.md` · `research/rd/paper/SUBMISSION_CHECKLIST.md` ·
+  <https://www.alphaxiv.org/docs/submission-policy>。
+- **Status:** `DECIDED` — 2026-12-07，用户要求每项研究产出成果并最终汇总为 AlphaXiv 论文。

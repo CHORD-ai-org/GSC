@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-06 (R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1167,6 +1167,38 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `git branch --show-current` = `experiment/rd-foundation`；`git status --short` 为空。
   `npm run check` 尝试运行但当前 worktree 未安装 `node_modules`，`tsc` 不在 PATH（环境未就绪，
   不是类型错误）；`npm test` 未运行。
+
+### 2026-12-07 · 论文成果义务与 AlphaXiv 汇总规则（paper/）
+
+- **Completed**：把「每项研究必须有成果」写进工作区规则——每个 `RD-*` 实验至少产出一个
+  durable output，并在实验卡填 `Claim ID` / `Paper section`；没有 output 或 claim 映射不能标
+  `ANSWERED`。新增 `research/rd/paper/` 六份文件：论文计划（`README.md`）、结构
+  （`OUTLINE.md`）、9 条 claim 的 `CLAIM_LEDGER.md`、引用规则（`REFERENCES.md`）、
+  AlphaXiv AI disclosure（`AI_DISCLOSURE.md`）、发布检查（`SUBMISSION_CHECKLIST.md`）。
+  更新实验卡、评估报告、方法论、产出规则、领域索引与 `rd-check`。
+- **Modified Files**：`research/rd/paper/`（6 新）、`research/rd/METHODOLOGY.md`、
+  `OUTPUT_RULES.md`、`DOMAIN_INDEX.md`、`README.md`、`experiments/README.md`、
+  `templates/EXPERIMENT_CARD.md`、`templates/EVALUATION_REPORT.md`、
+  `scripts/rd-check.mjs`、`DECISION_LOG.md`（D-138）、`THINKING.md`、`KNOWN_ISSUES.md`、
+  `DOCS_MAP.md`、`IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：一篇论文，不是 13 篇；domain 贡献 section / claim / 实验 / 图表。
+  Claim ledger 是唯一桥；`ANSWERED` 实验必须有 output + Claim ID / Paper section。
+  AlphaXiv 默认 AI Track（AI 写 / AI 跑实验），提交必须填 `ai_disclosure`；screening 不是
+  同行评审。`paper.tex` 等 P3 门再创建，避免无结果空壳。
+- **Assumptions**：当前 0 实验 / 0 结果 / 0 引用 / 0 个 `SUPPORTED` claim；论文计划为
+  `PROPOSED`；AlphaXiv 政策按 2026-12-07 的 submission policy / MCP 文档核对。
+- **Known Issues**：没有 `paper.tex`/PDF，不能提交；`AI_DISCLOSURE.md` 仍是 DRAFT；
+  参考文献未检索；`rd-check` 只校验结构与 claim 行，不判断研究设计、统计显著性、引用真实性；
+  AlphaXiv 的最终评审结果不可预知。
+- **Next Steps**：从 01 / 02 / 03 / 04 / 06 / 11 选第一个实验，写实验卡并指定 Claim ID；
+  跑出 L4 后写 Results 与图表；完成 Related Work；过 P3 后创建 `paper.tex`；
+  最后按 `SUBMISSION_CHECKLIST.md` 走 AlphaXiv 上传/`publish_paper`。
+- **Verification**：`npm run rd:check` → `RD workspace check OK`，0 experiments / 0 errors /
+  0 warnings；必需文件增至 17 项（11 工作区 + 6 论文）；`ANSWERED` 卡片测试：有 output +
+  Claim ID / Paper section 通过，缺 Claim ID 失败，测试后已清理；`node --check
+  scripts/rd-check.mjs` 通过；`npm run check` 仍因 `node_modules` 未安装而无法运行 `tsc`；
+  `npm test` 未运行。AlphaXiv 政策来源已记录在 `paper/README.md` 与
+  `paper/SUBMISSION_CHECKLIST.md`。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

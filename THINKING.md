@@ -1,11 +1,13 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-06
+> Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **研发工作区已建立（2026-12-06，ACTIVE）**：新增 `research/rd/`——方法论、产出规则、
-> 13 领域索引、实验卡 / 评估报告 / 决策模板与 `npm run rd:check`；新开 git 分支
-> `experiment/rd-foundation`。当前 0 实验 / 0 运行；OpenResearch 实验树仍为空，等 baseline
-> run command 与第一个可证伪假设。领域 05 设计稿仍 `PROPOSED`，评审前不改代码。
+> Status: **论文成果规则已建立（2026-12-07，ACTIVE）**：每个研究必须有 durable output，
+> 并映射到 `research/rd/paper/CLAIM_LEDGER.md`；所有研究最终汇总为一篇 AlphaXiv 论文
+> （默认 AI Track）。新增论文计划、outline、claim ledger、引用规则、AI disclosure 与投稿检查；
+> 当前 0 实验 / 0 结果 / 0 个 SUPPORTED claim，尚未创建 `paper.tex`、未提交。
+> 研发工作区 `research/rd/` 与 git 分支 `experiment/rd-foundation` 继续有效；领域 05 设计稿
+> 仍 `PROPOSED`，评审前不改代码。
 > Prior: **领域 05 设计稿（2026-12-05，PROPOSED）**：新增 `CONTEXT_ASSEMBLY_DESIGN.md`——
 > 规则版 Context Assembly 的七要素任务卡、`AssemblyRequest` / `ContextPack` 契约、七段管线、
 > reason/why_not 词表、F1–F3 fixture 与不变量；只读、零 LLM、零新表，交付面待评审。
@@ -23,6 +25,9 @@
 > 追加：研发工作区 `research/rd/`（2026-12-06，ACTIVE）——`METHODOLOGY.md` / `OUTPUT_RULES.md` /
 > `DOMAIN_INDEX.md` / 三个模板 / `scripts/rd-check.mjs`；git 分支 `experiment/rd-foundation`；
 > 0 实验 / 0 运行，OpenResearch 实验树仍为空。
+> 追加：论文成果规则（2026-12-07，ACTIVE）——每个实验至少一个 durable output + Claim ID /
+> Paper section；`research/rd/paper/` 六份计划/规则；AlphaXiv AI Track + `ai_disclosure`；
+> 当前 0 结果、0 引用、0 个 SUPPORTED claim。
 > Prior: **去矩形 + 可点接入图 + 视差层深（2026-12-04，D-132）**：面板/卡片/代码块全部撤框，只留发丝线；
 > 按钮改胶囊；接入段删掉 MCP JSON，换成四节点→中心圆的可点 SVG（点节点换说明）；层深改成
 > 「判离层滞后 36px + 压暗 34%」的视差（缩放会露纸边，已否）；小字统一 500；「四个角色，一份上下文」

@@ -14,6 +14,7 @@
 | `rd/reports/` | 仓库内的短报告；长报告放项目 artifact | 空 |
 | `rd/decisions/` | 方法论 / 工作区层面的决策记录 | 空 |
 | `rd/templates/` | 实验卡、评估报告、决策记录模板 | 可用 |
+| `rd/paper/` | 论文计划、outline、claim ledger、引用规则、AlphaXiv AI disclosure、投稿检查 | `PROPOSED` |
 
 ## 入口
 

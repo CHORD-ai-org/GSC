@@ -4,9 +4,9 @@
 
 ## 索引
 
-| ID | 实验 | 领域 | 状态 | 分支 | 结果 |
-|---|---|---|---|---|---|
-| — | 还没有实验 | — | — | — | — |
+| ID | 实验 | 领域 | 状态 | 分支 | Claim | 结果 |
+|---|---|---|---|---|---|---|
+| — | 还没有实验 | — | — | — | — | — |
 
 ## 新建一个实验
 
@@ -15,7 +15,8 @@
    `experiments/RD-<domain>-<NNN>-<slug>/experiment.md`。
 3. 填完问题、假设、基线、指标、停止条件后再写代码。
 4. 开分支 `experiment/RD-<domain>-<NNN>-<slug>`（或使用 orx 生成的 `orx/<slug>`）。
-5. 运行后把结果、证据和决策写回 `experiment.md`，并更新本索引。
+5. 运行后把结果、证据、至少一个 durable output、Claim ID 和决策写回 `experiment.md`，
+   并更新本索引与 `../paper/CLAIM_LEDGER.md`。
 
 ## 规则
 

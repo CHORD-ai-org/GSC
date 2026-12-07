@@ -34,6 +34,13 @@ research/rd/
     README.md               # 小型 fixture 的许可、来源、版本规则
   reports/
     README.md               # 仓库内短报告索引
+  paper/
+    README.md               # 论文计划、AlphaXiv 规则、准备门
+    OUTLINE.md              # 论文结构、section ↔ domain ↔ claim
+    CLAIM_LEDGER.md         # claim ↔ experiment ↔ evidence
+    REFERENCES.md           # 引用规则与待检索主题
+    AI_DISCLOSURE.md        # AlphaXiv AI Track disclosure
+    SUBMISSION_CHECKLIST.md # 发布前检查与提交步骤
   decisions/
     README.md               # RD-D 决策索引
 ```
@@ -47,9 +54,10 @@ research/rd/
 4. **开分支**：git-only 实验用 `experiment/RD-<domain>-<NNN>-<slug>`；
    如果以后改用 OpenResearch 实验节点，用 `orx create-experiment` 生成的 `orx/<slug>`。
 5. **只改这个实验需要的东西**：提交代码，记录 commit；运行前 `git status --short` 必须为空。
-6. **运行并留证**：固定 run command，保存原始日志到项目 artifact，写结果表、代价、威胁与决策。
-7. **回写**：更新实验卡、`DOMAIN_INDEX.md`；跨领域决策进 `DECISION_LOG.md`；
-   失败或限制进 `KNOWN_ISSUES.md`。
+6. **运行并留证**：固定 run command，保存原始日志到项目 artifact，写结果表、代价、威胁与决策；
+   至少产出一个 durable output，并填 `Claim ID` / `Paper section`。
+7. **回写**：更新实验卡、`DOMAIN_INDEX.md`、`paper/CLAIM_LEDGER.md`；跨领域决策进
+   `DECISION_LOG.md`；失败或限制进 `KNOWN_ISSUES.md`。
 
 ## 4. 当前状态
 
@@ -58,6 +66,8 @@ research/rd/
 - **OpenResearch 实验树**：仍为空。这里先建的是 git 实验分支 `experiment/rd-foundation`；
   等 baseline run command 和第一个可证伪假设确定后，再决定是否建 orx 节点。
 - **已有设计稿**：领域 05 `CONTEXT_ASSEMBLY_DESIGN.md`，状态 `PROPOSED`，评审前不改代码。
+- **论文**：`paper/` 计划已建立；0 结果、0 引用、0 个 `SUPPORTED` claim、无 `paper.tex`。
+  目标是一篇 AlphaXiv 论文（默认 AI Track），不是 13 篇。提交前必须过 P0–P6。
 
 ## 5. 硬边界
 
@@ -66,6 +76,7 @@ research/rd/
 - 当前不引入向量数据库、图数据库、队列、微服务、自主抽取 / 验证 / 合并。
 - 不提交密钥、token、`.env`、用户原文、未脱敏数据或大体积原始日志。
 - 没有证据链接的「完成」不算完成；负结果也是结果，必须记录。
+- 没有 output 或没有 claim 映射的研究不能标 `ANSWERED`；没有 L4 证据不能写成论文效果结论。
 
 ## 6. 校验
 

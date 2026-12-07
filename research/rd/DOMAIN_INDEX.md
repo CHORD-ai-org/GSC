@@ -69,6 +69,22 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 
 来源：[`docs/rd-map/07-priorities-and-dependencies.md`](../../docs/rd-map/07-priorities-and-dependencies.md) §2 与 [`docs/rd-map/00-master-plan.md`](../../docs/rd-map/00-master-plan.md)。
 
+### 4.1 论文映射
+
+所有领域最终汇总为**一篇**论文。每个实验必须选一个 Claim ID；完整表在
+[`paper/CLAIM_LEDGER.md`](paper/CLAIM_LEDGER.md)。
+
+| 领域 | 论文 section | Claim |
+|---|---|---|
+| 01–03 | 3 Design / 6.1 | C1 |
+| 04 | 3.3 / 6.1 | C2 |
+| 05 / 11 | 5 / 6.2 | C3 |
+| 06 | 5.4 / 6.3 | C4 |
+| 07 / 08 | 3.6 / 6.3 | C5 |
+| 09 / 10 | 3.7 / 6.4 | C6 |
+| 12 | 5.7 / 6.5 | C7 |
+| 13 | 2 / 7 / 9 | C8（conceptual） |
+
 ## 5. 现在能开什么
 
 - **可以开始设计**：01 Model Decision Table、02 保留矩阵、03 Ingestion Envelope、04 Context Contract。

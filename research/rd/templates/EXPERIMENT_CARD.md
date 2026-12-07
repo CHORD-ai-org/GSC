@@ -78,7 +78,29 @@ Inference:
 
 <One of: promote / refute / inconclusive / repair / stop. Include the reason and the next experiment.>
 
-## 12. Seven-element task card (required before code for engineering slices)
+## 12. Outputs (required)
+
+Every experiment must produce at least one durable output. A chat message, a screenshot, or a demo is not enough.
+
+| Output | Type | Location | Status |
+|---|---|---|---|
+| <result summary> | result / negative result / contract / fixture / report / figure / table / tool | <repo path or artifact URL> | <draft / final / archived> |
+| <raw log> | log | <artifact path> | <available / restricted / lost> |
+
+- **Minimum:** at least one row with a real path and status.
+- **No output:** the experiment cannot be marked `ANSWERED`.
+
+## 13. Paper contribution (required)
+
+- **Claim ID:** <C? | NON-PAPER>
+- **Paper section:** <e.g. 6.2 / RQ2>
+- **Contribution:** <main result | supporting result | negative result | system contract | boundary>
+- **Evidence level:** <L0–L5>
+- **Figure/table target:** <Fig ? / Table ?>
+- **Why it matters to the paper:** <one sentence>
+- **If NON-PAPER:** <reason>
+
+## 14. Seven-element task card (required before code for engineering slices)
 
 1. **Purpose:** <real problem>
 2. **Scope:** <included>
@@ -88,9 +110,10 @@ Inference:
 6. **Minimum implementation:** <smallest working version>
 7. **Test method:** <command or manual check + expected result>
 
-## 13. Links
+## 15. Links
 
 - Domain map: `docs/rd-map/<file>.md`
+- Claim: `research/rd/paper/CLAIM_LEDGER.md`
 - Design / decision: `<link>`
 - Report: `<link>`
 - Artifact: `<link>`
