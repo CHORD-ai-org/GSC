@@ -2,7 +2,11 @@
 
 > Last updated: 2026-12-04
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **风格重构方案待确认（2026-12-06，`SITE_STYLE_REFACTOR_PLAN.md`，PROPOSED）**：按六张参考图
+> Status: **视觉转向 M1·M2 完成（2026-12-07，D-136）**：暗底 + 纸面。令牌翻成 `--paper #0b0b0b` 一套；
+> 十段各给不同近黑明度（0d–1a）靠明度差分层次；层边缘改 1px 亮发丝 + 下方暗线；层深由「压暗」改
+> 「位移 + 黑罩 0.72」；预览整块翻成 `#f2f1ec` 纸面、收束跳纸面收尾；内联 SVG 全部重着色。
+> 对比度审校 0 处低于 AA；接缝明度阶梯全部可见；25 张截图 0 错误 0 溢出。M3–M5 待做。
+> Prior: **风格重构方案待确认（2026-12-06，`SITE_STYLE_REFACTOR_PLAN.md`，PROPOSED）**：按六张参考图
 > 把官网从浅色编辑风转到暗底 + 浅纸面板；文案与交互不动。参考图与现状截图已归档到 `docs/site-refactor/`。
 > 三点待创始人确认：大块浅色是纸面板还是截图、全暗还是拼贴、素材 01 的用法。
 > Prior: **删读数与解释旁注（2026-12-06，D-135）**：首屏技术读数、底部 Scroll/标签行、预览说明句、

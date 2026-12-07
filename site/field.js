@@ -247,7 +247,7 @@
 
       // lattice: only edges whose both ends have settled
       if (t > 0.16) {
-        ctx.strokeStyle = '#D0CDC3';
+        ctx.strokeStyle = '#4e4e48';
         ctx.lineWidth = 0.7;
         for (const [ia, ib, delay] of this.links) {
           const l = clamp((pGrid - delay * 0.5) / 0.55);
@@ -306,7 +306,7 @@
       if (t > 0.8) {
         const a = smooth(clamp((t - 0.8) / 0.2));
         const { cx, cy } = this;
-        ctx.strokeStyle = '#171717';
+        ctx.strokeStyle = '#edebe4';
         ctx.lineWidth = 0.8;
         ctx.globalAlpha = a * 0.85;
         ctx.beginPath();
@@ -318,7 +318,7 @@
         ctx.beginPath();
         ctx.arc(cx, cy, 9, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = '#171717';
+        ctx.fillStyle = '#edebe4';
         ctx.beginPath();
         ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
         ctx.fill();
@@ -353,7 +353,7 @@
         p1: { x: w * 0.42, y: h * 0.02 },
         p2: { x: w * 1.04, y: h * 0.34 },
         width: h * 0.58,
-        alpha: 0.55,
+        alpha: 1,
         rows: 24,
         cols: 34,
       },
@@ -362,7 +362,7 @@
         p1: { x: w * 0.56, y: h * 0.98 },
         p2: { x: w * 1.02, y: h * 0.66 },
         width: h * 0.34,
-        alpha: 0.34,
+        alpha: 0.68,
         rows: 16,
         cols: 24,
       },
@@ -395,7 +395,7 @@
       };
 
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 0.6;
+      ctx.lineWidth = 1.1;
       ctx.globalAlpha = s.alpha;
 
       // ribs: across the sheet
@@ -808,13 +808,13 @@
       for (const el of depthSheets) {
         if (el.__top == null) continue;
         const top = el.__top - sy;
-        const cover = clamp(-top / (el.__h * 0.55));
+        const cover = clamp((-top - el.__h * 0.18) / (el.__h * 0.6));
         const enter = clamp((top - vh * 0.12) / (vh * 0.88));
         const shift = cover * 36 + enter * 26;
         el.style.transform = `translateY(${shift.toFixed(1)}px)`;
         // on a black ground the depth cue is the sheet sinking into the dark,
         // not a shadow: fade it out as the next sheet covers it
-        el.style.setProperty('--dim', (cover * 0.62 + enter * 0.1).toFixed(3));
+        el.style.setProperty('--dim', (cover * 0.72).toFixed(3));
       }
     }
 

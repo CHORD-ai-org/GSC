@@ -1836,3 +1836,20 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Alternatives:** 聚合支付（Ping++ 等）— 放弃，先直连；自动续费 — 延后，需代扣资质。
 - **Consequences:** 需 ICP 备案域名（7–20 天，最长项）；订单表需加 `amount_cny_fen` / `fx_rate`；`Channel` 域扩展。
 - **Status:** `PROPOSED` — 清单见 `WECHAT_ALIPAY_PLAN.md`，未开始实现。
+
+## D-136 — 视觉转向 M1·M2：暗底 + 纸面（2026-12-07）
+
+- **Decision:** 按 `SITE_STYLE_REFACTOR_PLAN.md` 完成 M1（令牌与全局底）与 M2（层暗化与边缘高光）。
+  ① 令牌翻转为 `--paper #0b0b0b` 等一套暗场值，另立 `--panel*` 纸面一套；② 全站段落换底色：
+  每段一个近黑但不同的明度（0d–1a），靠明度差而非投影分出层次；③ 层边缘改为 `1px` 亮发丝 +
+  下方暗线；④ 层深从「压暗」改成「位移 + 黑罩到 0.72」；⑤ 预览整块翻成纸面、收束跳到纸面收尾。
+- **Reasoning:** 暗底上投影与压暗视觉上是空的（黑上加深无从感知），必须换成「亮的东西浮在暗上」
+  才能读出层。浅色纸面板正好承接参照图 04/05/06 的亮块位置：不在暗底上加亮字，而是铺一整张纸。
+- **Alternatives:** ① 只把文字反白（否决：仍是暗卡阵，层次消失）；② 用高斯阴影维持层次（否决：
+  黑底不可见，且逐帧重绘昂贵）；③ 整站纯黑无分段差（否决：十段读成一块，层叠失效）。
+- **Consequences:** 每段底色都是硬编码的近黑值而非单一变量——牺牲一处改全站换来的可读层次；
+  纸面板内部的 `--ink` 等令牌在 `.panel` / `.closing` 作用域内就地翻转，内部组件无需改；
+  高光发丝依赖 `box-shadow` 的 `0 -1px`，若日后加 `border-radius` 顶部圆角需同步。
+- **Related:** `site/styles.css`（`:root` / `.sheet` / `.panel` / `.closing` / `.texture`）·
+  `site/index.html`（`.texture` 层 + 内联 SVG 重着色）· `site/field.js`（层深 / mesh 描边）· D-129..D-135。
+- **Status:** `DECIDED` — 2026-12-07。对比度 0 处低于 AA；接缝明度阶梯全部可见；25 张截图 0 错误 0 溢出。
