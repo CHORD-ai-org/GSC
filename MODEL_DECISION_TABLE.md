@@ -37,14 +37,14 @@ Scope: 7 个概念：Raw Information、Chunk、Structured Object、Context、Clu
 | 决策 | 代码 / 测试 |
 |---|---|
 | 统一 `items` + `item_content`；raw/object 前缀 | `server/persistence/schema.ts` §items / itemContent；`src/lib/items.ts` |
-| Raw 更新路径不开放内容字段 | `src/lib/items.ts` `editableFieldsFor`（raw 返回空）；`server/repo/items.ts` `updateItem` 只按 `fieldKeysFor` 打补丁 |
+| Raw 更新路径不开放内容字段 | `src/lib/items.ts` `editableFieldsForUpdate`（raw 返回空）；`server/repo/items.ts` `updateItem` 只按该策略打补丁；`RD-01-002` 已覆盖 4 个 Raw 类型 |
 | 类型不可变 | `UpdateItemBody` 没有 `type`；`updateItem` 不更新 `type` |
 | 关系唯一 + 端点 | `relations` 表唯一索引；`server/repo/relations.ts`；`roundtrip.test.ts` |
 | Cluster 多归属 + 防重复 | `cluster_members` 复合主键；`server/repo/clusters.ts` `addClusterMember`；`router.test.ts` `manages clusters and multi-homed members` |
 | Context 显式成员 + 防重复 | `context_members` 复合主键；`server/repo/contexts.ts` `addContextMember`；`roundtrip.test.ts` |
 | Meta Tag 定义/赋值/组/参数 | `server/persistence/schema.ts` tagDefinitions / tagValues / metaGroups / metaTagGroups / assignmentParams；`server/repo/tags.ts` |
 
-本实验新增 `server/persistence/model-invariants.test.ts`，把「一个 Structured Object 同时进两个 Cluster、一个 Context，并保留一条 `derived_from` 来源边」组合成一个测试；现有测试分别覆盖多归属、Context 成员和关系，但没有覆盖这个组合。
+本实验新增 `server/persistence/model-invariants.test.ts`，把「一个 Structured Object 同时进两个 Cluster、一个 Context，并保留一条 `derived_from` 来源边」组合成一个测试；现有测试分别覆盖多归属、Context 成员和关系，但没有覆盖这个组合。`RD-01-002` 追加 `server/persistence/item-type-invariants.test.ts`，覆盖全部 10 个类型，并验证 4 个 Raw 类型的正文无法通过更新路径覆盖。
 
 ## 4. 已知缺口
 

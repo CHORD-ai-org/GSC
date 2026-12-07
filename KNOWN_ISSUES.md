@@ -326,3 +326,15 @@ compose 起套后开发/模拟都不再碰 PGlite。
   加入批量导入/迁移路径，需要重新检查。
 - **全量套件有 1 个既有失败**：`integrations/gsc-push.test.ts` 在导入阶段 `SyntaxError`，
   0 test；其余 90 个文件 / 393 tests 通过，1 skipped。未改该文件。
+
+## 2026-12-07 — RD-01-002 的已知边界
+
+- **Raw 不可变已修复并覆盖 4 个类型**：`updateItem` 改用 `editableFieldsForUpdate`；预跑
+  4 个 Raw 失败，修复后 10/10 通过。PostgreSQL adapter 仍未验证。
+- **项目定义不再覆盖 Raw 原文**：`project_brief` 锚点改为 `object.concept`；旧 Raw 锚点生成
+  derived concept。生成的 concept 不会自动成为 Cluster 成员（旧锚点也没有）。
+- **invalid status transitions 未覆盖**：Raw → `superseded`、Object → `archived` 仍可能被
+  `updateItem` 接受；这是下一个 lifecycle 实验。
+- **全量套件只剩 1 个既有失败**：`integrations/gsc-push.test.ts` 导入期 `SyntaxError`；
+  91 个文件 / 403 tests 通过，1 skipped。
+- **C1 仍是 L3 / IN_PROGRESS**：全类型 + Raw 不可变是结构证据，不是 L4 对照或真实任务效果。

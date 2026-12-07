@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domain 01 first slice `RD-01-001` answered at L3; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domain 01 `RD-01-001` answered at L3; `RD-01-002` all-type/Raw-immutability answered at L3 and fixed a raw mutation + project-brief regression; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1232,6 +1232,35 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `integrations/gsc-push.test.ts` `SyntaxError`，未改该文件。`npm run rd:check` →
   1 experiment / 0 errors / 0 warnings；修正校验器以接受粗体 `**Claim ID:** C1` /
   `**Paper section:**`。
+
+### 2026-12-07 · 领域 01 全类型与 Raw 不可变（RD-01-002）
+
+- **Completed**：新增 `server/persistence/item-type-invariants.test.ts`，覆盖 4 个 Raw 类型 +
+  6 个 Structured Object 类型。预跑发现 4 个 Raw 类型都能通过 `fields` patch 覆盖正文；
+  根因是 `updateItem` 使用 `fieldKeysFor` 而不是 `editableFieldsForUpdate`。修复后 10/10 通过。
+  全量套件随后暴露 `project_brief` 把生成定义写入 Raw 锚点的冲突：定义卡改为
+  `object.concept`，旧 Raw 锚点改为生成 derived concept，原文不再被改写。
+- **Modified Files**：`server/persistence/item-type-invariants.test.ts`（新）、
+  `server/repo/items.ts`（字段策略）、`server/agent/project-brief.ts`（锚点类型）、
+  `server/repo/proposals.ts`（定义写入/legacy 路径）、`server/project_brief.test.ts`（期望更新）、
+  `research/rd/experiments/RD-01-002-all-types-invariants/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/DOMAIN_INDEX.md`、`MODEL_DECISION_TABLE.md`、`THINKING.md`、
+  `KNOWN_ISSUES.md`、`IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：Raw 内容在更新路径不可变是硬规则；项目定义属于 Structured Object，
+  不是 Raw；旧 Raw 锚点通过 `derived_from` 保留历史，不原地覆盖。C1 仍为 L3 / `IN_PROGRESS`。
+- **Assumptions**：PGlite；invalid cross-type status transitions 仍不在本片范围；全量套件的
+  `gsc-push` 导入失败仍是既有环境问题。
+- **Known Issues**：Raw 不可变已覆盖 4 个类型 + PGlite；PostgreSQL adapter 未验证；
+  Raw → `superseded` / Object → `archived` 的非法状态转换尚未测试/拦截；
+  `project_brief` 的新 concept 不会自动成为 Cluster 成员（旧锚点也没有），该行为保持现状。
+- **Next Steps**：做 invalid status transition 实验，或用 PostgreSQL adapter 补 C1 的 L4/L5。
+- **Verification**：预跑 `npm test -- server/persistence/item-type-invariants.test.ts`
+  → 4 failed / 6 passed（`c1fe9e0`）；修复后 → 10/10 passed（`2d1d50e`，11.06s）；
+  `npm run check` → `tsc --noEmit` 通过；全量 `npm test` → 91 files passed /
+  1 failed import / 1 skipped, 403 tests passed；失败仍为既有
+  `integrations/gsc-push.test.ts` `SyntaxError`。`npm run rd:check` → 2 experiments /
+  0 errors / 0 warnings。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

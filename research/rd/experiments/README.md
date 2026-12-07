@@ -1,12 +1,13 @@
 # Experiments
 
-当前实验数：**1**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**2**。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
 | ID | 实验 | 领域 | 状态 | 分支 | Claim | 结果 |
 |---|---|---|---|---|---|---|
 | `RD-01-001` | Model invariants and cross-membership identity | 01 | `ANSWERED` | `experiment/RD-01-001-model-invariants` | C1 | 1 test pass; L3 |
+| `RD-01-002` | Raw immutability and all item-type invariants | 01 | `ANSWERED` | `experiment/RD-01-002-all-types-invariants` | C1 | 10/10 pass; L3; fixed raw mutation |
 
 ## 新建一个实验
 

@@ -1,6 +1,6 @@
 # RD-01-002 — Raw immutability and all item-type invariants
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `01 — Information Modeling`
 Phase: `P01`
 Track: `engineering test + repair`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-01-002-all-types-invariants`
-Commit: `<sha before run>`
+Commit: `2d1d50e`（final fix; pre-fix test commit `c1fe9e0`）
 Run command: `npm test -- server/persistence/item-type-invariants.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite`
 
@@ -89,34 +89,42 @@ an object field update is ignored, or the status event is missing.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-01-002-all-types-invariants/result.md` | pending |
+| `local-2026-12-07-RD-01-002-01` | `c1fe9e0` | `result.md` §1–2 (pre-fix) | 4 failed / 6 passed |
+| `local-2026-12-07-RD-01-002-02` | `2d1d50e` | `result.md` | 10/10 passed |
 
 Observed:
 
-- pending.
+- Pre-fix: all four Raw types overwrote `content_text` with `MUTATED`; six object types passed.
+- Root cause: `updateItem` used `fieldKeysFor` instead of `editableFieldsForUpdate`.
+- Post-fix: 10/10 passed; full suite 403 passed / 1 skipped, with one pre-existing
+  `integrations/gsc-push.test.ts` import failure.
+- A second conflict surfaced: `project_brief` wrote generated text into a raw anchor; changed to a
+  generated `object.concept` + legacy `derived_from` path, so the original raw stays unchanged.
 
 Inference:
 
-- pending. Do not conclude before both pre-fix and post-fix runs are recorded.
+- Raw immutability holds across all four Raw types in the tested PGlite scenario; C1 stays L3.
 
 ## 11. Decision
 
-Pending: promote (all types pass), repair (fix field policy), or split lifecycle validation.
+Promote the field-policy fix; keep C1 `IN_PROGRESS` at L3. Next: invalid status-transition policy
+or a PostgreSQL adapter run.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| All-type invariant test | test | `server/persistence/item-type-invariants.test.ts` | ready |
-| Minimal update-path fix (if pre-fix fails) | code | `server/repo/items.ts` | pending |
-| Result summary | result | `research/rd/experiments/RD-01-002-all-types-invariants/result.md` | pending |
+| All-type invariant test | test | `server/persistence/item-type-invariants.test.ts` | final |
+| Update-path fix | code | `server/repo/items.ts` | final |
+| Project-brief raw-mutation repair | code | `server/agent/project-brief.ts` + `server/repo/proposals.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-01-002-all-types-invariants/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C1
 - **Paper section:** 3.2 / 6.1
 - **Contribution:** invariant evidence + bug fix
-- **Evidence level:** target L3
+- **Evidence level:** L3
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** it turns the Raw-immutability claim from prose into a tested
   boundary across all item types.

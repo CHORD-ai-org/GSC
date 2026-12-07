@@ -87,8 +87,9 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 
 ## 5. 现在能开什么
 
-- **已完成**：`RD-01-001` 的 Model Decision Table 与组合不变量测试通过（L3；C1 仍
-  `IN_PROGRESS`，覆盖 `object.concept` + PGlite）。
+- **已完成**：`RD-01-001` Model Decision Table + 组合不变量测试；`RD-01-002` 全 10 类型 +
+  Raw 不可变测试通过，并修掉 `updateItem` 覆盖 Raw 正文的 bug（L3；C1 仍 `IN_PROGRESS`，
+  仍 PGlite）。
 - **可以开始设计**：02 保留矩阵、03 Ingestion Envelope、04 Context Contract。
 - **可以并行准备**：06 的 20 条查询集、11 的 5 个任务与 rubric。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
