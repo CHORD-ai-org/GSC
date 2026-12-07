@@ -212,6 +212,15 @@ export async function listTagValues(
   return rows.map(valueDTO);
 }
 
+/** C1：标签值的原始行（归属判定用——owner 应以条目为准，见 router 的 ownerOnly 调用点）。 */
+export async function getTagValueRow(
+  db: Database,
+  id: string,
+): Promise<{ item_id: string | null; owner_id: string } | undefined> {
+  const [row] = await db.select({ item_id: tagValues.item_id, owner_id: tagValues.owner_id }).from(tagValues).where(eq(tagValues.id, id)).limit(1);
+  return row ?? undefined;
+}
+
 export async function setTagValueConfirmed(db: Database, id: string, confirmed: boolean, ownerId: string): Promise<TagValueDTO | undefined> {
   const [row] = await db.select().from(tagValues).where(eq(tagValues.id, id)).limit(1);
   if (!row || row.owner_id !== ownerId) return undefined;

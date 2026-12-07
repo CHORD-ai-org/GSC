@@ -6,7 +6,7 @@
 import type { Database } from '../persistence/client.ts';
 import type { Channel, OrderStatus } from '../repo/payments.ts';
 import {
-  getOrderByExternalId, grantCreditPack, grantEntitlement, markWebhookEvent, recordWebhookEvent,
+  getOrderByExternalId, getWebhookEvent, grantCreditPack, grantEntitlement, markWebhookEvent, recordWebhookEvent,
   revokeEntitlement, transitionOrder,
 } from '../repo/payments.ts';
 import type { WebhookEvent } from './provider.ts';
@@ -40,13 +40,26 @@ export async function handleWebhookEvent(
   db: Database,
   input: { channel: Channel; event: WebhookEvent; payloadHash: string },
 ): Promise<WebhookOutcome> {
-  const fresh = await recordWebhookEvent(db, {
-    channel: input.channel,
-    eventId: input.event.id,
-    type: input.event.type,
-    payloadHash: input.payloadHash,
-  });
-  if (!fresh) return { duplicated: true, effect: 'none' };
+  /* C5：重投语义。
+     原实现把失败事件标成 'failed' 后再抛；provider 重投同一 event id 时
+     recordWebhookEvent 返回非 fresh → 直接短路成 duplicated → 这笔支付永久丢失。
+     现在区分三态：
+       - 已 processed：真重复，回放 duplicated
+       - 已 failed   ：上次失败，允许重试（把状态重置为 received 再处理）
+       - 新事件      ：占位后处理 */
+  const prior = await getWebhookEvent(db, input.channel, input.event.id);
+  if (prior?.status === 'processed') return { duplicated: true, effect: 'none', userId: prior.user_id ?? undefined };
+  if (prior?.status === 'failed') {
+    await markWebhookEvent(db, input.channel, input.event.id, 'received');
+  } else {
+    const fresh = await recordWebhookEvent(db, {
+      channel: input.channel,
+      eventId: input.event.id,
+      type: input.event.type,
+      payloadHash: input.payloadHash,
+    });
+    if (!fresh) return { duplicated: true, effect: 'none' };
+  }
   try {
     const userId = userIdFromResource(input.event.resource);
     if (COMPLETED.has(input.event.type) && userId) {

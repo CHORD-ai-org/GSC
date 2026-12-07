@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { events, itemContent, items } from '../persistence/schema.ts';
 import { FIELD_KEYS } from '../../src/lib/itemFields.ts';
@@ -43,10 +43,22 @@ export function toDTO(row: ItemRow, content?: ContentRow): ItemDTO {
     origin: row.origin as Origin,
     source_label: row.source_label,
     status: row.status as Status,
+    version: row.version,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
     fields,
   };
+}
+
+/** C5：内部信号——条件更新命中 0 行（version 已被别人推进）。 */
+class VersionMiss extends Error {}
+
+/** C5：并发写冲突。router 映射成 409；不是「没找到」。 */
+export class ItemVersionConflictError extends Error {
+  constructor(readonly expected: number, readonly actual: number) {
+    super(`Item version conflict: expected ${expected}, actual ${actual}`);
+    this.name = 'ItemVersionConflictError';
+  }
 }
 
 function idFor(type: ItemType): string {
@@ -75,11 +87,15 @@ export async function listItemsPaged(
   filters: { type?: string; domain?: string; q?: string; cursor?: string; limit?: number; ids?: string[] } = {},
   // B2/F8: viewer scope applied in SQL *before* pagination so total/cursor
   // only describe rows the viewer can see. null/absent = unscoped.
-  scope: { visibleIds?: Set<string> | null } = {},
+  // C3: `visible` 是对应的 SQL 谓词（authz.visibleItemPredicate）——首选形态，
+  // 不再把可见 id 拉回进程再拼 IN(...)（1 万条时那是几千个参数）。
+  scope: { visibleIds?: Set<string> | null; visible?: SQL | null } = {},
 ): Promise<ItemPage> {
   const limit = Math.min(Math.max(filters.limit ?? 50, 1), 200);
   const baseConditions = [notDeleted()];
-  if (scope.visibleIds) {
+  if (scope.visible) {
+    baseConditions.push(scope.visible);
+  } else if (scope.visibleIds) {
     // Empty visible set must match nothing (postgres rejects `IN ()`).
     baseConditions.push(scope.visibleIds.size > 0 ? inArray(items.id, [...scope.visibleIds]) : sql`1 = 0`);
   }
@@ -215,27 +231,55 @@ export async function updateItem(
   db: Database,
   id: string,
   body: UpdateItemBody,
-  opts: { actor?: 'user' | 'agent' | 'system'; via?: string } = {},
+  opts: {
+    actor?: 'user' | 'agent' | 'system';
+    via?: string;
+    /** C5：客户端看到的版本。传了就是严格乐观锁（冲突 → ItemVersionConflictError）；不传则内部重试保 last-write-wins。 */
+    expectedVersion?: number;
+  } = {},
 ): Promise<ItemDTO | undefined> {
-  const current = await getItem(db, id);
-  if (!current) return undefined;
+  /* C5：乐观锁。原实现是 getItem → 拼新值 → update，中间没有版本条件：
+     两个并发 PATCH 后写覆盖先写，静默丢更新，正文与事件表还能不一致。
+     现在条件更新带 version，更新 0 行即冲突。 */
+  /* 契约里把它放在 body.expected_version；opts 版本供内部调用（提案应用等）直传。 */
+  const expected = opts.expectedVersion ?? body.expected_version;
+  const STRICT = expected !== undefined;
+  const MAX_ATTEMPTS = STRICT ? 1 : 20;
+  let attempt = 0;
+  while (attempt < MAX_ATTEMPTS) {
+    attempt += 1;
+    const current = await getItem(db, id);
+    if (!current) return undefined;
+    if (STRICT && current.version !== expected) {
+      throw new ItemVersionConflictError(expected as number, current.version);
+    }
+    const now = new Date();
+    const applied = await applyUpdate(db, id, current, body, now, opts);
+    if (applied) return getItem(db, id);
+    /* 严格模式：抢输就报冲突。不做 LWW——客户端明确要求版本校验时，悄悄覆盖是违背契约。 */
+    if (STRICT) {
+      const latest = await getItem(db, id);
+      throw new ItemVersionConflictError(expected as number, latest?.version ?? current.version + 1);
+    }
+  }
+  /* 无版本号（非 STRICT）的重试次数已用完——说明这段时间一直有人在写。
+     这时**不能**报冲突：客户端没传 expected_version，它没有冲突的概念，报 409 是错的。
+     Last-write-wins：不带版本条件落盘一次，并如实记一条事件说「有竞争写」。 */
+  const latest = await getItem(db, id);
+  if (!latest) return undefined;
   const now = new Date();
-  // O1-4/B3: items + content + events commit or roll back together.
   await db.transaction(async (tx) => {
     const t = tx as unknown as Database;
-    await t
-      .update(items)
-      .set({
-        title: body.title ?? current.title,
-        domain: body.domain ?? current.domain,
-        origin: body.origin ?? current.origin,
-        source_label: body.source_label ?? current.source_label,
-        status: (body.status ?? current.status) as Status,
-        updated_at: now,
-      })
-      .where(eq(items.id, id));
-
-    const editable = fieldKeysFor(current.type);
+    await t.update(items).set({
+      title: body.title ?? latest.title,
+      domain: body.domain ?? latest.domain,
+      origin: body.origin ?? latest.origin,
+      source_label: body.source_label ?? latest.source_label,
+      status: (body.status ?? latest.status) as Status,
+      version: latest.version + 1,
+      updated_at: now,
+    }).where(eq(items.id, id));
+    const editable = fieldKeysFor(latest.type);
     const patch: Record<string, string | null> = {};
     for (const key of editable) {
       if (body.fields && key in body.fields) patch[key] = body.fields[key] ?? null;
@@ -248,15 +292,69 @@ export async function updateItem(
       item_id: id,
       at: now,
       actor: opts.actor ?? 'user',
-      action: body.status && body.status !== current.status ? 'status_changed' : 'updated',
-      detail: (Object.keys(body).length > 0
-        ? Object.entries(body).flatMap(([k, v]) =>
-            k === 'fields' && v && typeof v === 'object' ? Object.keys(v as object).map((fk) => `fields.${fk}`) : [k],
-          ).join(', ')
-        : 'updated') + (opts.via ? ` | via proposal ${opts.via}` : ''),
+      action: 'updated',
+      detail: 'concurrency_retry_exhausted (last-write-wins)',
     });
   });
   return getItem(db, id);
+}
+
+/**
+ * C5：一次条件更新（带 version 谓词）。返回 false = 有人抢先写了，调用方决定重试或报冲突。
+ * 条目行、正文、事件在同一个事务里：要么全成，要么全不成。
+ */
+async function applyUpdate(
+  db: Database,
+  id: string,
+  current: ItemDTO,
+  body: UpdateItemBody,
+  now: Date,
+  opts: { actor?: 'user' | 'agent' | 'system'; via?: string },
+): Promise<boolean> {
+  try {
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Database;
+      const rows = await t
+        .update(items)
+        .set({
+          title: body.title ?? current.title,
+          domain: body.domain ?? current.domain,
+          origin: body.origin ?? current.origin,
+          source_label: body.source_label ?? current.source_label,
+          status: (body.status ?? current.status) as Status,
+          version: current.version + 1,
+          updated_at: now,
+        })
+        .where(and(eq(items.id, id), eq(items.version, current.version)))
+        .returning({ id: items.id });
+      if (rows.length === 0) throw new VersionMiss();
+
+      const editable = fieldKeysFor(current.type);
+      const patch: Record<string, string | null> = {};
+      for (const key of editable) {
+        if (body.fields && key in body.fields) patch[key] = body.fields[key] ?? null;
+      }
+      if (Object.keys(patch).length > 0) {
+        await t.update(itemContent).set(patch).where(eq(itemContent.item_id, id));
+      }
+      await t.insert(events).values({
+        id: `evt_${randomUUID()}`,
+        item_id: id,
+        at: now,
+        actor: opts.actor ?? 'user',
+        action: body.status && body.status !== current.status ? 'status_changed' : 'updated',
+        detail: (Object.keys(body).length > 0
+          ? Object.entries(body).flatMap(([k, v]) =>
+              k === 'fields' && v && typeof v === 'object' ? Object.keys(v as object).map((fk) => `fields.${fk}`) : [k],
+            ).join(', ')
+          : 'updated') + (opts.via ? ` | via proposal ${opts.via}` : ''),
+      });
+    });
+    return true;
+  } catch (e) {
+    if (e instanceof VersionMiss) return false;
+    throw e;
+  }
 }
 
 export async function itemExists(db: Database, id: string): Promise<boolean> {

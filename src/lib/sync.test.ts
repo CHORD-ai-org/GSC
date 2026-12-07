@@ -6,7 +6,7 @@ function fixture(): ExportSource {
   const doc: ItemDetailBundle = {
     item: {
       id: 'itm_doc1', type: 'raw.document', title: 'Paper on chunking', domain: 'knowledge',
-      origin: 'import', source_label: 'arxiv', status: 'active',
+      origin: 'import', source_label: 'arxiv', status: 'active', version: 1,
       created_at: '2026-11-18T10:00:00Z', updated_at: '2026-11-18T11:00:00Z',
       fields: { content_text: 'Chunking beats long context.' },
     },
@@ -18,7 +18,7 @@ function fixture(): ExportSource {
   const concept: ItemDetailBundle = {
     item: {
       id: 'itm_con1', type: 'object.concept', title: 'Context window', domain: 'knowledge',
-      origin: 'user', source_label: '', status: 'draft',
+      origin: 'user', source_label: '', status: 'draft', version: 1,
       created_at: '2026-11-18T10:05:00Z', updated_at: '2026-11-18T10:05:00Z',
       fields: { definition: 'The span of tokens a model can attend to.' },
     },

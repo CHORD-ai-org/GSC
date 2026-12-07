@@ -9,6 +9,8 @@ export const items = pgTable('items', {
   source_label: text('source_label').notNull().default(''),
   status: text('status').notNull().default('draft'),
   owner_id: text('owner_id').notNull().default('usr_local'),
+  /* C5：乐观锁版本。并发 PATCH 靠它分辨谁先到；没有它后写会静默覆盖先写。 */
+  version: integer('version').notNull().default(1),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
   deleted_at: timestamp('deleted_at', { withTimezone: true }),
@@ -221,6 +223,8 @@ export const itemMetaParams = pgTable('item_meta_params', {
 /* GSC 对话（G7）骨架（0015）：对话与消息。消息块/任务/管线随 G7 Step 1 补。 */
 export const conversations = pgTable('conversations', {
   id: text('id').primaryKey(),
+  /* C1：对话是产品级隐私面——必须归属，否则按 id 谁都能读别人的整段对话。 */
+  owner_id: text('owner_id'),
   title: text('title').notNull().default(''),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
   /* G7 乐观锁（0016）。 */
@@ -298,16 +302,16 @@ export const taskEvents = pgTable('task_events', {
   at: timestamp('at', { withTimezone: true }).notNull(),
 }, (t) => [index('task_events_task_idx').on(t.task_id, t.at)]);
 
+/* C5: 幂等键。stored_key = sha256(viewerId|key|endpoint)，跨租户不互撞。
+   status/body 可空 = 已占位、仍在执行（并发同键的第二个请求会看到这个状态）。 */
 export const idempotencyKeys = pgTable('idempotency_keys', {
-  key: text('key').notNull(),
-  endpoint: text('endpoint').notNull(),
+  stored_key: text('stored_key').primaryKey(),
+  source_endpoint: text('source_endpoint').notNull(),
   request_hash: text('request_hash').notNull(),
-  status: integer('status').notNull(),
-  body: text('body').notNull(),
+  status: integer('status'),
+  body: text('body'),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
-}, (table) => ({
-  pk: primaryKey({ columns: [table.key, table.endpoint] }),
-}));
+});
 
 export const sourceSnapshots = pgTable('source_snapshots', {
   id: text('id').primaryKey(),
@@ -332,6 +336,8 @@ export const sourceSnapshots = pgTable('source_snapshots', {
 
 export const captureTasks = pgTable('capture_tasks', {
   id: text('id').primaryKey(),
+  /* C1：采集任务必须归属——没有这一列时任何人能读任何人抓回来的正文。 */
+  owner_id: text('owner_id'),
   source_id: text('source_id'),
   kind: text('kind').notNull().default('web'),
   url: text('url').notNull().default(''),
@@ -425,6 +431,8 @@ export const paymentOrders = pgTable('payment_orders', {
 export const paymentWebhookEvents = pgTable('payment_webhook_events', {
   id: text('id').notNull(),
   channel: text('channel').notNull(),
+  /* C5: 解析出的受益租户——失败重投时用来认领 */
+  user_id: text('user_id'),
   type: text('type').notNull(),
   payload_hash: text('payload_hash').notNull(),
   status: text('status').notNull(),

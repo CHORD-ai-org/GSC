@@ -3,7 +3,7 @@
  * Channel domain reserves 'usdt'; only 'paypal' is produced by the current code.
  */
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { creditPacks, entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
 import { desc, lt } from 'drizzle-orm';
@@ -93,7 +93,21 @@ export function recordWebhookEvent(
   }).onConflictDoNothing().returning({ id: paymentWebhookEvents.id }).then((rows) => rows.length > 0);
 }
 
-export function markWebhookEvent(db: Database, channel: Channel, eventId: string, status: 'processed' | 'failed') {
+/** C5: 读一条已有 webhook 事件（重投判三态用）。 */
+export async function getWebhookEvent(
+  db: Database,
+  channel: Channel,
+  eventId: string,
+): Promise<{ status: string; user_id: string | null } | undefined> {
+  const [row] = await db
+    .select({ status: paymentWebhookEvents.status, user_id: paymentWebhookEvents.user_id })
+    .from(paymentWebhookEvents)
+    .where(and(eq(paymentWebhookEvents.channel, channel), eq(paymentWebhookEvents.id, eventId)))
+    .limit(1)
+  return row ?? undefined
+}
+
+export function markWebhookEvent(db: Database, channel: Channel, eventId: string, status: 'received' | 'processed' | 'failed') {
   return db.update(paymentWebhookEvents).set({ status }).where(and(
     eq(paymentWebhookEvents.channel, channel),
     eq(paymentWebhookEvents.id, eventId),
@@ -173,11 +187,19 @@ export async function appendUsage(
 }
 
 /** Sum of metered usage since the active period started (BT bytes / AC units). */
-export function usageSince(db: Database, userId: string, since: Date, kind: 'bt' | 'ac') {
-  return db.select().from(usageLedger).where(and(
-    eq(usageLedger.user_id, userId),
-    eq(usageLedger.kind, kind),
-  )).then((rows) => rows.filter((r) => r.created_at >= since).reduce((sum, r) => sum + r.amount, 0));
+export async function usageSince(db: Database, userId: string, since: Date, kind: 'bt' | 'ac') {
+  /* C2: 在 SQL 里聚合。原实现把该用户**全部**用量行读进内存再 filter 求和，
+     而这条查询在每个鉴权请求的配额闸门上都跑一次——是条与数据量无关的常数税。
+     现在走 (user_id, kind, created_at) 索引做一次范围扫描。 */
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(${usageLedger.amount}), 0)::int` })
+    .from(usageLedger)
+    .where(and(
+      eq(usageLedger.user_id, userId),
+      eq(usageLedger.kind, kind),
+      gte(usageLedger.created_at, since),
+    ));
+  return Number(row?.total ?? 0);
 }
 
 export function putProviderPrice(
@@ -258,6 +280,40 @@ export async function listCreditPacks(db: Database, userId: string) {
   return db.select().from(creditPacks).where(eq(creditPacks.user_id, userId));
 }
 
+
+/**
+ * C2: 配额闸门要的两个数（AC 可用余额、BT 是否超限），一次查询解决。
+ *
+ * 原实现每请求要 getAcBalance（entitlement + pack + usage 三条）再单独 getEntitlement
+ * 再 usageSince('bt')——认证用户每个请求 4 次往返，而且 usage 是内存求和。
+ *
+ * 前提：没有 entitlement = free plan（500 AC / 30 天），这时 bt 永不超过（free 无 BT 配额）。
+ * 返回 null = 未超限；'ac' / 'bt' = 超了哪一项。
+ */
+export async function quotaLimit(db: Database, userId: string): Promise<'ac' | 'bt' | null> {
+  const now = new Date();
+  const free = PLANS.free;
+  const freeStart = new Date(now.getTime() - free.periodDays * 86_400_000);
+
+  const [entRows, packRows] = await Promise.all([
+    db.select().from(entitlements).where(and(eq(entitlements.user_id, userId), eq(entitlements.status, 'active'))).limit(1),
+    db.select().from(creditPacks).where(and(eq(creditPacks.user_id, userId), eq(creditPacks.status, 'active'))),
+  ]);
+  const ent = entRows[0] ?? null;
+  const pack = packRows.reduce((sum, r) => sum + Math.max(0, r.granted_ac - r.used_ac), 0);
+
+  const since = ent ? ent.period_start : freeStart;
+  const [acUsed, btUsed] = await Promise.all([
+    usageSince(db, userId, since, 'ac'),
+    ent ? usageSince(db, userId, since, 'bt') : Promise.resolve(0),
+  ]);
+
+  const acAllowance = ent ? ent.ac_allowance : free.ac;
+  const available = Math.max(0, acAllowance - acUsed) + pack;
+  if (available <= 0) return 'ac';
+  if (ent && btUsed >= ent.bt_allowance_bytes) return 'bt';
+  return null;
+}
 
 /* B — balance and usage queries. Three balances stay separate on purpose:
    a subscription allowance resets, a purchased pack does not. */

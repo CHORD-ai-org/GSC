@@ -4,7 +4,7 @@
  * reclaimed so an interrupted worker recovers cleanly.
  */
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { captureTasks } from '../persistence/schema.ts';
 
@@ -13,12 +13,14 @@ export type TaskRow = typeof captureTasks.$inferSelect;
 
 export async function createTask(
   db: Database,
-  input: { sourceId?: string | null; kind: string; url: string },
+  input: { sourceId?: string | null; kind: string; url: string; ownerId?: string },
 ): Promise<TaskRow> {
   const id = `tsk_${randomUUID()}`;
   const now = new Date();
   await db.insert(captureTasks).values({
     id,
+    /* C1：采集任务必须归属到创建者，否则列表会跨租户。 */
+    owner_id: input.ownerId ?? 'usr_local',
     source_id: input.sourceId ?? null,
     kind: input.kind,
     url: input.url,
@@ -39,8 +41,9 @@ export async function getTask(db: Database, id: string): Promise<TaskRow | undef
   return row;
 }
 
-export async function listTasks(db: Database, limit = 50): Promise<TaskRow[]> {
-  return db.select().from(captureTasks).limit(limit);
+export async function listTasks(db: Database, ownerId: string, limit = 50): Promise<TaskRow[]> {
+  /* C1：只列自己的采集任务（没有归属列时这里任何人都看全库）。 */
+  return db.select().from(captureTasks).where(eq(captureTasks.owner_id, ownerId)).orderBy(desc(captureTasks.created_at)).limit(limit);
 }
 
 /** Atomically claim the oldest pending task (guarded flip: only if still pending). */

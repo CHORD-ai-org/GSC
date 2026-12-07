@@ -95,6 +95,8 @@ export type ItemDTO = {
   origin: Origin;
   source_label: string;
   status: Status;
+  /** C5：乐观锁版本。PATCH 带上它即严格校验，冲突返回 409。 */
+  version: number;
   created_at: string;
   updated_at: string;
   fields: ItemFields;
@@ -110,6 +112,8 @@ export type CreateItemBody = {
 };
 
 export type UpdateItemBody = {
+  /** C5：可选严格乐观锁。带上就按版本校验，不带则服务端重试保 last-write-wins。 */
+  expected_version?: number;
   title?: string;
   domain?: Domain;
   origin?: Origin;

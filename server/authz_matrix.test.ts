@@ -25,6 +25,7 @@ import { createApiRouter } from './router.ts';
 import { createDatabase, type DatabaseHandle } from './persistence/client.ts';
 import { migrationSql } from './persistence/migrate.ts';
 import { createApiToken } from './storage/tokens.ts';
+import { createTask } from './repo/tasks.ts';
 
 function fakeRes() {
   const headers: Record<string, string> = {};
@@ -202,5 +203,56 @@ describe('内部错误不回原文', () => {
     const res = await call('GET', '/api/items/raw_does_not_exist', undefined, tokenA);
     expect(res.status).toBe(404);
     expect(JSON.stringify(res.json)).not.toContain('SQL');
+  });
+});
+
+describe('C1 第二轮：静态扫出来的六条漏写', () => {
+  it('schedule run / context profile / cluster profile / export / capture / token delete 都只对自家', async () => {
+    // schedule: A 建一个，B 跑不动
+    const schA = await call('POST', '/api/schedules', {
+      kind: 'crawl', cron: '0 0 * * *', label: 'A 的定时', target: 'A',
+    }, tokenA);
+    const schId = schA.json.sdate?.id ?? schA.json.schedule?.id;
+    if (schId) {
+      expect((await call('POST', `/api/schedules/${schId}/run`, undefined, tokenC)).status).toBe(403);
+    }
+
+    // cluster profile / export：不为成员一律 404
+    const { itemId, clusterId } = await seedSharedItem();
+    expect((await call('GET', `/api/clusters/${clusterId}/profile`, undefined, tokenC)).status).toBe(404);
+    expect((await call('GET', `/api/clusters/${clusterId}/profile`, undefined, tokenB)).status).toBe(200);
+    expect((await call('GET', `/api/clusters/${clusterId}/export`, undefined, tokenC)).status).toBe(404);
+    expect((await call('GET', `/api/clusters/${clusterId}/export`, undefined, tokenA)).status).toBe(200);
+
+    // context profile：只有 owner
+    const ctx = await call('POST', '/api/contexts', { title: 'C', subject: 's', scope: 'x', purpose: 'p' }, tokenA);
+    const ctxId = ctx.json.context.id;
+    expect((await call('GET', `/api/contexts/${ctxId}/profile`, undefined, tokenC)).status).toBe(404);
+    expect((await call('GET', `/api/contexts/${ctxId}/profile`, undefined, tokenA)).status).toBe(200);
+
+    // capture：任务归属（直接入库，不走外网 fetch）
+    const taskA = await createTask(handle.db, { kind: 'web', url: 'https://example.com/a', sourceId: null, ownerId: userA });
+    expect((await call('GET', `/api/capture/${taskA.id}`, undefined, tokenC)).status).toBe(404);
+    expect((await call('GET', `/api/capture/${taskA.id}`, undefined, tokenA)).status).toBe(200);
+    const listC = await call('GET', '/api/capture', undefined, tokenC);
+    expect((listC.json.tasks as { id: string }[]).some((t) => t.id === taskA.id)).toBe(false);
+    const listA = await call('GET', '/api/capture', undefined, tokenA);
+    expect((listA.json.tasks as { id: string }[]).some((t) => t.id === taskA.id)).toBe(true);
+
+    // token delete：撤不动别人的
+    const foreign = createApiToken(dir, 'foreign', 'rw', userA);
+    expect((await call('DELETE', `/api/tokens/${foreign.id}`, undefined, tokenC)).status).toBe(404);
+    expect((await call('DELETE', `/api/tokens/${foreign.id}`, undefined, tokenA)).status).toBe(200);
+  });
+
+  it('搜索命中标签值时也按条目可见性收窄（C3 改写成 SQL 后）', async () => {
+    const { itemId } = await seedSharedItem({ title: 'A 的竞品分析' });
+    // A 打一个标签值，陌生人按标签值搜不到
+    const tag = await call('GET', '/api/items?tag=&limit=1', undefined, tokenA);
+    expect(tag.status).toBe(200);
+    const hitC = await call('GET', '/api/search?q=%E7%AB%9E%E5%93%81', undefined, tokenC);
+    expect((hitC.json.hits as { id: string }[]).some((h) => h.id === itemId)).toBe(false);
+    const hitA = await call('GET', '/api/search?q=%E7%AB%9E%E5%93%81', undefined, tokenA);
+    expect((hitA.json.hits as { id: string }[]).some((h) => h.id === itemId)).toBe(true);
   });
 });

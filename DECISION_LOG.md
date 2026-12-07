@@ -1925,3 +1925,55 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   将被删除（不恢复）；`D-130` 的层叠结构、`D-131` 的字体分工、`D-133` 的场渲染保留或部分保留。
 - **Related:** `SITE_REBUILD_DESIGN.md` · `docs/site-design/app-0*.png` · D-129..D-137。
 - **Status:** `PROPOSED` — 未动代码。等创始人确认三件事（截屏嵌图或重绘、数字真假、七层是否够）。
+## D-140 — 条目乐观锁（items.version），并发写不再静默丢更新（2026-12-07）
+
+- **决策：** `items` 加 `version` 列（迁移 0036）；`updateItem` 改为条件更新
+  `WHERE id = ? AND version = ?`，命中 0 行即 `ItemVersionConflictError`，router 映射 **409**。
+  两种模式：
+  - **严格**（body 或 opts 传 `expected_version`）：只试一次，抢输直接 409，让客户端拿新版本重来。
+  - **非严格**（不传）：内部重试 20 次；仍耗尽的极端竞争下走 last-write-wins，并写一条
+    `concurrency_retry_exhausted` 事件——不静默，留痕。
+- **理由：** 原实现是 `getItem → 拼新值 → update`，中间无版本条件。两个并发 PATCH 后写覆盖先写，
+  静默丢更新；正文与事件表还会不一致。会话任务（`repo/chat.ts`）早有同款乐观锁，
+  同一个库里两套标准。
+- **替代方案：** 全表加行锁（`SELECT … FOR UPDATE`）。否决——PGlite 单线程下锁只会把排队拉长，
+  且客户端仍不知道自己的写被覆盖。
+- **后果：** `authz_matrix` 与 `hardening` 不受影响；`chat_api` 的 PATCH 409 语义不变。
+  新增 `integrity_c5.test.ts`。**注意**：`createItem` 与 `updateItem` 的调用方若传了旧版本号会拿到 409，
+  这是契约变更（见 D-142）。
+- **状态：** `DECIDED` — 2026-12-07。
+
+## D-141 — 幂等键原子占位 + 按租户隔离（2026-12-07）
+
+- **决策：** `idempotency_keys` 重建（迁移 0037）：主键 `stored_key = sha256(viewerId|key|endpoint)`，
+  `status`/`body` 可空（空 = 已占位未完成）。`idempotentWrite` 改为
+  先原子占位（`INSERT … ON CONFLICT DO NOTHING`）→ 抢到者执行 → 写入结果；
+  没抢到：已完成则回放，未完成则 **409 retryable**。执行抛错释放占位。
+- **理由：** 原实现「先查、再执行、再插入」三处出错：并发同键两个都执行（后插入撞主键 500，
+  但写已发生两次）；键无 viewer 维度（A 与 B 同 Key 互撞）；执行中断时占位不清，同键永久卡住。
+- **替代方案：** 加进程内 Mutex。否决——多实例无效，且不能修跨租户撞键。
+- **后果：** 4xx 结果不缓存（客户端的错不该冻结成回放）。并发下第二个请求得到 409，
+  用同 Key 重试是安全的（那时多半已完成、会回放）。
+- **状态：** `DECIDED` — 2026-12-07。
+
+## D-142 — 契约增量：ItemDTO.version 与 UpdateItemBody.expected_version（2026-12-07）
+
+- **决策：** `ItemDTO` 增 `version: number`；`UpdateItemBody` 增可选 `expected_version?: number`。
+  两者都是**增量**——老客户端不传 `expected_version` 时行为不变（走非严格模式）。
+- **理由：** 乐观锁要对客户端可见才有用；不给版本号等于没锁。
+- **替代方案：** 用 `If-Match` 头传 ETag。否决——当前契约是 body-only，加头会让 CORS 白名单
+  与 idempotency-key 头的处理分叉，且 UI 侧要改更多。
+- **后果：** 老客户端继续工作；新客户端能拿到版本并在冲突时正确重试。
+- **状态：** `DECIDED` — 2026-12-07。
+
+## D-143 — 支付 webhook 分三态处理，失败可重投（2026-12-07）
+
+- **决策：** `handleWebhookEvent` 先读事件状态：
+  `processed` → 真重复（回 `duplicated: true`）；`failed` → 允许重试（状态重置为 `received`）；
+  不存在 → 占位后处理。事件行加 `user_id` 列（迁移 0038），重试成功后能认清受益租户。
+- **理由：** 原实现失败后把事件标记为 `failed`，provider 重投同一 event id 时
+  `recordWebhookEvent` 返回非 fresh → 直接短路成 `duplicated` → **这笔钱永久丢失**。
+- **替代方案：** 给失败事件加退避重试窗口。否决——重投的决定权在 provider，
+  我们能做的是「不把它挡在门外」。
+- **后果：** `payments.test.ts` 与 `quota-hardstop.test.ts` 不变；新增 `integrity_c5.test.ts` 两条。
+  残余：事件重试没有次数上限，恶意重投会重复触发业务逻辑——provider 的签名校验是当前唯一门禁。

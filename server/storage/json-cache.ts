@@ -11,6 +11,7 @@
  * - mtime 变化即失效，所以「别处改了文件」不会被长期无视。
  */
 import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const TTL_MS = 1_000;
 
@@ -18,16 +19,27 @@ type Entry = { value: unknown; mtimeMs: number; loadedAt: number };
 
 const entries = new Map<string, Entry>();
 
+/**
+ * 缓存键必须是规范绝对路径。
+ * 2026-12-07 真踩过：调用方一处用相对路径 `.data/x/api-tokens.json`、另一处用
+ * `dirname(resolve(...))` 的绝对路径——同一文件被缓存成两份，写侧只失效了相对键，
+ * 读侧在 TTL 内继续拿旧 token，测试直接 401。
+ */
+function canonical(file: string): string {
+  return resolve(file);
+}
+
 export function readJsonFileCached<T>(file: string, fallback: T): T {
+  const key = canonical(file);
   const now = Date.now();
-  const hit = entries.get(file);
+  const hit = entries.get(key);
   if (hit && now - hit.loadedAt < TTL_MS) return hit.value as T;
 
-  let mtimeMs = 0;
+  let mtimeMs: number;
   try {
-    mtimeMs = statSync(file).mtimeMs;
+    mtimeMs = statSync(key).mtimeMs;
   } catch {
-    entries.delete(file);
+    entries.delete(key);
     return fallback;
   }
   if (hit && hit.mtimeMs === mtimeMs) {
@@ -35,15 +47,15 @@ export function readJsonFileCached<T>(file: string, fallback: T): T {
     return hit.value as T;
   }
   try {
-    const value = JSON.parse(readFileSync(file, 'utf8')) as T;
-    entries.set(file, { value, mtimeMs, loadedAt: now });
+    const value = JSON.parse(readFileSync(key, 'utf8')) as T;
+    entries.set(key, { value, mtimeMs, loadedAt: now });
     return value;
   } catch {
-    entries.delete(file);
+    entries.delete(key);
     return fallback;
   }
 }
 
 export function invalidateJsonCache(file: string): void {
-  entries.delete(file);
+  entries.delete(canonical(file));
 }

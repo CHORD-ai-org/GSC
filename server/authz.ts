@@ -9,7 +9,7 @@
  * Everything here crosses the same seam callers and tests use: build one
  * Authz per request with `createAuthz(config, db, viewerId)`.
  */
-import { eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Config } from './config.ts';
 import type { Database } from './persistence/client.ts';
 import { clusterMembers, clusters, contexts, items, shares } from './persistence/schema.ts';
@@ -38,6 +38,12 @@ export type Authz = {
   /** viewer 可见的分组/上下文 id；null = 不过滤（搜索按分组/上下文分组用）。 */
   visibleClusterIds(): Promise<Set<string> | null>;
   visibleContextIds(): Promise<Set<string> | null>;
+  /**
+   * 给定有限个 id（客户端最多给 200 个），返回其中可见的那些；null = 不过滤。
+   * C3：events / relations 这类「客户端给 id」的端点用它——原实现为了过 200 个 id
+   * 要把整表可见 id 拉回进程。
+   */
+  filterVisibleIds(ids: string[]): Promise<Set<string> | null>;
   /** null = invisible (deny 404); otherwise the viewer's role on the cluster */
   clusterRole(clusterId: string): Promise<ClusterRole | null>;
   /** G9：按类别取共享角色（owner 概念只在 cluster；其他类别由各自的 scope 决定） */
@@ -114,6 +120,32 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
   }
 
   /** 泛化入口：任何类别的共享角色都从这里取，权限代码不分类别。 */
+  /**
+   * C3：有限 id 集的可见性判定。一次查询解决，不拉全表。
+   * 语义与 visibleItemIds().has() 等价——owner 或所在分组共享给 viewer。
+   */
+  async function filterVisibleIds(ids: string[]): Promise<Set<string> | null> {
+    if (unrestricted) return null;
+    const visible = new Set<string>();
+    if (ids.length === 0) return visible;
+    const ownedRows = await db
+      .select({ id: items.id })
+      .from(items)
+      .where(and(inArray(items.id, ids), eq(items.owner_id, viewerId)));
+    for (const row of ownedRows) visible.add(row.id);
+    const sharedRows = await db
+      .select({ id: clusterMembers.item_id })
+      .from(clusterMembers)
+      .innerJoin(shares, and(
+        eq(shares.scope_type, 'cluster'),
+        eq(shares.scope_id, clusterMembers.cluster_id),
+        eq(shares.user_id, viewerId),
+      ))
+      .where(inArray(clusterMembers.item_id, ids));
+    for (const row of sharedRows) visible.add(row.id);
+    return visible;
+  }
+
   async function scopeRole(scopeType: ScopeType, scopeId: string): Promise<ShareRole | null> {
     if (unrestricted) return 'manage';
     return shareFor(db, scopeId, viewerId, scopeType);
@@ -153,7 +185,7 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
 
   return {
     unrestricted, viewerId, canViewItem, visibleItemIds, visibleItemPredicate,
-    visibleClusterIds, visibleContextIds, clusterRole, scopeRole, itemWriteDenied,
+    visibleClusterIds, visibleContextIds, filterVisibleIds, clusterRole, scopeRole, itemWriteDenied,
     itemDestroyDenied,
   };
 }

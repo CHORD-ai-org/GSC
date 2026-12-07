@@ -120,21 +120,31 @@ async function logTaskEvent(db: Database, taskId: string, stageId: string | null
 
 /* ── 对话与消息块 ── */
 
-export async function createConversation(db: Database, title: string): Promise<ConversationDTO> {
+export async function createConversation(db: Database, title: string, ownerId = 'usr_local'): Promise<ConversationDTO> {
   const id = `cnv_${randomUUID()}`;
   const now = new Date();
-  await db.insert(conversations).values({ id, title: title.slice(0, 200), created_at: now });
+  /* C1：对话是产品级隐私面——必须归属，否则按 id 谁都能读别人的整段对话。 */
+  await db.insert(conversations).values({ id, owner_id: ownerId, title: title.slice(0, 200), created_at: now });
   return { id, title, created_at: now.toISOString() };
 }
 
-export async function listConversations(db: Database): Promise<ConversationDTO[]> {
-  const rows = await db.select().from(conversations).orderBy(desc(conversations.created_at));
+export async function listConversations(db: Database, ownerId?: string): Promise<ConversationDTO[]> {
+  /* C1：只列自己的对话。 */
+  const rows = ownerId
+    ? await db.select().from(conversations).where(eq(conversations.owner_id, ownerId)).orderBy(desc(conversations.created_at))
+    : await db.select().from(conversations).orderBy(desc(conversations.created_at));
   return rows.map((r) => ({ id: r.id, title: r.title, created_at: r.created_at.toISOString() }));
 }
 
 export async function getConversation(db: Database, id: string): Promise<ConversationDTO | undefined> {
   const [row] = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
   return row ? { id: row.id, title: row.title, created_at: row.created_at.toISOString() } : undefined;
+}
+
+/** C1：对话归属（undefined = 不存在）。 */
+export async function conversationOwner(db: Database, id: string): Promise<string | undefined> {
+  const [row] = await db.select({ owner: conversations.owner_id }).from(conversations).where(eq(conversations.id, id)).limit(1);
+  return row?.owner ?? undefined;
 }
 
 export async function addMessage(
@@ -450,9 +460,30 @@ export async function getUiflow(db: Database, id: string): Promise<UiFlowDTO | u
   return row ? { id: row.id, task_id: row.task_id, stage_id: row.stage_id, kind: row.kind, dsl_text: row.dsl_text, status: row.status } : undefined;
 }
 
+/**
+ * C1：任务归属沿 task → message → conversation 链还原。
+ * tasks 表没有 owner 列，但 message 属于一条对话，对话有 owner——这条链是唯一的归属来源。
+ * undefined = 任务不存在；'' = 存在但没有可追溯的 owner（老数据）。
+ */
+export async function taskOwner(db: Database, taskId: string): Promise<string | undefined> {
+  const [task] = await db.select({ messageId: tasks.message_id }).from(tasks).where(eq(tasks.id, taskId)).limit(1);
+  if (!task) return undefined;
+  const [msg] = await db.select({ conversationId: messages.conversation_id }).from(messages).where(eq(messages.id, task.messageId)).limit(1);
+  if (!msg) return '';
+  const [conv] = await db.select({ owner: conversations.owner_id }).from(conversations).where(eq(conversations.id, msg.conversationId)).limit(1);
+  return conv?.owner ?? '';
+}
+
+/** C1：uiflow 的归属经 stage → task → … 同一条链。 */
+export async function uiflowOwner(db: Database, uiflowId: string): Promise<string | undefined> {
+  const [flow] = await db.select({ taskId: uiflows.task_id }).from(uiflows).where(eq(uiflows.id, uiflowId)).limit(1);
+  if (!flow) return undefined;
+  return taskOwner(db, flow.taskId);
+}
+
 /** SIDEBAR_PLAN 余项：对话行 awaiting_user 黄点（task_stages 聚合，一条 join）。 */
-export async function listConversationsWithStatus(db: Database): Promise<(ConversationDTO & { awaiting: boolean })[]> {
-  const convs = await listConversations(db);
+export async function listConversationsWithStatus(db: Database, ownerId?: string): Promise<(ConversationDTO & { awaiting: boolean })[]> {
+  const convs = await listConversations(db, ownerId);
   const rows = await db.select().from(taskStages).where(eq(taskStages.status, 'awaiting_user'));
   const taskIds = new Set(rows.map((r) => r.task_id));
   const allTasks = await db.select().from(tasks);

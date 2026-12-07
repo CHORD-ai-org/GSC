@@ -33,13 +33,13 @@ import { renderClusterMarkdown } from './public-page.ts';
 import { withAcContext } from './agent/ac-context.ts';
 import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
-import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
+import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, ItemVersionConflictError, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
 import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
 import { getSpatialLayout, putSpatialLayout } from './repo/spatial.ts';
 import {
-  listSchedules, createSchedule, updateSchedule, deleteSchedule,
+  listSchedules, getSchedule, createSchedule, updateSchedule, deleteSchedule,
 } from './repo/schedules.ts';
 import { runScheduleNow } from './intel/scheduler.ts';
 import { validateCreateScheduleBody, validateUpdateScheduleBody } from '../src/lib/schedules.ts';
@@ -59,6 +59,7 @@ import {
   createCluster,
   deleteCluster,
   getCluster,
+  itemOwner,
   listClusters,
   removeClusterMember,
   updateCluster,
@@ -80,6 +81,7 @@ import {
   listMetaGroups,
   listTagGroupIds,
   setItemParams,
+  getTagValueRow,
   filterItemIds,
 } from './repo/tags.ts';
 import {
@@ -113,7 +115,7 @@ import { runGithubSync } from './sync/github.ts';
 import { runSourceSync, processCaptureTask } from './intel/pipeline.ts';
 import { latestSnapshotAtBySource } from './repo/snapshots.ts';
 import {
-  createConversation, getConversation, listMessages, listBlocks,
+  createConversation, getConversation, conversationOwner, taskOwner, uiflowOwner, listMessages, listBlocks,
   getTaskWithStages, listTaskPatches, patchTask, listUiflowsByTask, getUiflow, listConversationsWithStatus,
   VersionConflictError, PatchTargetError, InvalidTransitionError,
 } from './repo/chat.ts';
@@ -168,13 +170,29 @@ import { configuredChannels, providerFor, registerProvider } from './payments/pr
 import { handleWebhookEvent } from './payments/handler.ts';
 import { readRawBody } from './payments/rawbody.ts';
 import { meterResponse, requestBytes, shouldMeter } from './payments/meter.ts';
-import { createOrder, getAcBalance, getEntitlement, getOrderByExternalId, isPlan, listUsage, PLANS, transitionOrder, usageSince } from './repo/payments.ts';
+import { createOrder, getAcBalance, getEntitlement, getOrderByExternalId, isPlan, listUsage, PLANS, quotaLimit, transitionOrder, usageSince } from './repo/payments.ts';
 /* E7 — local invite codes. */
 import { createInviteCode, redeemInviteCode } from './repo/invites.ts';
 /* AGENT_MEMORY_HOOK_PLAN batch B — session recap for hook-driven memory. */
 import { recentAgentMemories, pendingProposalCount } from './repo/memory.ts';
 
 const rateLimiter = new RateLimiter(); // O1-5: single-process bucket store
+
+/**
+ * C2：身份存在性缓存。「这个本地绑定用户还在不在」原本每请求一次查库；
+ * 2 秒 TTL 足够（删除用户不是高频操作），过期后自然回落。
+ */
+const userExistsCache = new Map<string, { value: boolean; at: number }>();
+const USER_EXISTS_TTL_MS = 2_000;
+
+async function cachedUserExists(db: Database, userId: string): Promise<boolean> {
+  const hit = userExistsCache.get(userId);
+  if (hit && Date.now() - hit.at < USER_EXISTS_TTL_MS) return hit.value;
+  const value = Boolean(await getUser(db, userId));
+  if (userExistsCache.size > 1_000) userExistsCache.clear();
+  userExistsCache.set(userId, { value, at: Date.now() });
+  return value;
+}
 
 /**
  * C1：handler 级内部错误的统一出口——原文只进日志，响应只给标签 + request id。
@@ -235,6 +253,20 @@ async function clusterOwnerOnly(ctx: RouteCtx, id: string, message: string): Pro
   const role = await ctx.authz.clusterRole(id);
   if (!role) return fail('not_found', 'Cluster not found');
   if (role !== 'owner') return fail('forbidden', message);
+  return null;
+}
+
+/**
+ * C1 统一守卫：按「资源归属者」判定读写。
+ * 静态门禁（authz_static_gate.test.ts）认这个函数名——新增带 :id 的路由时，
+ * 用 ownerOnly 就能通过闸门，而且漏写会变成测试红，而不是线上越权。
+ *
+ * owner === undefined → 资源不存在（404，不泄露存在）
+ * owner !== viewer → 单机开放模式放行，否则 404（与 D-092 的「不可见即 404」一致）
+ */
+function ownerOnly(ctx: RouteCtx, owner: string | undefined, notFound: string): RouteResult | null {
+  if (owner === undefined) return fail('not_found', notFound);
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', notFound);
   return null;
 }
 
@@ -521,11 +553,12 @@ async function hItemPurge(ctx: RouteCtx): Promise<RouteResult> {
 async function hSearchGet(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, authz } = ctx;
   const q = url.searchParams.get('q') ?? '';
-  /* C1：三组结果各自按可见集过滤。此前 clusters/contexts 无条件返回（跨租户泄漏标题）。 */
-  const [itemIds, clusterIds, contextIds] = await Promise.all([
-    authz.visibleItemIds(), authz.visibleClusterIds(), authz.visibleContextIds(),
+  /* C1：三组结果各自按可见集过滤。C3：items 组用 SQL 谓词（不再拉全部 id 进内存）。 */
+  const itemPredicate = authz.visibleItemPredicate();
+  const [clusterIds, contextIds] = await Promise.all([
+    authz.visibleClusterIds(), authz.visibleContextIds(),
   ]);
-  const hits = await searchAll(db, q, 30, { itemIds, clusterIds, contextIds });
+  const hits = await searchAll(db, q, 30, { itemPredicate, clusterIds, contextIds });
   return ok({ ok: true, hits });
 }
 
@@ -547,13 +580,14 @@ async function hItemsList(ctx: RouteCtx): Promise<RouteResult> {
     ? await filterItemIds(db, { groupId, tagId, params: metaParams })
     : undefined;
   /* T202: cursor pagination — cursor/limit present or always (default 50).
-     B2/F8: viewer scope is applied in the query so total/cursor are honest. */
+     B2/F8: viewer scope applied in the query so total/cursor are honest.
+     C3: 以 SQL 谓词进场——不再把可见 id 全集拉回进程再拼 IN(...)。 */
   const page = await listItemsPaged(db, {
     ...filters,
     ids: metaFilterIds,
     cursor: url.searchParams.get('cursor') ?? undefined,
     limit: url.searchParams.get('limit') ? Number(url.searchParams.get('limit')) : undefined,
-  }, { visibleIds: await authz.visibleItemIds() });
+  }, { visible: authz.visibleItemPredicate() });
   /* V1 engagement traces: per-item user/agent counts (batched, no N+1). */
   const activity = await activityCountsByItem(db, page.items.map((i) => i.id));
   return ok({
@@ -608,9 +642,15 @@ async function hItemPatch(ctx: RouteCtx): Promise<RouteResult> {
   const deny = await authz.itemWriteDenied(params[0]);
   if (deny === 'hidden') return fail('not_found', 'Item not found');
   if (deny === 'forbidden') return fail('forbidden', 'Only the owner can edit this item');
-  const item = await updateItem(db, params[0], body as Parameters<typeof updateItem>[2]);
-  if (!item) return fail('not_found', 'Item not found');
-  return ok({ ok: true, item });
+  try {
+    const item = await updateItem(db, params[0], body as Parameters<typeof updateItem>[2]);
+    if (!item) return fail('not_found', 'Item not found');
+    return ok({ ok: true, item });
+  } catch (e) {
+    /* C5: version conflict is 409, not 5xx — the client should retry with the fresh version. */
+    if (e instanceof ItemVersionConflictError) return fail('conflict', e.message);
+    return internalFail('item_patch', e);
+  }
 }
 
 async function hItemDelete(ctx: RouteCtx): Promise<RouteResult> {
@@ -630,7 +670,9 @@ async function hEventsGet(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, authz } = ctx;
   const ids = (url.searchParams.get('item_ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 200);
   if (ids.length === 0) return fail('contract', 'item_ids required');
-  const allowed = await authz.visibleItemIds();
+  /* C3：客户端最多给 200 个 id——只为这批 id 做一次有限可见性查询，
+     不再把整表可见 id 拉回进程。 */
+  const allowed = await authz.filterVisibleIds(ids);
   const scoped = allowed ? ids.filter((id) => allowed.has(id)) : ids;
   const stream = await listEventsForItems(db, scoped, {
     since: url.searchParams.get('since') ?? undefined,
@@ -680,18 +722,29 @@ async function hSchedulesCreate(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hSchedulePatch(ctx: RouteCtx): Promise<RouteResult> {
   const { db, body, params } = ctx;
+  /* C1：schedule 有归属——只有自己的能改（此前任何 rw token 都能改任何 schedule）。 */
+  const current = await getSchedule(db, params[0]);
+  const denied = ownerOnly(ctx, current?.owner_id, 'Schedule not found');
+  if (denied) return denied;
   const updated = await updateSchedule(db, params[0], body as Parameters<typeof updateSchedule>[2]);
   return updated ? ok({ ok: true, schedule: updated }) : fail('not_found', 'Schedule not found');
 }
 
 async function hScheduleDelete(ctx: RouteCtx): Promise<RouteResult> {
+  const current = await getSchedule(ctx.db, ctx.params[0]);
+  const denied = ownerOnly(ctx, current?.owner_id, 'Schedule not found');
+  if (denied) return denied;
   const removed = await deleteSchedule(ctx.db, ctx.params[0]);
   return removed ? ok({ ok: true, deleted: true }) : fail('not_found', 'Schedule not found');
 }
 
 async function hScheduleRun(ctx: RouteCtx): Promise<RouteResult> {
-  /* Console "run now": inline execution guarded by the running lock. */
+  /* Console "run now": inline execution guarded by the running lock.
+     C1：schedule 是会写库的定时任务——只有自己的 schedule 能跑（此前任何 rw token 都能跑）。 */
   const { db, config, params } = ctx;
+  const schedule = await getSchedule(db, params[0]);
+  const denied = ownerOnly(ctx, schedule?.owner_id, 'Schedule not found');
+  if (denied) return denied;
   const result = await runScheduleNow(db, config, params[0]);
   return result.ok ? ok({ ok: true, detail: result.detail }) : fail('contract', result.detail);
 }
@@ -729,6 +782,11 @@ async function hConversationMessagesCreate(ctx: RouteCtx): Promise<RouteResult> 
   if (typeof content !== 'string' || !content.trim() || content.length > 8000) {
     return fail('contract', 'content is required (1..8000 chars)');
   }
+  /* C1：发消息等于写进这段对话——不是 owner 一律 404。 */
+  const convOwner = await conversationOwner(db, params[0]);
+  if (!convOwner || (!ctx.authz.unrestricted && convOwner !== ctx.viewerId)) {
+    return fail('not_found', 'conversation not found');
+  }
   const conv = await getConversation(db, params[0]);
   if (!conv) return fail('not_found', 'conversation not found');
   /* AT-2：@ 引用（reference 块）。只收 {id,title} 字符串；最多 12 条。 */
@@ -755,6 +813,11 @@ async function hConversationMessagesCreate(ctx: RouteCtx): Promise<RouteResult> 
 
 async function hConversationMessagesList(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, params } = ctx;
+  /* C1：对话内容只对 owner 可见——此前任何 rw token 按 id 就能读别人的整段对话。 */
+  const owner = await conversationOwner(db, params[0]);
+  if (!owner || (!ctx.authz.unrestricted && owner !== ctx.viewerId)) {
+    return fail('not_found', 'conversation not found');
+  }
   const conv = await getConversation(db, params[0]);
   if (!conv) return fail('not_found', 'conversation not found');
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50) || 50, 1), 200);
@@ -770,6 +833,10 @@ async function hConversationMessagesList(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hTaskGet(ctx: RouteCtx): Promise<RouteResult> {
+  /* C1：任务归属沿 task→message→conversation 还原；不是 owner 一律 404。 */
+  const owner = await taskOwner(ctx.db, ctx.params[0]);
+  if (owner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'task not found');
   const loaded = await getTaskWithStages(ctx.db, ctx.params[0]);
   if (!loaded) return fail('not_found', 'task not found');
   const flows = await listUiflowsByTask(ctx.db, loaded.task.id);
@@ -781,6 +848,10 @@ const PATCH_OPS = new Set(['add_stage', 'update_stage', 'remove_stage', 'move_st
 
 async function hTaskPatch(ctx: RouteCtx): Promise<RouteResult> {
   const { db, body, params } = ctx;
+  /* C1：改任务前先过归属（否则任何 rw token 能改别人的任务阶段）。 */
+  const patchOwner = await taskOwner(db, params[0]);
+  if (patchOwner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && patchOwner !== ctx.viewerId) return fail('not_found', 'task not found');
   const b = body as { version?: unknown; ops?: unknown };
   if (typeof b.version !== 'number' || !Array.isArray(b.ops) || b.ops.length < 1 || b.ops.length > 20) {
     return fail('contract', 'body: {version:number, ops:1..20}');
@@ -799,6 +870,10 @@ async function hTaskPatch(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hTaskAdvance(ctx: RouteCtx): Promise<RouteResult> {
   const { db, config, body, params } = ctx;
+  /* C1：推进阶段会跑 LLM 与写库——先过归属。 */
+  const advanceOwner = await taskOwner(db, params[0]);
+  if (advanceOwner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && advanceOwner !== ctx.viewerId) return fail('not_found', 'task not found');
   const b = body as { version?: unknown; stage_id?: unknown; input?: unknown };
   if (typeof b.version !== 'number' || typeof b.stage_id !== 'string') {
     return fail('contract', 'body: {version:number, stage_id:string, input?:string}');
@@ -827,6 +902,10 @@ async function hTaskAdvance(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hUiflowGet(ctx: RouteCtx): Promise<RouteResult> {
+  /* C1：uiflow 同样沿链归属。 */
+  const owner = await uiflowOwner(ctx.db, ctx.params[0]);
+  if (owner === undefined) return fail('not_found', 'uiflow not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'uiflow not found');
   const flow = await getUiflow(ctx.db, ctx.params[0]);
   if (!flow) return fail('not_found', 'uiflow not found');
   return ok({ ok: true, uiflow: flow });
@@ -835,6 +914,10 @@ async function hUiflowGet(ctx: RouteCtx): Promise<RouteResult> {
 async function hUiflowComplete(ctx: RouteCtx): Promise<RouteResult> {
   /* Step 7：confirm→提案链→resume。表单结果（values/choices）随 resume 回流。 */
   const { db, config, body } = ctx;
+  /* C1：complete 会推进任务状态——必须先过归属。 */
+  const flowOwner = await uiflowOwner(db, ctx.params[0]);
+  if (flowOwner === undefined) return fail('not_found', 'uiflow not found');
+  if (!ctx.authz.unrestricted && flowOwner !== ctx.viewerId) return fail('not_found', 'uiflow not found');
   const exists = await getUiflow(db, ctx.params[0]);
   if (!exists) return fail('not_found', 'uiflow not found');
   const b = body as { values?: unknown; choices?: unknown };
@@ -853,13 +936,13 @@ async function hUiflowComplete(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hConversationsList(ctx: RouteCtx): Promise<RouteResult> {
-  return ok({ ok: true, conversations: await listConversationsWithStatus(ctx.db) });
+  return ok({ ok: true, conversations: await listConversationsWithStatus(ctx.db, ctx.viewerId) });
 }
 
 async function hConversationsCreate(ctx: RouteCtx): Promise<RouteResult> {
   const title = (ctx.body as { title?: string }).title ?? '';
   if (typeof title !== 'string' || title.length > 200) return fail('contract', 'title must be ≤200 chars');
-  return ok({ ok: true, conversation: await createConversation(ctx.db, title || '未命名对话') }, 201);
+  return ok({ ok: true, conversation: await createConversation(ctx.db, title || '未命名对话', ctx.viewerId) }, 201);
 }
 
 
@@ -936,7 +1019,7 @@ async function hRelationsGet(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, authz } = ctx;
   const ids = (url.searchParams.get('item_ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 200);
   if (ids.length === 0) return fail('contract', 'item_ids required');
-  const allowed = await authz.visibleItemIds();
+  const allowed = await authz.filterVisibleIds(ids);
   const scoped = allowed ? ids.filter((id) => allowed.has(id)) : ids;
   const edges = await listRelationsForItems(db, scoped);
   const out = allowed ? edges.filter((r) => allowed.has(r.from_id) && allowed.has(r.to_id)) : edges;
@@ -1085,7 +1168,11 @@ async function hClusterBriefCreate(ctx: RouteCtx): Promise<RouteResult> {
 
 /* G10 M5 — export only after the three self-checks are computed. */
 async function hClusterExport(ctx: RouteCtx): Promise<RouteResult> {
-  const result = await buildProjectExport(ctx.db, ctx.params[0] ?? '', makeStore(ctx.config));
+  /* C1：导出含全成员正文——至少要是成员。 */
+  const id = ctx.params[0] ?? '';
+  const role = await ctx.authz.clusterRole(id);
+  if (!role) return fail('not_found', 'Cluster not found');
+  const result = await buildProjectExport(ctx.db, id, makeStore(ctx.config));
   if (!result) return fail('not_found', 'Cluster not found');
   return ok({ ok: true, export: result });
 }
@@ -1449,7 +1536,7 @@ async function hIngestUrl(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hCaptureList(ctx: RouteCtx): Promise<RouteResult> {
-  const rows = await listTasks(ctx.db, 50);
+  const rows = await listTasks(ctx.db, ctx.viewerId, 50);
   return ok({
     ok: true,
     tasks: rows.map((r) => ({
@@ -1476,7 +1563,7 @@ async function hCaptureCreate(ctx: RouteCtx): Promise<RouteResult> {
   if (typeof rawUrl !== 'string' || !/^https?:\/\//i.test(rawUrl)) {
     return fail('contract', 'Invalid url');
   }
-  const task = await createTask(db, { kind: 'web', url: rawUrl, sourceId: null });
+  const task = await createTask(db, { kind: 'web', url: rawUrl, sourceId: null, ownerId: viewerId });
   try {
     await updateTask(db, task.id, { status: 'processing', stage: 'fetching' });
     const outcome = await processCaptureTask(db, config, task, undefined, viewerId);
@@ -1491,8 +1578,11 @@ async function hCaptureCreate(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hCaptureGet(ctx: RouteCtx): Promise<RouteResult> {
+  /* C1：采集任务里是抓回来的正文——他人任务一律 404（不泄露存在）。 */
   const task = await getTask(ctx.db, ctx.params[0]);
-  if (!task) return fail('not_found', 'Capture task not found');
+  if (!task || (!ctx.authz.unrestricted && task.owner_id !== ctx.viewerId)) {
+    return fail('not_found', 'Capture task not found');
+  }
   return ok({ ok: true, task });
 }
 
@@ -1743,6 +1833,10 @@ async function hItemMetaParamsPut(ctx: RouteCtx): Promise<RouteResult> {
       || typeof p?.value !== 'string' || p.value.length > 2000)) {
     return fail('contract', 'params must be 1..20 {key, value, value_type?}');
   }
+  /* C1：元参数挂在条目上——写它等于写条目，必须与条目同档。 */
+  const denied = await ctx.authz.itemWriteDenied(params[0]);
+  if (denied === 'hidden') return fail('not_found', 'Item not found');
+  if (denied === 'forbidden') return fail('forbidden', 'Item is not editable by this token');
   const saved = await setItemParams(db, params[0], list.map((p) => ({ key: p.key, value: p.value, value_type: p.value_type ?? 'text' })));
   return ok({ ok: true, params: saved });
 }
@@ -1782,6 +1876,11 @@ async function hTagValuePatch(ctx: RouteCtx): Promise<RouteResult> {
   if (typeof confirmed !== 'boolean') {
     return fail('contract', 'PATCH expects { confirmed: boolean }');
   }
+  /* C1：标签值挂在条目上——归属判定走条目，避免 tag_values.owner_id 与条目 owner 不一致时被绕过。 */
+  const row = await getTagValueRow(db, params[0]);
+  /* 归属按条目（tag value 的 owner_id 只是镜像，不能作为唯一判据）。 */
+  const denied = ownerOnly(ctx, row ? (row.item_id ? await itemOwner(db, row.item_id) : row.owner_id) : undefined, 'Tag value not found');
+  if (denied) return denied;
   const value = await setTagValueConfirmed(db, params[0], confirmed, viewerId);
   if (!value) return fail('not_found', 'Tag value not found');
   return ok({ ok: true, value });
@@ -1789,6 +1888,11 @@ async function hTagValuePatch(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hTagValueDelete(ctx: RouteCtx): Promise<RouteResult> {
   const { db, params, viewerId } = ctx;
+  /* C1：同 PATCH——归属按条目，不按标签值自己的 owner 字段。 */
+  const row = await getTagValueRow(db, params[0]);
+  /* 归属按条目（tag value 的 owner_id 只是镜像，不能作为唯一判据）。 */
+  const denied = ownerOnly(ctx, row ? (row.item_id ? await itemOwner(db, row.item_id) : row.owner_id) : undefined, 'Tag value not found');
+  if (denied) return denied;
   const removed = await deleteTagValue(db, params[0], viewerId);
   if (!removed) return fail('not_found', 'Tag value not found');
   return ok({ ok: true, deleted: true });
@@ -1796,14 +1900,23 @@ async function hTagValueDelete(ctx: RouteCtx): Promise<RouteResult> {
 
 /* AGENT_ACCESS MA-2：L3 画像投影（四问+boundary 契约件，现算）。 */
 async function hClusterProfile(ctx: RouteCtx): Promise<RouteResult> {
-  const projection = await buildClusterProjection(ctx.db, ctx.params[0] ?? '');
+  /* C1：projection 含全成员内容——至少要是成员（owner/view/edit/manage）才能读。 */
+  const id = ctx.params[0] ?? '';
+  const role = await ctx.authz.clusterRole(id);
+  if (!role) return fail('not_found', 'cluster not found');
+  const projection = await buildClusterProjection(ctx.db, id);
   if (!projection) return fail('not_found', 'cluster not found');
   return ok({ ok: true, profile: projection });
 }
 
 /* E5 — context uses the SAME projection shape as cluster. */
 async function hContextProfile(ctx: RouteCtx): Promise<RouteResult> {
-  const projection = await buildContextProjection(ctx.db, ctx.params[0] ?? '');
+  /* C1：context 的 projection 含成员与边界，只有 owner 可读（context 无共享通道）。 */
+  const id = ctx.params[0] ?? '';
+  if (!ctx.authz.unrestricted && (await contextOwner(ctx.db, id)) !== ctx.viewerId) {
+    return fail('not_found', 'context not found');
+  }
+  const projection = await buildContextProjection(ctx.db, id);
   if (!projection) return fail('not_found', 'context not found');
   return ok({ ok: true, profile: projection });
 }
@@ -2153,7 +2266,12 @@ async function hTokensCreate(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hTokenDelete(ctx: RouteCtx): Promise<RouteResult> {
+  /* C1：只能撤销自己名下的 token（此前任何 rw token 可以撤销别人的）。 */
   const dir = dirname(ctx.config.pgliteDir);
+  const target = listTokens(dir).find((t) => t.id === ctx.params[0]);
+  if (!target || (!ctx.authz.unrestricted && target.userId !== ctx.viewerId)) {
+    return fail('not_found', 'Token not found');
+  }
   const revoked = revokeApiToken(dir, ctx.params[0]);
   if (!revoked) return fail('not_found', 'Token not found');
   return ok({ ok: true, deleted: true });
@@ -2707,17 +2825,11 @@ export function createApiRouter(config: Config, db: Database) {
     // Browser (DEFAULT_USER_ID) browsing stays free; billing/webhook paths are exempt.
     // AC uses the unified balance (subscription allowance - used + purchased packs),
     // so a user who bought a pack is NOT hard-stopped at the subscription limit.
+    /* C2: quota gate. Free browser sessions skip it entirely; real callers get
+       the two numbers the gate needs from one joined query (not 4 queries
+       per request). This gate runs on every authenticated request. */
     if (viewerId !== DEFAULT_USER_ID && !path.startsWith('/api/billing/')) {
-      const [balance, ent] = await Promise.all([
-        getAcBalance(db, viewerId),
-        getEntitlement(db, viewerId),
-      ]);
-      let btLimited = false;
-      if (ent) {
-        const usedBt = await usageSince(db, viewerId, ent.period_start, 'bt');
-        btLimited = usedBt >= ent.bt_allowance_bytes;
-      }
-      const limit = balance.available <= 0 ? 'ac' : btLimited ? 'bt' : null;
+      const limit = await quotaLimit(db, viewerId);
       if (limit) {
         res.setHeader('x-gsc-limit', limit);
         sendJson(res, 429, apiError('rate_limited', `Quota exhausted (${limit}); upgrade or add credit`));

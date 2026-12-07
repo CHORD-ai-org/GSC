@@ -1,7 +1,23 @@
 # BACKEND_HARDENING_PLAN.md — 十倍修复计划
 
-Status: `PROPOSED` · 2026-12-06 · 依据 `BACKEND_EVAL_2026-12-06.md`（读码 + 真跑复现）
-待拍板：**D-A / D-B / D-C**（见 §6），未拍板前不动 repo 层与契约。
+Status: `PARTIALLY EXECUTED` · 2026-12-06 起草，2026-12-07 执行 C0/C1/C2/C3
+依据 `BACKEND_EVAL_2026-12-06.md`（读码 + 真跑复现）
+
+## 执行状态（2026-12-07）
+
+| 战役 | 状态 | 证据 |
+|---|---|---|
+| C0 靶场 | ✅ 完成 | `bench-backend.mjs` 加 `BENCH_AUTH` / `BENCH_CONCURRENCY`；`authz_matrix.test.ts`（10 条真 HTTP）；`authz_static_gate.test.ts`（静态闸门 3 条） |
+| C1 铁壁 | ✅ 完成 | 6 类越权闭合 + 静态扫出的 9 处补判；`D-137/138` |
+| C2 拆骨 | ✅ 完成 | json-cache（每请求文件读归零）、`quotaLimit` 一次查询、`usageSince` 改 SQL 聚合；`D-139` |
+| C3 换引擎 | ✅ 完成 | `visibleItemPredicate` 下推；搜索/事件/关系/聚合全改；迁移 0033 索引；`D-137` |
+| C5 定海 | ❌ 未开始 | 乐观锁 / 幂等占位 / webhook 重投 —— 下一批 |
+| C4 双保险 | ❌ 未开始 | RLS（PGlite 支持性未验） |
+
+**实测结论：4.5–6×，不是 10×**。原因见 `BACKEND_PERF_BEFORE_AFTER.md` §2：剩余不在应用层，
+在 PGlite 单线程 WASM 底座与 97 KB 列表载荷。要再往下走需 postgres 适配器（并发）或减 payload。
+
+决策：D-A 取「全部 repo 走统一谓词」（已执行）；D-B（RLS）仍 `OPEN`；D-C（契约破坏性变更）仍 `OPEN`。
 
 ## 0. 先把「十倍」变成能验收的数
 

@@ -18,23 +18,42 @@ import { createApiRouter } from '../server/router.ts';
 import { createItem } from '../server/repo/items.ts';
 import { createRelation } from '../server/repo/relations.ts';
 import { addContextMember, createContext } from '../server/repo/contexts.ts';
+import { createApiToken } from '../server/storage/tokens.ts';
+import { createUser } from '../server/repo/users.ts';
 
 const ITEM_COUNT = Number(process.env.BENCH_ITEMS ?? 1000);
+/* BENCH_AUTH=1：跑「带鉴权」的那条路径。多用户部署里所有请求都走这条，
+   而历史基线只量过免鉴权（unrestricted）路径——授权开销从未进过基线。 */
+const AUTH = process.env.BENCH_AUTH === '1';
+let authHeader = {};
+/* 播种归属：鉴权模式下种子数据必须归 token 的租户，否则自己都读不到（2026-12-07 真踩过）。 */
+let benchOwnerId = 'usr_local';
 const CONTEXT_COUNT = 40;
 const RELATION_COUNT = 300;
 
 let base = '';
 const dir = mkdtempSync(path.join(tmpdir(), 'gsc-bench-'));
-const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite') });
+const config = readConfig({
+  PGLITE_DIR: path.join(dir, 'pglite'),
+  ...(AUTH ? { GSC_AUTH_REQUIRED: '1' } : {}),
+});
 const handle = createDatabase({ dataDir: path.join(dir, 'pglite') });
 
 function pct(sorted, p) {
   return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
 }
 
-async function bench(name, makeInit, { total = 200, concurrency = 8, warmup = 16 } = {}) {
+/* C0：并发度可配。PGlite 是单线程 WASM——并发 8 时请求在 JS 事件循环里排队，
+   p50 量到的其实是「排队 + 执行」，不是应用层耗时。BENCH_CONCURRENCY=1 才是
+   干净的应用层数字；postgres 适配器下再用 8。 */
+const CONCURRENCY = Number(process.env.BENCH_CONCURRENCY ?? 8);
+
+async function bench(name, makeInit, { total = 200, concurrency = CONCURRENCY, warmup = 16 } = {}) {
+  /* C0：鉴权头必须进 `init.headers`，不能展开到 init 根上（那样 fetch 会静默丢掉，
+     量到的全是 401——这条 2026-12-07 真踩过）。 */
+  const withAuth = (init) => ({ ...init, headers: { ...authHeader, ...(init?.headers ?? {}) } });
   for (let i = 0; i < warmup; i += 1) {
-    const res = await fetch(base + name.path, makeInit(i));
+    const res = await fetch(base + name.path, withAuth(makeInit(i)));
     await res.arrayBuffer();
     if (!res.ok) throw new Error(`warmup ${name.label}: HTTP ${res.status}`);
   }
@@ -45,7 +64,7 @@ async function bench(name, makeInit, { total = 200, concurrency = 8, warmup = 16
     while (issued < total) {
       issued += 1;
       const t0 = performance.now();
-      const res = await fetch(base + name.path, makeInit(issued));
+      const res = await fetch(base + name.path, withAuth(makeInit(issued)));
       await res.arrayBuffer();
       if (!res.ok) throw new Error(`${name.label}: HTTP ${res.status}`);
       durations.push(performance.now() - t0);
@@ -79,6 +98,15 @@ try {
 
   const t0 = performance.now();
   await applyPendingMigrations(handle);
+  /* BENCH_AUTH=1：铸一枚 rw token 并绑定一个真实租户。所有请求带 Bearer——
+     这样量到的才是多用户部署的真实路径（授权、身份、配额全部在场）。 */
+  if (AUTH) {
+    const user = await createUser(handle.db, 'Bench Owner');
+    const { token } = createApiToken(dir, 'bench', 'rw', user.id);
+    authHeader = { authorization: `Bearer ${token}` };
+    benchOwnerId = user.id;
+    process.stdout.write(`[bench] auth mode: token bound to ${user.id}\n`);
+  }
   const itemIds = [];
   for (let i = 0; i < ITEM_COUNT; i += 1) {
     const item = await createItem(handle.db, {
@@ -88,11 +116,11 @@ try {
       origin: 'import',
       source_label: 'bench',
       fields: { content_text: `bench body ${i} `.repeat(10), author: 'bench' },
-    });
+    }, undefined, benchOwnerId);
     itemIds.push(item.id);
   }
   for (let i = 0; i < CONTEXT_COUNT; i += 1) {
-    const ctx = await createContext(handle.db, { title: `Bench context ${i}`, subject: 'bench', scope: 'global', purpose: 'baseline' });
+    const ctx = await createContext(handle.db, { title: `Bench context ${i}`, subject: 'bench', scope: 'global', purpose: 'baseline' }, benchOwnerId);
     for (let m = 0; m < 10; m += 1) {
       await addContextMember(handle.db, ctx.id, itemIds[(i * 10 + m) % ITEM_COUNT]);
     }
@@ -148,7 +176,12 @@ try {
   lines.push('> ⚠️ PGlite 数字是应用层基线；DB-1 postgres 验收落地后须在同一脚本下复测对比（含 pg_stat_statements）。');
   lines.push('> 写吞吐的策略上限是 O1-5 token bucket（60/min/key）——写负载在桶内测延迟，限流本身即产品吞吐策略。');
   lines.push('');
-  lines.push('## 1. Workloads（HTTP 端到端，warmup 16，concurrency 8）');
+  lines.push(`## 1. Workloads（HTTP 端到端，warmup 16，concurrency ${CONCURRENCY}${AUTH ? '，带鉴权' : '，免鉴权'}）`);
+  if (CONCURRENCY > 1 && !process.env.GSC_PG_DSN) {
+    lines.push('');
+    lines.push('> ⚠️ PGlite 单线程：并发 >1 时请求在事件循环里排队，p50 含排队时间。'
+      + '这是**排队**而不是慢——应用层数字请用 `BENCH_CONCURRENCY=1`。');
+  }
   lines.push('');
   lines.push('| 工作负载 | 请求 | p50 (ms) | p95 (ms) | p99 (ms) | tps |');
   lines.push('|---|---|---|---|---|---|');

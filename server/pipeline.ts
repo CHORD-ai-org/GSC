@@ -115,7 +115,8 @@ export async function dispatch(routes: RouteSpec[], base: DispatchBase): Promise
       if (op.idem) {
         const headers = base.req.headers ?? {};
         const idemKey = typeof headers['idempotency-key'] === 'string' ? headers['idempotency-key'] : undefined;
-        const result = await idempotentWrite(base.db, idemKey, `${method} ${base.path}`, body ?? null, async () => {
+        /* C5: 幂等键按 viewer 隔离（同 Key 跨租户不互撞），并原子占位。 */
+        const result = await idempotentWrite(base.db, base.viewerId, idemKey, `${method} ${base.path}`, body ?? null, async () => {
           const out = await op.handler(ctx);
           /* c8 ignore next */
           if (!out) throw new Error('idempotent route handler must return a result');
