@@ -2077,3 +2077,11 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status:** `DECIDED` — 2026-12-07（创始人授权执行）。V3.1 已落地并真机验证（评论→diff→PATCH→写回）。
   V3.2 前置 D1–D3 已修：值全串白名单 + HTML 元字符拒绝、confirm 空参数拒绝、choose 截断显式 degraded。
 
+## 2026-12-07 — 自动化引擎后端规划（对应前端重构）
+
+- **Decision:** 先规划后端最小闭环（2 张表 + 7 端点 + worker 触发器 + 复用提案流），不实现。
+- **Reasoning:** 前端规划把 automations/runs/proposals 放 localStorage；演示可行但定时/跨设备/真实提案不成立。
+  现有 `schedules` 是采集调度，语义不同，不可复用。
+- **Consequences:** 试跑只产 pending proposal（D-042 不变）；worker 扩展而非引入队列。
+- **Status:** `PROPOSED` — 见 `AUTOMATIONS_BACKEND_PLAN.md`，6 个 OPEN 待拍板。
+
