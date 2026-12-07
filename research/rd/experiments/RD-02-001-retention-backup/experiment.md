@@ -1,6 +1,6 @@
 # RD-02-001 — Data retention matrix and backup/restore drill
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `02 — Data Management`
 Phase: `P01`
 Track: `design + engineering drill`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-07`
 Branch: `experiment/RD-02-001-retention-backup`
-Commit: `<sha before run>`
+Commit: `c922582`
 Run command: `npm test -- server/persistence/backup-restore.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite directory backup`
 
@@ -90,34 +90,37 @@ restore command refuses or produces an empty database.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-02-001-retention-backup/result.md` | pending |
+| `local-2026-12-07-RD-02-001-01` | `c922582` | `research/rd/experiments/RD-02-001-retention-backup/result.md` | `ANSWERED` |
 
 Observed:
 
-- pending.
+- `pglite/` + `manifest.json` created; restore after deleting the live dir succeeded.
+- Raw content, concept definition, `derived_from` relation, and `created` event all survived.
+- 1 test passed; 6.14s.
 
 Inference:
 
-- pending.
+- The minimum backup → loss → restore loop preserves the tested model in PGlite; C9 stays L3.
 
 ## 11. Decision
 
-Pending: promote (drill passes), repair (backup/restore bug), or block (environment).
+Promote the retention matrix + drill; keep C9 `IN_PROGRESS` at L3. Next: PostgreSQL backup path or
+domain 03 Ingestion Envelope.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
 | Data classification / retention matrix | design | `DATA_CLASSIFICATION_RETENTION_MATRIX.md` | `PROPOSED` |
-| Backup/restore drill test | test | `server/persistence/backup-restore.test.ts` | ready |
-| Result summary | result | `research/rd/experiments/RD-02-001-retention-backup/result.md` | pending |
+| Backup/restore drill test | test | `server/persistence/backup-restore.test.ts` | final |
+| Result summary | result | `research/rd/experiments/RD-02-001-retention-backup/result.md` | final |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C9
 - **Paper section:** 3.1 / 6.1
 - **Contribution:** system contract + recovery evidence
-- **Evidence level:** L3 target
+- **Evidence level:** L3
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** persistence is not credible if backup/restore loses identity,
   provenance, relations, or history.

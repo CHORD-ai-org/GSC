@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS.md — What Actually Works
 
-Updated: 2026-12-07 (domain 01 `RD-01-001` / `RD-01-002` / `RD-01-003` answered at L3; all-type/Raw-immutability and lifecycle-status guards fixed; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
+Updated: 2026-12-07 (domain 01 `RD-01-001` / `RD-01-002` / `RD-01-003` and domain 02 `RD-02-001` answered at L3; all-type/Raw-immutability, lifecycle-status guards, and PGlite backup/restore drill implemented; paper output obligation + AlphaXiv paper plan added — D-138; R&D workspace + `experiment/rd-foundation` branch added — D-137; research plan view artifact added; domain 05 Context Assembly design draft added — D-136; R&D map documented in `docs/rd-map/`; official site rebuilt as an editorial scroll narrative — D-129).
 
 ## 1. Current phase
 
@@ -1288,6 +1288,33 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   （`cd030a9`，19.97s）；`npm run check` 通过；全量 `npm test` → 92 files passed /
   1 failed import / 1 skipped, 407 tests passed；失败仍为既有 `gsc-push` 导入。
   `npm run rd:check` → 3 experiments / 0 errors / 0 warnings。
+
+### 2026-12-07 · 领域 02 保留矩阵与备份/恢复演练（RD-02-001）
+
+- **Completed**：新增 `DATA_CLASSIFICATION_RETENTION_MATRIX.md`（`PROPOSED`）——结构化元数据、
+  原文、来源/快照、关系、事件、提案、标签、成员、资产、临时状态的存储/保留/删除规则与缺口。
+  新增 `server/persistence/backup-restore.test.ts`：真实 PGlite 临时目录 → `db-backup` →
+  删除 live dir → `db-restore` → 重开校验 item/原文/关系/事件。
+- **Modified Files**：`DATA_CLASSIFICATION_RETENTION_MATRIX.md`（新）、
+  `server/persistence/backup-restore.test.ts`（新）、
+  `research/rd/experiments/RD-02-001-retention-backup/`（实验卡 + result）、
+  `research/rd/experiments/README.md`、`research/rd/paper/CLAIM_LEDGER.md`、
+  `research/rd/paper/README.md`、`research/rd/paper/OUTLINE.md`、
+  `research/rd/DOMAIN_INDEX.md`、`THINKING.md`、`KNOWN_ISSUES.md`、`DOCS_MAP.md`、
+  `docs/rd-map/01-information-foundation.md`、`docs/rd-map/08-current-state.md`、
+  `IMPLEMENTATION_STATUS.md`（本节）。
+- **Design Decisions**：PGlite 备份按目录拷贝；恢复优先完整，不静默丢数据；本演练只证明
+  PGlite 目录 + 合成数据，不证明 PostgreSQL、并发写入、资产大文件或跨版本迁移。C9 为
+  `IN_PROGRESS` / L3。
+- **Assumptions**：`pglite/` 目录一致拷贝是当前合法备份；事件追加不删除；软删/恢复语义
+  与 items 仓库一致。
+- **Known Issues**：PostgreSQL `pg_dump` 路径未验证；备份期间无并发写入；`STORAGE_DIR` 资产
+  未纳入本演练；关系/成员墓碑未实现；整体 retention 策略仍是 `PROPOSED`。
+- **Next Steps**：领域 03 Ingestion Envelope + 重复采集幂等；或 PostgreSQL 备份路径。
+- **Verification**：`npm test -- server/persistence/backup-restore.test.ts` → 1 passed（6.14s，
+  `c922582`）；`npm run check` 通过；全量 `npm test` → 93 files passed / 1 failed import /
+  1 skipped, 408 tests passed；失败仍为既有 `integrations/gsc-push.test.ts` `SyntaxError`。
+  `npm run rd:check` → 4 experiments / 0 errors / 0 warnings（本轮结束前重跑）。
 
 ## 2026-12-05 · 领域 05 设计稿（Context Assembly）
 

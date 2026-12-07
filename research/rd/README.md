@@ -61,13 +61,14 @@ research/rd/
 
 ## 4. 当前状态
 
-- **实验**：0 个。还没有 `RD-*` 目录。
-- **运行**：0 次。项目还没有固定 run command。
-- **OpenResearch 实验树**：仍为空。这里先建的是 git 实验分支 `experiment/rd-foundation`；
-  等 baseline run command 和第一个可证伪假设确定后，再决定是否建 orx 节点。
+- **实验**：4 个（`RD-01-001/002/003`、`RD-02-001`），全部 `ANSWERED` / L3；
+  0 个 `SUPPORTED` claim。
+- **运行**：每个实验有固定 run command；项目级默认 run command 仍未设置。
+- **OpenResearch 实验树**：仍为空。当前用 git 实验分支（`experiment/RD-*`）；
+  等 baseline/run contract 确定后再决定是否建 orx 节点。
 - **已有设计稿**：领域 05 `CONTEXT_ASSEMBLY_DESIGN.md`，状态 `PROPOSED`，评审前不改代码。
-- **论文**：`paper/` 计划已建立；0 结果、0 引用、0 个 `SUPPORTED` claim、无 `paper.tex`。
-  目标是一篇 AlphaXiv 论文（默认 AI Track），不是 13 篇。提交前必须过 P0–P6。
+- **论文**：`paper/` 计划已建立；4 个 ANSWERED / L3、0 条引用、0 个 `SUPPORTED` claim、
+  无 `paper.tex`。目标是一篇 AlphaXiv 论文（默认 AI Track），不是 13 篇。提交前必须过 P0–P6。
 
 ## 5. 硬边界
 

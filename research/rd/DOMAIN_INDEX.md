@@ -90,7 +90,8 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 - **已完成**：`RD-01-001` Model Decision Table + 组合不变量；`RD-01-002` 全 10 类型 +
   Raw 不可变；`RD-01-003` 生命周期状态守卫 + PATCH 400。修掉 Raw 正文覆盖、project-brief
   覆盖 Raw、非法状态写入三个问题（L3；C1 仍 `IN_PROGRESS`，仍 PGlite）。
-- **可以开始设计**：02 保留矩阵、03 Ingestion Envelope、04 Context Contract。
+- **已完成**：`RD-02-001` 保留矩阵 + PGlite 备份/丢失/恢复演练通过（L3；C9 `IN_PROGRESS`）。
+- **可以开始设计**：03 Ingestion Envelope、04 Context Contract。
 - **可以并行准备**：06 的 20 条查询集、11 的 5 个任务与 rubric。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
 - **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。
