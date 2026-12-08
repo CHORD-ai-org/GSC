@@ -289,3 +289,12 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - 已修一个相关真 bug：`server/repo/items.ts` 用 constructor parameter property，Node strip-only
   不支持，导致 items 模块加载失败（API 启动直接崩）。改成显式字段后服务正常启动。
 - 剩余 7 条 404 为 authz 归属判定问题，状态 OPEN；全量 443 passed / 1 failed。
+
+## 2026-12-08 — 搜索只做字面匹配，口语提问 0 命中（OPEN）
+
+- 现象：`/api/search?q=我之前是不是说过一个关于床垫的想法` 返回 0 命中；
+  `q=睡眠数据 习惯` 同样 0。而 `q=传感器`、`q=夜间无感干预` 正常命中。
+- 根因：`server/repo/search.ts:48` 用 `LIKE '%<整串>%'`，无分词、无 OR、无语义。
+- 影响：跨客户端「说个想法再换个地方问」是核心场景，当前必须靠 agent 侧拆词绕过。
+- 现状：未修。已在 `AGENT_ACCESS_E2E.md` §8 记录替代路径（拆词 + 合并去重）与建议改法。
+

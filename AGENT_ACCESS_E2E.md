@@ -115,3 +115,69 @@ curl -s -X POST http://127.0.0.1:8788/api/v1/ingest/batch \
 curl -s --get --data-urlencode "q=往返测试" http://127.0.0.1:8788/api/v1/search \
   -H "authorization: Bearer $TOKEN"
 ```
+
+## 8. 跨客户端真实流程实测（2026-12-08）
+
+场景：在 workbuddy 说一个想法，之后在 openresearch 里问起它。
+
+### 8.1 已跑通的部分
+
+| 步骤 | 实测结果 |
+|---|---|
+| workbuddy 写入想法（`client=workbuddy`） | `imported:1` → `raw_e50b9d80…` |
+| openresearch 搜关键词「夜间无感干预」 | `hits:1`，snippet 直接带原文 |
+| openresearch 搜「智能床垫」 | `hits:1` |
+| 读单条 | `fields.content_text` 是完整正文 |
+
+### 8.2 实测发现的断点：搜索只做字面匹配
+
+`server/repo/search.ts:48` 用的是 `LIKE '%<整串>%'`，没有分词、没有语义召回。
+
+| openresearch 里的提问 | 结果 |
+|---|---|
+| 「夜间无感干预」 | ✅ 命中 |
+| 「传感器」 | ✅ 命中 |
+| 「我之前是不是说过一个关于床垫的想法」 | ❌ 0 命中 |
+| 「睡眠数据 习惯」 | ❌ 0 命中 |
+
+原因：整句当字面串去 `LIKE`，一个长句几乎不可能出现在正文里。
+
+**这正是「换个客户端再问」最容易踩的坑**：用户不会用关键词提问，会直接说人话。
+
+### 8.3 当前可用的替代路径（agent 侧）
+
+不要整句丢给 `/api/search`，先拆词多次检索、合并去重：
+
+```
+POST /api/search?q=床垫   → hit
+POST /api/search?q=智能   → hit
+POST /api/search?q=干预   → hit
+POST /api/search?q=想法   → miss（正文里没有这个词）
+→ 合并去重得到 1 条，再 GET /api/items/<id> 取全文
+```
+
+实测：拆出「床垫 / 智能 / 干预」三个词，每个都能命中同一条 `raw_e50b9d80…`；
+「想法」不命中是因为正文里确实没这个词——这是预期的，正确做法是丢弃未命中的词而不是放弃整个查询。
+
+### 8.4 读全文的正确姿势
+
+```
+GET /api/v1/items/<id>
+→ item.fields.content_text   ← 正文在这里，不在顶层
+```
+
+顶层只有 `id/type/title/domain/origin/source_label/status/version/created_at/updated_at`。
+
+### 8.5 建议（未实现）
+
+| 优先级 | 改动 | 理由 |
+|---|---|---|
+| P1 | `/api/search` 支持多词 OR（空格拆分，任一命中即返回） | 现在的整串 LIKE 让口语提问全失效 |
+| P2 | 结果按命中词数排序 | 命中「床垫+智能+干预」应排在只命中「智能」的前面 |
+| P3 | agent 侧加一层「先查 profile / cluster 再查 items」 | 用户问的常是主题而不是原文词 |
+| — | 语义检索（向量） | 属于 AGENTS.md §7 禁区，本期不做 |
+
+### 8.6 结论
+
+**写入 → 对方读取 → 取到原文**这条链是通的，已经实测。
+**「用自然语言问起它」**这一环目前要靠 agent 自己拆词绕过去，不是 GSC 一侧的问题，而是 search 的口径问题。
