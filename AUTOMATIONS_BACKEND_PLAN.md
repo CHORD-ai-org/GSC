@@ -152,7 +152,7 @@ POST /api/automations/:id/run
 | B1 | 2 张表 + CRUD + 模板目录 | ✅ 已落地（2026-12-07） | 无 |
 | B2 | Run Now + 提案写回 + 运行日志 | ✅ 已落地（与 B1 同批） | B1 |
 | B3 | worker 定时 + 事件 hook | ✅ 已落地（2026-12-07） | B2 |
-| B4 | `/api/recent` | Recent 抽屉拉真实数据，权限隔离 | 无（可与 B1 并行） |
+| B4 | `/api/recent` | ✅ 已落地（2026-12-07） | 无（可与 B1 并行） |
 
 前端 localStorage 版可作为 B1 之前的演示态；B2 起必须切后端 API，否则「试跑写真实提案」不成立。
 

@@ -28,6 +28,7 @@ import { buildOpenApi } from './openapi.ts';
 import { handleHttpMcp } from './mcp/http.ts';
 import { AUTOMATION_TEMPLATES, templateById, type AutomationCategory, type AutomationTrigger } from './automations/catalog.ts';
 import { executeAutomation } from './automations/executor.ts';
+import { listRecent, type RecentScope } from './repo/recent.ts';
 import {
   createAutomation, listAutomations, getAutomation, updateAutomation, deleteAutomation,
   startRun, finishRun, listRuns, bumpProposalCount,
@@ -1534,6 +1535,22 @@ async function hAutomationRunNow(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, run: finished, proposal_id: outcome.proposalId });
 }
 
+/* B4 — recent activity. Visibility is applied per type inside the repo. */
+async function hRecentGet(ctx: RouteCtx): Promise<RouteResult> {
+  const scopeRaw = ctx.url.searchParams.get('scope') ?? 'all';
+  const scope: RecentScope = (['all', 'raw', 'object', 'cluster', 'context'] as RecentScope[]).includes(scopeRaw as RecentScope)
+    ? scopeRaw as RecentScope : 'all';
+  const limitRaw = Number(ctx.url.searchParams.get('limit') ?? '20');
+  const page = await listRecent(ctx.db, ctx.viewerId, {
+    limit: Number.isFinite(limitRaw) ? limitRaw : 20,
+    cursor: ctx.url.searchParams.get('cursor'),
+    scope,
+    visible: ctx.authz.visibleItemPredicate(),
+    unrestricted: ctx.authz.unrestricted,
+  });
+  return ok({ ok: true, recent: page.entries, next_cursor: page.next_cursor });
+}
+
 async function hWatchChanges(ctx: RouteCtx): Promise<RouteResult> {
   const { db, url, viewerId } = ctx;
   const since = url.searchParams.get('since') ?? '';
@@ -2845,6 +2862,7 @@ export const ROUTES: RouteSpec[] = [
     { method: 'POST', handler: hAiLinkCreate, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, body: true, idem: true },
   ] },
   { pattern: /^\/api\/clusters\/([^/]+)\/ai-links\/([^/]+)$/, ops: [{ method: 'DELETE', handler: hAiLinkRevoke, access: { kind: 'scopeRole', from: 'param0', minRole: 'edit' }, idem: true }] },
+  { pattern: /^\/api\/recent$/, ops: [{ method: 'GET', handler: hRecentGet, access: { kind: 'session' } }] },
   { pattern: /^\/api\/automations\/templates$/, ops: [{ method: 'GET', handler: hAutomationTemplates, access: { kind: 'session' } }] },
   { pattern: /^\/api\/automations$/, ops: [
     { method: 'GET', handler: hAutomationList, access: { kind: 'session' } },
