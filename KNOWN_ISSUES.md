@@ -300,3 +300,12 @@ compose 起套后开发/模拟都不再碰 PGlite。
   「GSC是什么」「什么是GSC」「GSC是干什么的」均命中 GSC 自述并排第一。
 - 仍不覆盖纯指代问句（「这个系统是做什么的」）——语义/指代解析属 `DESIGN_BOUNDARIES` §3 禁区。
 
+## 2026-12-08 — snippet 曾返回元数据而非正文（已修）
+
+- 现象：`/api/search?q=GSC是什么` 命中正确条目，但 snippet 是 `…6-43ca-4315-8dd5-… gsc 是什…`，
+  agent 拿不到任何答案。
+- 根因：`itemTextForFilter()`（`src/lib/items.ts:236`）把 `id/title/type/domain/source_label`
+  排在正文字段之前；`snippetAround` 从首个命中位置开窗，命中 id 里的 `gsc` 就落在元数据上。
+- 修法：`snippetFor()` —— 命中词若出现在条目自身 fields 里，直接从正文开窗。
+- 验证：新增测试断言 snippet 不含 `raw_[0-9a-f]{4}` / `sync:agent:`；真机 snippet 为正文首句。
+

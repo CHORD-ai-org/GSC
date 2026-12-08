@@ -69,6 +69,20 @@ describe('L2 — multi-term search', () => {
     expect(hits[0].title).toBe('床垫 与 干预 都提到');
   });
 
+  it('snippet opens on the body, not on id/source_label metadata', async () => {
+    const h = await fresh();
+    await createItem(h.db, {
+      type: 'raw.document', title: 'GSC 是什么（README 定义）', domain: 'knowledge', origin: 'user',
+      fields: { content_text: 'GSC 是 Global Shared Context，把碎片信息变成有持久身份的上下文。' },
+    }, undefined, U);
+    const hits = await searchAll(h.db, 'GSC是什么');
+    expect(hits).toHaveLength(1);
+    /* A hit on the id or source_label must not put metadata in the snippet. */
+    expect(hits[0].snippet).not.toMatch(/raw_[0-9a-f]{4}/);
+    expect(hits[0].snippet).not.toMatch(/sync:agent:/);
+    expect(hits[0].snippet).toMatch(/Global Shared Context|持久身份|碎片信息/);
+  });
+
   it('single-word queries behave as before', async () => {
     const h = await fresh();
     await createItem(h.db, {

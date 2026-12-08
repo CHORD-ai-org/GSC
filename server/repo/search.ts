@@ -68,7 +68,20 @@ function termScore(text: string, terms: string[]): number {
   return score;
 }
 
-/** Pick the first term actually present in the text, for the snippet window. */
+/**
+ * Snippet source. The searchable text starts with metadata (id / title / type /
+ * source_label), so a hit there would hand the agent ids instead of an answer.
+ * When a term appears in the item's own fields, cut the window from the body.
+ */
+function snippetFor(text: string, terms: string[], body = ''): string {
+  const bodyHay = body.toLowerCase();
+  for (const term of terms) {
+    if (bodyHay.includes(term)) return snippetAround(body, term);
+  }
+  return snippetAround(text, bestNeedle(text, terms));
+}
+
+/** Pick the first term actually present in the text. */
 function bestNeedle(text: string, terms: string[]): string {
   const hay = text.toLowerCase();
   for (const term of terms) if (hay.includes(term)) return term;
@@ -134,6 +147,8 @@ export async function searchAll(
   const itemHits = itemRows.map((row) => {
     const dto = toDTO(row, contentById.get(row.id));
     const text = itemTextForFilter(dto);
+    /* Body = the item's own field values; snippet windows prefer a hit inside it. */
+    const body = Object.values(dto.fields ?? {}).filter((v): v is string => typeof v === 'string').join(' ');
     return {
       score: termScore(`${dto.title} ${dto.source_label ?? ''} ${text}`, terms),
       hit: {
@@ -141,7 +156,7 @@ export async function searchAll(
         group: (dto.type.startsWith('object.') ? 'objects' : 'items') as SearchHit['group'],
         kind: dto.type,
         title: dto.title,
-        snippet: snippetAround(text, bestNeedle(text, terms)),
+        snippet: snippetFor(text, terms, body),
         updated_at: dto.updated_at,
       },
     };

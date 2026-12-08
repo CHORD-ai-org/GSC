@@ -190,7 +190,34 @@ GET /api/v1/items/<id>
 | `传感器` / `床垫` / `干预` | 1 | 1（无回归） |
 | `这个系统是做什么的` | 0 | 0（纯指代，超出字面检索） |
 
-### 8.6 后续建议（未实现）
+### 8.6 库里的 GSC 自述（2026-12-08）
+
+L2 修好后仍需库里有内容才能回答。已从 `README.md` 写入一条权威自述：
+
+| 项 | 值 |
+|---|---|
+| 条目 | `GSC 是什么（README 定义）` |
+| 外部 id | `gsc-readme-what-is-gsc` |
+| 来源 | `README.md` 原文（Global Shared Context / 五个核心概念 / 「不是笔记应用、向量库、agent runtime 包装」） |
+| 命中 | `GSC是什么` / `什么是GSC` / `GSC是干什么的` / `GSC和笔记软件有什么区别` 均排第一 |
+
+> 内容是 README 的原文摘录，未改写定位。要更新请改 README 后重新写入。
+
+### 8.7 修掉的一个真问题：snippet 给的是元数据
+
+第一版实测发现 agent 拿到的 snippet 是：
+`…6-43ca-4315-8dd5-f8995733382e gsc 是什…` —— 全是 id 和来源标签，没有答案。
+
+根因：`itemTextForFilter()` 把 `id / title / type / domain / source_label` 排在正文**前面**，
+`snippetAround` 从命中位置开窗，命中 `gsc` 时窗口落在元数据上。
+
+修法：`snippetFor(text, terms, body)` —— 命中词若出现在条目自身的 fields（正文）里，
+**直接从正文开窗**；只有正文没命中才回退到整串。
+
+修复后 agent 拿到：
+`GSC — Global Shared Context。Turns fragmented information into persistent, addressable, and…`
+
+### 8.8 后续建议（未实现）
 
 | 优先级 | 改动 | 理由 |
 |---|---|---|
@@ -199,7 +226,7 @@ GET /api/v1/items/<id>
 | P3 | agent 侧加一层「先查 profile / cluster 再查 items」 | 用户问的常是主题而不是原文词 |
 | — | 语义检索（向量） | 属于 AGENTS.md §7 禁区，本期不做 |
 
-### 8.7 结论
+### 8.9 结论
 
 **写入 → 对方读取 → 取到原文 → 用人话问起它**，四步都已实测通。
 
