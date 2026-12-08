@@ -1,8 +1,14 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-07
+> Last updated: 2026-12-08
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **首屏改定位句，痛点上移为第二段（2026-12-07，D-146）**：创始人定调「先讲我们是谁，再讲痛」。
+> Status: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
+> 五处多段 `prose` 压成单行 `p.lede`（每页文案 224 → 195 条）；`.section` 改层叠纸片——负边距 −26~40px 上压前层、
+> 顶部圆角、`::after` 画一条露出纸边（亮顶线 + 投影）、`::before` 1px 受光边，`.section-head::before` 补上方接触阴影。
+> 补齐此前缺失的 `.drift/.principles/.how-grid/.stages/.rail/.views/.mini/.sheet-*` 样式（之前是裸排）。中英 0 错误 0 溢出。
+> ⚠️ 事故：12-08 下午 `site/index.html` 被外部改回旧文案版（覆盖了重写）。已从编辑器快照 `dc8bcdc1336a7b8f@v30`
+> 按内容认领恢复，英文页据恢复版重建；`field.js` 与部分 CSS 也曾被回退，本轮补齐。
+> Prior: **首屏改定位句，痛点上移为第二段（2026-12-07，D-146）**：创始人定调「先讲我们是谁，再讲痛」。
 > 首屏 `h1` = `人类和 Agent，共用的思考基础设施。`，副标 `你写下的判断、圈过的材料，留在一处；换哪个 Agent，接的都是同一份。`；
 > `#problem` 的 `h2` 换成 `AI 每次都在重新认识你。`，三句气泡留作证据；`og:title` 同步。
 > 坑：新标题 9 字行在 390px 折出孤字（`施。`）→ 移动端 `h1` 收到 `clamp(27px, 8.4vw, 40px)`。
