@@ -514,16 +514,28 @@ button { font: inherit; color: inherit; }
 
 /* ── shared section furniture ───────────────────────────── */
 
+/* ── lede: one sentence per section, nothing more ────────── */
+
+.lede {
+  max-width: 40em;
+  margin: clamp(16px, 2vw, 24px) 0 0;
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.85;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
 /* every section is a sheet on a pile: it slides up over the one before,
    so the previous layer stays visible in a thin strip at the seam */
 .section {
   position: relative;
   z-index: 2;
-  margin-top: -clamp(18px, 2.2vw, 30px);
-  padding: clamp(46px, 5.4vw, 82px) var(--gut);
-  border-radius: clamp(16px, 1.6vw, 22px) clamp(16px, 1.6vw, 22px) 0 0;
+  margin-top: -clamp(26px, 3vw, 40px);
+  padding: clamp(40px, 4.6vw, 68px) var(--gut);
+  border-radius: clamp(18px, 1.8vw, 26px) clamp(18px, 1.8vw, 26px) 0 0;
   background: var(--canvas);
-  box-shadow: 0 -22px 44px -28px rgba(0, 0, 0, .95);
+  box-shadow:/n    0 1px 0 rgba(255, 255, 255, .04) inset,
+    0 -30px 60px -34px rgba(0, 0, 0, .98);
 }
 .section + .hero, .hero + .section { margin-top: 0; }
 
@@ -544,20 +556,25 @@ button { font: inherit; color: inherit; }
     rgba(255, 255, 255, .26) 82%,
     rgba(255, 255, 255, .05));
 }
-/* and the strip of the sheet underneath, peeking out above it */
+/* the sheet above casts a shadow band down onto this one */
 .section::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: calc(-1 * clamp(18px, 2.2vw, 30px) - 1px);
-  width: min(62%, 520px);
-  height: clamp(18px, 2.2vw, 30px);
+  top: calc(-1 * clamp(26px, 3vw, 40px) - 1px);
+  width: min(74%, 620px);
+  height: clamp(26px, 3vw, 40px);
   transform: translateX(-50%);
-  border-radius: 22px 22px 0 0;
+  border-radius: 26px 26px 0 0;
   pointer-events: none;
-  background: linear-gradient(180deg, #202020, #0d0d0d 70%);
-  box-shadow: 0 -1px 0 rgba(255, 255, 255, .14) inset;
+  background: linear-gradient(180deg, #2e2e2e 0%, #1a1a1a 46%, #0e0e0e 100%);
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, .34) inset,
+    0 12px 20px -12px rgba(0, 0, 0, .9),
+    0 -18px 30px -22px #000;
 }
+/* a soft contact shadow just inside the seam, so the sheet reads as lifted */
+.section > .seam-shadow { display: none; }
 
 
 .section-head { max-width: var(--max); margin-inline: auto; }
@@ -651,6 +668,202 @@ button { font: inherit; color: inherit; }
   margin: 10px 0 0;
   font-size: 9.5px;
   letter-spacing: .1em;
+  color: var(--ink-3);
+}
+
+
+/* ── 01 · the drift: three moments, getting further apart ─ */
+
+.drift {
+  list-style: none;
+  max-width: var(--max);
+  margin: clamp(26px, 3.2vw, 40px) auto 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+}
+.drift li {
+  position: relative;
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, .16);
+}
+.drift li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 26px;
+  height: 1px;
+  background: rgba(255, 255, 255, .55);
+}
+.drift-i { display: block; font-size: 10px; color: var(--ink-3); }
+.drift-n { display: block; margin-top: 10px; font-size: 13px; color: var(--ink-2); letter-spacing: -.01em; }
+.drift-d {
+  margin: 8px 0 0;
+  font-family: var(--display);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.drift .is-lost { opacity: .5; }
+.drift .is-lost::before { background: rgba(255, 255, 255, .2); }
+.drift .is-lost .drift-d { color: var(--ink-2); }
+
+/* ── 02 · three principles ──────────────────────────────── */
+
+.principles {
+  list-style: none;
+  max-width: var(--max);
+  margin: clamp(26px, 3.2vw, 42px) auto 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 30px);
+}
+.principles li { padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.pr-i { display: block; font-size: 10px; color: rgba(255, 255, 255, .38); }
+.pr-en {
+  margin: 14px 0 0;
+  font-family: var(--display);
+  font-size: clamp(20px, 1.9vw, 25px);
+  line-height: 1.3;
+  color: var(--ink);
+}
+.pr-t { margin: 6px 0 0; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.pr-d { margin: 12px 0 0; font-size: 13px; line-height: 1.8; color: var(--ink-3); }
+
+/* ── 04 · how it works: copy left, data flow right ──────── */
+
+.how-grid {
+  max-width: var(--max);
+  margin: clamp(22px, 2.8vw, 34px) auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(24px, 3.6vw, 56px);
+  align-items: start;
+}
+.stages { list-style: none; margin: clamp(20px, 2.4vw, 28px) 0 0; padding: 0; }
+.stages li { padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, .09); }
+.stages .mono { font-size: 9.5px; letter-spacing: .13em; color: var(--ink-3); }
+.stages h3 { margin: 8px 0 0; font-size: 15px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.stages p { margin: 6px 0 0; font-size: 13px; line-height: 1.8; color: var(--ink-2); max-width: 32em; }
+
+.how-visual { position: relative; }
+.rail {
+  padding: clamp(18px, 2.2vw, 26px);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(148, 168, 255, .06), rgba(255, 255, 255, 0) 56%),
+    linear-gradient(180deg, #161616, #101010);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .05) inset,
+    0 -24px 50px -40px #000,
+    0 30px 60px -46px #000;
+}
+.rail-k { margin: 0 0 18px; font-size: 9px; letter-spacing: .13em; color: var(--ink-3); }
+.rail ol { list-style: none; margin: 0; padding: 0; }
+.rail li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 0 13px 22px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.rail li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 19px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .28);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .04);
+}
+.rail li::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 26px;
+  bottom: -1px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06));
+}
+.rail li:last-child::after { display: none; }
+.rail li:last-child::before {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .12), 0 0 18px rgba(255, 255, 255, .5);
+}
+.rail-n { font-size: 13.5px; color: rgba(255, 255, 255, .88); letter-spacing: -.01em; }
+.rail-d { font-size: 8.5px; letter-spacing: .1em; color: var(--ink-3); text-align: right; }
+
+/* ── 05 · workspace views ───────────────────────────────── */
+
+.views {
+  list-style: none;
+  max-width: var(--max);
+  margin: clamp(24px, 3vw, 36px) auto 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 28px);
+}
+.view { display: flex; flex-direction: column; }
+.view .shot { flex: none; }
+.view-cap { margin: 12px 0 0; font-size: 9px; letter-spacing: .14em; color: var(--ink-3); }
+.view-t { margin: 6px 0 0; font-size: 16px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.view-d { margin: 5px 0 0; font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+
+.mini {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #1b1b1b, #121212);
+  padding: clamp(15px, 1.7vw, 20px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .05) inset,
+    0 -20px 44px -38px #000,
+    0 20px 40px -34px #000;
+}
+.mini-k { margin: 0 0 12px; font-size: 8.5px; letter-spacing: .13em; color: var(--ink-3); }
+.mini ul { list-style: none; margin: 0; padding: 0; }
+.mini li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 12px;
+}
+.mini li span { color: var(--ink-3); }
+.mini li b { font-weight: 400; color: rgba(255, 255, 255, .88); }
+
+/* ── sheet body copy + tags ─────────────────────────────── */
+
+.sheet-body { margin: 14px 0 0; max-width: 34em; font-size: 13.5px; line-height: 1.9; color: var(--ink-2); }
+.sheet-tags { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-tags li {
+  font-size: 11px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: var(--ink-2);
+}
+
+/* ── closing ────────────────────────────────────────────── */
+
+.close-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: clamp(22px, 2.8vw, 32px) auto 0; }
+.close-state {
+  margin: clamp(24px, 3vw, 36px) auto 0;
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: .14em;
   color: var(--ink-3);
 }
 
@@ -1439,6 +1652,9 @@ body.is-locked { overflow: hidden; }
 }
 
 @media (max-width: 860px) {
+  .drift, .principles { grid-template-columns: 1fr; }
+  .drift li + li, .principles li + li { margin-top: 16px; }
+  .section::after { width: 84%; }
   .frame { padding: 10px; }
   .nav-links { display: none; }
   .nav .btn { margin-left: auto; }

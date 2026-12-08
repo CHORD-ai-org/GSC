@@ -2,24 +2,7 @@
 
 > Last updated: 2026-12-07
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **新增「基础设施」段（2026-12-08，D-149）**：`#what` 与 `#how` 之间插入 `#infra`——左栏自下而上堆叠
-> （`00 Information` 虚线输入 → `01 Context Foundation` 最宽底座 → `02 Personal Model` 91% → `03 Agent Network` 82%），
-> 右栏随选中层切换的 `.sheet`（一句话主张 + 3–4 条机制）；上方一条 `Information → Context Foundation → Personal Model → Shared Intelligence`。
-> 交互 `role=tablist` + 键盘 ↑↓/Home/End + `hidden` 面板，280ms 淡入。**只写已实现机制，不写数字，标「概念示意 · 不是运行数据」**。
-> 段落编号顺延 03–07；中英导航各加「基础设施 / Infrastructure」。20 张截图 0 错误 0 溢出；真点击验过 aria 与面板同步。
-> Prior: **英文版 + 衬线展示字（2026-12-07，D-148）**：`site/en/index.html` 与中文页同构（共用 CSS/JS/assets，引用改 `../`），
-> 两页导航各挂语言胶囊 + 互相 `hreflang`；裁决文案从 `field.js` 挪到 `data-open/yes/no`，中英各写各的。
-> 展示字改 **Source Serif 4** 自托管（latin 97KB；`--display`），`h1/.h2/.closing-title` 字重 400、字距 −0.015em、字号上调。
-> 坑：本机 curl 到 gstatic 502，字体只能用无头 Chrome 取再落盘；`text-wrap: balance` 遇 `<br>` 失效；
-> 窄屏隐藏英文页的 `<br>` 后两词会粘连，**必须在 `<br>` 后补空格**。
-> 17 张截图 0 错误 0 溢出；英文页截屏仍是中文界面（待英文构建换图）。
-> Prior: **去橙 + 单一冷白 + 模板式斜置（2026-12-07，D-147）**：创始人要「模板那种斜着的页面 + 删掉橙色 + 对标质感」。
-> 令牌删 `--orange`，按钮改纸白（`--accent #f3f1ec`）；暖光斑全换 `rgba(148,168,255,…)`；酒红卡→石板蓝、墨绿卡→青灰；
-> **三张产品截图统一 `grayscale(1)`**（`.win img` 之前漏了滤镜，橙线从那里漏出）；窗口 `rotateZ` 由 `+1.6°` 改 **`-4.2°`**
-> 让右端翘起、`perspective 2000`、高 `clamp(310px,39vw,570px)`。删 `.float` 便签与 `.dev-stack` 暗片（斜置后压边/读成脏）。
-> 坑：`.stage` 有入场动画，截图不滚动就截到半透明 → `shot-site-v3.mjs` 首屏也先滚一次。
-> 12 张截图 0 错误 0 溢出；`grep` 无橙色。
-> Prior: **首屏改定位句，痛点上移为第二段（2026-12-07，D-146）**：创始人定调「先讲我们是谁，再讲痛」。
+> Status: **首屏改定位句，痛点上移为第二段（2026-12-07，D-146）**：创始人定调「先讲我们是谁，再讲痛」。
 > 首屏 `h1` = `人类和 Agent，共用的思考基础设施。`，副标 `你写下的判断、圈过的材料，留在一处；换哪个 Agent，接的都是同一份。`；
 > `#problem` 的 `h2` 换成 `AI 每次都在重新认识你。`，三句气泡留作证据；`og:title` 同步。
 > 坑：新标题 9 字行在 390px 折出孤字（`施。`）→ 移动端 `h1` 收到 `clamp(27px, 8.4vw, 40px)`。

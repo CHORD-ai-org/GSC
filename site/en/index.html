@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GSC — thinking infrastructure for humans and agents</title>
-<meta name="description" content="GSC is thinking infrastructure shared by humans and agents: the judgment calls you have made and the material you have gathered, in one place any agent can read.">
+<title>GSC — Context Infrastructure for Humans and Agents</title>
+<meta name="description" content="GSC organizes information across conversations, documents, projects, and applications into persistent, structured, and shareable context — ready to be understood and used across systems.">
 <meta name="theme-color" content="#1e1e1e">
-<meta property="og:title" content="GSC — thinking infrastructure for humans and agents">
-<meta property="og:description" content="You have said the same thing three times today, because every agent meets you for the first time. GSC says it once.">
+<meta property="og:title" content="GSC — Context Infrastructure for Humans and Agents">
+<meta property="og:description" content="Context shouldn't disappear when a conversation ends. GSC provides a persistent context foundation for humans and agents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
@@ -27,14 +27,14 @@
         <img src="../assets/gsc-logo.svg" alt="GSC" class="brand-logo">
       </a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#problem">Problem</a>
+        <a href="#problem">Why GSC</a>
         <a href="#infra">Infrastructure</a>
-        <a href="#how">How it works</a>
+        <a href="#how">How It Works</a>
         <a href="#where">Workspace</a>
-        <a href="#who">Who</a>
+        <a href="#who">Integrations</a>
       </nav>
       <a class="lang" href="../" hreflang="zh-CN" lang="zh-CN">中文</a>
-      <a class="btn btn--ghost btn--sm" href="#close">Get started</a>
+      <a class="btn btn--ghost btn--sm" href="#close">Get Started</a>
     </header>
 
     <main id="main">
@@ -42,11 +42,11 @@
       <!-- ─────────── A · 首屏 ─────────── -->
       <section class="hero" id="top">
         <p class="eyebrow">GSC · Global Shared Context</p>
-        <h1 class="hero-title">Thinking infrastructure,<br> shared by humans and agents.</h1>
-        <p class="hero-sub">Your judgment calls and your material stay in one place;<br> whichever agent connects, it reads the same copy.</p>
+        <h1 class="hero-title">Make Context<br>Infrastructure.</h1>
+        <p class="hero-sub">Information shouldn't remain fragmented across conversations, tools, and agents.<br>GSC organizes it into a persistent, structured context foundation — accessible across systems within defined permissions.</p>
         <div class="hero-actions">
-          <a class="btn btn--solid" href="#close">Take the Context Passport <span aria-hidden="true">→</span></a>
-          <a class="btn btn--ghost" href="#how">See one real hand-off</a>
+          <a class="btn btn--solid" href="#close">Get Started <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#how">Explore How It Works</a>
         </div>
 
         <div class="stage" id="stage">
@@ -57,10 +57,10 @@
               <div class="bezel">
                 <div class="chrome">
                   <i></i><i></i><i></i>
-                  <span class="mono chrome-title">GSC · Workspace</span>
+                  <span class="mono chrome-title">GSC · Context Workspace</span>
                 </div>
                 <div class="screen">
-                  <img src="../assets/product/02-overview.png" alt="The GSC workspace: 10 suggestions waiting for your call" width="2068" height="1366">
+                  <img src="../assets/product/02-overview.png" alt="The GSC workspace: entry points, recent material and items awaiting confirmation" width="2068" height="1366">
                 </div>
                 <span class="sheen" aria-hidden="true"></span>
                 <span class="sheen sheen--hover" aria-hidden="true"></span>
@@ -70,7 +70,7 @@
         </div>
 
         <div class="trust">
-          <p class="trust-line mono">These agents read the same context</p>
+          <p class="trust-line">One Context Foundation. Connected Systems.</p>
           <ul class="trust-logos">
             <li>Codex</li>
             <li>opencode</li>
@@ -80,146 +80,75 @@
         </div>
       </section>
 
-      <!-- ─────────── C · 时间轴 · 痛点铺垫 ─────────── -->
-      <section class="section timeline" id="problem">
+      <!-- ─────────── B · 问题 ─────────── -->
+      <section class="section" id="problem">
         <header class="section-head">
-          <p class="eyebrow">01 / The problem</p>
-          <h2 class="h2">Every agent meets<br>you for the first time.</h2>
-          <p class="section-sub">The same thing, three times a day. Three places, and none of them can read the other.</p>
+          <p class="eyebrow">01 / THE PROBLEM</p>
+          <h2 class="h2">Information accumulates.<br>Context doesn't.</h2>
         </header>
 
-        <ol class="timeline-list">
+        <p class="lede">Your projects, decisions and preferences are scattered across applications and agents. Each system holds a fragment. None of them shares a base.</p>
+
+        <ol class="drift">
           <li>
-            <div class="t-mark">
-              <span class="t-time mono">09:12</span>
-              <span class="t-label">In Codex</span>
-            </div>
-            <div class="t-body">
-              <p class="bubble">Auth on this endpoint can't go through cookies — the token lives in the header only.</p>
-            </div>
+            <span class="drift-i mono">01</span>
+            <span class="drift-n">First Session</span>
+            <p class="drift-d">A decision is made.</p>
           </li>
           <li>
-            <div class="t-mark">
-              <span class="t-time mono">11:40</span>
-              <span class="t-label">Another session</span>
-            </div>
-            <div class="t-body">
-              <p class="bubble">Again: no cookies for auth.</p>
-            </div>
+            <span class="drift-i mono">02</span>
+            <span class="drift-n">Another Tool</span>
+            <p class="drift-d">The same context has to be explained again.</p>
           </li>
-          <li>
-            <div class="t-mark">
-              <span class="t-time mono">14:05</span>
-              <span class="t-label">A different agent</span>
-            </div>
-            <div class="t-body">
-              <p class="bubble">No cookies for auth.</p>
-              <p class="t-tail">…and it doesn't know yet.</p>
-              <p class="t-evidence mono"><span class="dot dot--pink"></span>Same question asked 3 times today · 0 places it was written down</p>
-            </div>
+          <li class="is-lost">
+            <span class="drift-i mono">03</span>
+            <span class="drift-n">Later</span>
+            <p class="drift-d">The original reasoning is no longer available.</p>
           </li>
         </ol>
 
-        <p class="section-note">Three sentences, one meaning. By evening, only you remember.</p>
+        <p class="section-note">The problem isn't a lack of information. It's the lack of a foundation for context.</p>
       </section>
 
-      <!-- ─────────── B · 三卡 ─────────── -->
-      <section class="section cards" id="what">
-        <header class="section-head section-head--center">
-          <p class="eyebrow">02 / What it is</p>
-          <h2 class="h2">A dossier,<br>not a chat log.</h2>
-          <p class="section-sub">Chat logs sink. Dossiers don't.</p>
+      <!-- ─────────── C · 它是什么 ─────────── -->
+      <section class="section" id="what">
+        <header class="section-head">
+          <p class="eyebrow">02 / WHAT IT IS</p>
+          <h2 class="h2">Not another memory.<br>A foundation for context.</h2>
         </header>
 
-        <ul class="card-row">
-          <li class="card card--purple">
-            <h3 class="card-title">Cluster</h3>
-            <p class="card-desc">One card per project. Material, decisions, open questions — all on it. Read it before the meeting instead of scrolling three months of chat.</p>
+        <p class="lede">It organizes information into contexts, connects related material, keeps provenance, and hands the right part to each application and agent. Context stops belonging to one conversation.</p>
 
-            <div class="device" aria-hidden="true">
-              <div class="dev-body dev-body--purple">
-                <div class="dev-head">
-                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="mono">Cluster · 13 files</span>
-                  <span class="mono dev-head-r">3 members</span>
-                </div>
-                <p class="dev-title">“Smart mattress” line</p>
-                <div class="dev-chips">
-                  <span>Files 13</span><span>Concepts 4</span><span>Proposals 7</span>
-                </div>
-
-                <ul class="dev-rows">
-                  <li><span class="dot dot--ink"></span><b>Interview 07</b><em>Unverified</em></li>
-                  <li><span class="dot dot--green"></span><b>Teardown · SleepPod</b><em>Confirmed</em></li>
-                  <li><span class="dot dot--pink"></span><b>Pricing v3</b><em>Waiting</em></li>
-                </ul>
-
-                <div class="dev-bar"><i style="--v:56%"></i></div>
-                <p class="dev-foot mono">5/9 questions answered · 7 waiting on you</p>
-              </div>
-            </div>
+        <ul class="principles">
+          <li>
+            <span class="pr-i mono">01</span>
+            <p class="pr-en">Persistent</p>
+            <h3 class="pr-t">Beyond the conversation</h3>
+            <p class="pr-d">Context persists beyond individual conversations, allowing information to accumulate, evolve, and be reused.</p>
           </li>
-
-          <li class="card card--wine">
-            <h3 class="card-title">Proposal</h3>
-            <p class="card-desc">Tau puts the evidence, the exact passage on screen, and the one line it wants to change side by side. Nothing becomes fact until you press Accept.</p>
-
-            <div class="device" aria-hidden="true">
-              <div class="dev-body dev-body--wine">
-                <div class="dev-head">
-                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="mono">Tau drafted</span>
-                  <span class="mono dev-badge"><span class="dot dot--pink"></span>Pending</span>
-                </div>
-
-                <p class="dev-quote">“Interview 07 says the user went back to the old mattress on the third night — that lands straight on ‘support’.”</p>
-                <p class="dev-text">Suggest the tag <b>“Check first”</b></p>
-
-                <div class="dev-chips dev-chips--dim"><span>3 sources</span><span>Interview 07</span><span>Pricing v3</span></div>
-
-                <div class="dev-actions">
-                  <span class="dev-btn dev-btn--solid">Accept</span>
-                  <span class="dev-btn">Decline</span>
-                  <span class="dev-time mono">Waiting on you</span>
-                </div>
-              </div>
-            </div>
+          <li>
+            <span class="pr-i mono">02</span>
+            <p class="pr-en">Structured</p>
+            <h3 class="pr-t">Structure, not a pile</h3>
+            <p class="pr-d">Information should have structure, relationships, and provenance — not become an unmanageable collection of records.</p>
           </li>
-
-          <li class="card card--moss">
-            <h3 class="card-title">Passport</h3>
-            <p class="card-desc">Take it with you when you switch tools. Three pages: you, your work, your world. Export md / json / pdf — it opens on any machine.</p>
-
-            <div class="device" aria-hidden="true">
-              <div class="dev-body dev-body--moss">
-                <div class="dev-head">
-                  <span class="dev-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="mono">Context Passport</span>
-                  <span class="mono dev-head-r">v4</span>
-                </div>
-
-                <ul class="dev-lines">
-                  <li><span>You</span><b>Background, preferences, current work</b></li>
-                  <li><span>Your work</span><b>5 projects · 33 confirmed facts</b></li>
-                  <li><span>Your world</span><b>23 sources, each one traceable</b></li>
-                </ul>
-
-                <div class="dev-barcode" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <p class="dev-foot mono">Export md · json · pdf</p>
-              </div>
-            </div>
+          <li>
+            <span class="pr-i mono">03</span>
+            <p class="pr-en">Shared</p>
+            <h3 class="pr-t">One foundation, many systems</h3>
+            <p class="pr-d">Different agents can work with the same context foundation instead of maintaining isolated copies of information.</p>
           </li>
-        </ul>
+        </ol>
       </section>
 
-
-      <!-- ─────────── E · infrastructure ─────────── -->
-      <section class="section infra" id="infra">
-        <header class="section-head section-head--center">
-          <p class="eyebrow">03 / Infrastructure</p>
-          <h2 class="h2">A foundation first,<br>then a portrait.</h2>
-          <p class="section-sub">It grows out of your context. It isn’t a label stuck on you.</p>
+      <!-- ─────────── D · 基础设施 ─────────── -->
+      <section class="section" id="infra">
+        <header class="section-head">
+          <p class="eyebrow">03 / THE INFRASTRUCTURE</p>
+          <h2 class="h2">From Information to Context<br>to Shared Intelligence.</h2>
         </header>
+
+        <p class="lede">Information in, context formed, understanding built, agents connected — four layers, one base.</p>
 
         <p class="system-path mono">Information <i aria-hidden="true">→</i> Context Foundation <i aria-hidden="true">→</i> Personal Model <i aria-hidden="true">→</i> <b>Shared Intelligence</b></p>
 
@@ -229,161 +158,183 @@
             <button type="button" class="layer layer--agents" role="tab" id="t-agents" aria-controls="p-agents" aria-selected="true" data-layer="agents">
               <span class="layer-i mono">03</span>
               <span class="layer-n">Agent Network</span>
-              <span class="layer-d">One context, several agents, different slices</span>
+              <span class="layer-d">Connected agents, within permissions</span>
             </button>
             <button type="button" class="layer layer--model" role="tab" id="t-model" aria-controls="p-model" aria-selected="false" data-layer="model">
               <span class="layer-i mono">02</span>
               <span class="layer-n">Personal Model</span>
-              <span class="layer-d">Interests, goals, preferences, direction</span>
+              <span class="layer-d">Interests · goals · preferences · background</span>
             </button>
             <button type="button" class="layer layer--base" role="tab" id="t-base" aria-controls="p-base" aria-selected="false" data-layer="base">
               <span class="layer-i mono">01</span>
               <span class="layer-n">Context Foundation</span>
-              <span class="layer-d">Ingest · organise · relate · retrieve · cite · authorise</span>
+              <span class="layer-d">Capture · organize · connect · trace · retrieve · govern</span>
             </button>
 
             <div class="stack-in">
               <button type="button" class="layer layer--info" role="tab" id="t-info" aria-controls="p-info" aria-selected="false" data-layer="info">
                 <span class="layer-i mono">00</span>
-                <span class="layer-n">Information</span>
-                <span class="layer-d">Conversations · documents · commits · notes</span>
+                <span class="layer-n">Information Sources</span>
+                <span class="layer-d">Conversations · documents · code · web · notes</span>
               </button>
             </div>
           </div>
-          <p class="stack-foot mono">Concept diagram · not live data</p>
+          <p class="stack-foot mono">A shared foundation, not another isolated database · concept diagram</p>
           </div>
 
           <div class="layer-deck">
             <article class="sheet" id="p-agents" role="tabpanel" aria-labelledby="t-agents">
               <p class="sheet-k mono">03 / AGENT NETWORK</p>
-              <p class="sheet-lead">One context, several agents, each reading its own slice.</p>
-              <ul class="sheet-points">
-                <li><span class="mono">01</span><p>Three ways in: MCP, HTTP, host plugins.</p></li>
-                <li><span class="mono">02</span><p>Reads are GET; writes can only be proposals — who proposed it, and on what evidence, stays on record.</p></li>
-                <li><span class="mono">03</span><p>Switching agents doesn't mean explaining again: it reads you, not the last agent's notes.</p></li>
-              </ul>
+              <p class="sheet-lead">Give agents a shared foundation.</p>
+              <p class="sheet-body">Agents no longer need to maintain isolated context. They can access the same foundation within their permissions and carry their work across systems.</p>
             </article>
 
             <article class="sheet" id="p-model" role="tabpanel" aria-labelledby="t-model" hidden>
               <p class="sheet-k mono">02 / PERSONAL MODEL</p>
-              <p class="sheet-lead">With structure in place, it can say “you probably care about this”.</p>
-              <ul class="sheet-points">
-                <li><span class="mono">01</span><p>Four questions: goals, what you're doing, preferences, the boundaries you don't want crossed.</p></li>
-                <li><span class="mono">02</span><p>Every inference carries its evidence; open it and you land on the passage.</p></li>
-                <li><span class="mono">03</span><p>You can edit an inference or reject it — whatever depends on it follows.</p></li>
-                <li><span class="mono">04</span><p>It keeps growing. It is not a form you fill once.</p></li>
-              </ul>
+              <p class="sheet-lead">Build understanding from context.</p>
+              <p class="sheet-body">A personal model is not a predefined set of user labels. It develops from accumulated information. Each understanding should remain traceable to its evidence and open to correction.</p>
             </article>
 
             <article class="sheet" id="p-base" role="tabpanel" aria-labelledby="t-base" hidden>
               <p class="sheet-k mono">01 / CONTEXT FOUNDATION</p>
-              <p class="sheet-lead">Turns the pile into something you can query, trace and authorise.</p>
-              <ul class="sheet-points">
-                <li><span class="mono">01</span><p>Grouping: material, decisions and open questions for one thing land in one Cluster.</p></li>
-                <li><span class="mono">02</span><p>Relations: material has edges, tags come in groups, questions have levels.</p></li>
-                <li><span class="mono">03</span><p>Sources: every item traces back to its passage; nothing without a source becomes a conclusion.</p></li>
-                <li><span class="mono">04</span><p>Authorisation: writes land as proposals first; each agent reads with its own token.</p></li>
-              </ul>
+              <p class="sheet-lead">Turn information into structured, usable context.</p>
+              <p class="sheet-body">GSC organizes information from different sources, establishing contexts, relationships, and provenance so it can be retrieved, traced, and reused.</p>
             </article>
 
             <article class="sheet" id="p-info" role="tabpanel" aria-labelledby="t-info" hidden>
-              <p class="sheet-k mono">00 / INFORMATION</p>
-              <p class="sheet-lead">What you said, wrote and committed lands here.</p>
-              <ul class="sheet-points">
-                <li><span class="mono">01</span><p>Three ways in: the editor plugin, the CLI, HTTP batch.</p></li>
-                <li><span class="mono">02</span><p>Every item keeps its place: which file, which conversation, which line.</p></li>
-                <li><span class="mono">03</span><p>Push the same source twice and it is stored once.</p></li>
+              <p class="sheet-k mono">00 / INFORMATION SOURCES</p>
+              <p class="sheet-lead">Information comes from where you already work.</p>
+              <ul class="sheet-tags">
+                <li>Conversations</li><li>Documents</li><li>Code</li><li>Web</li><li>Notes</li>
               </ul>
+              <p class="sheet-body">GSC brings material in and keeps a trace. It does not alter the original record, and every item keeps where it came from.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- ─────────── D · 窗口段：怎么运转 ─────────── -->
-      <section class="section panel-section" id="how">
-        <div class="panel">
-          <div class="panel-copy">
-            <p class="eyebrow">04 / How it works</p>
-            <h2 class="h2 h2--sm">It doesn't decide for you. It puts the decision in front of you.</h2>
-            <p class="section-sub">It reads only the few files you circled. Not one more.</p>
-            <ol class="steps">
-              <li><span class="mono">01</span><p>Circle the material for this run</p></li>
-              <li><span class="mono">02</span><p>Cross-check it, draft a proposal</p></li>
-              <li><span class="mono">03</span><p>Wait for your call — then it becomes fact</p></li>
+      <!-- ─────────── E · 如何运作 ─────────── -->
+      <section class="section" id="how">
+        <header class="section-head">
+          <p class="eyebrow">04 / HOW IT WORKS</p>
+          <h2 class="h2">Information enters.<br>Context takes shape.</h2>
+        </header>
+
+        <div class="how-grid">
+          <div class="how-copy">
+            <div class="prose prose--tight">
+              <p>GSC doesn't try to turn everything into a single summary. It preserves sources and relationships, and organizes context on top of them.</p>
+              <p>When something is needed, the relevant part is made available to the agent that needs it.</p>
+            </div>
+
+            <ol class="stages">
+              <li>
+                <span class="mono">01 — Capture</span>
+                <h3>Bring information in</h3>
+                <p>From where work happens — not a library you maintain by hand.</p>
+              </li>
+              <li>
+                <span class="mono">02 — Organize</span>
+                <h3>Build context</h3>
+                <p>Contexts, relationships, sources you can trace.</p>
+              </li>
+              <li>
+                <span class="mono">03 — Retrieve &amp; Share</span>
+                <h3>Make it available</h3>
+                <p>Hand the right part to connected systems, within permissions.</p>
+              </li>
             </ol>
           </div>
 
-          <div class="panel-window">
-            <div class="win">
-              <div class="win-bar"><i></i><i></i><i></i><span class="win-title mono">Tau · “Smart mattress” line</span></div>
-              <img src="../assets/product/03-chat.png" alt="In chat, Tau has drafted a proposal and is waiting for your call" width="2034" height="1406">
-            </div>
-
-            <div class="verdict" id="verdict" data-state="open">
-              <p class="verdict-line">Tag “Interview 07” with <b>“Check first”</b></p>
-              <div class="verdict-actions">
-                <button type="button" class="btn btn--solid btn--sm" data-verdict="yes">Accept</button>
-                <button type="button" class="btn btn--ghost btn--sm" data-verdict="no">Decline</button>
-              </div>
-              <p class="verdict-result mono" id="verdict-result" aria-live="polite"
-                 data-open="Waiting on you" data-yes="Written to the fact base · just now" data-no="Sent back, with a reason">Waiting on you</p>
+          <div class="how-visual">
+            <div class="rail" aria-hidden="true">
+              <p class="rail-k mono">Concept diagram · data flow</p>
+              <ol>
+                <li><span class="rail-n">Information Sources</span><span class="rail-d mono">Conversations · documents · code</span></li>
+                <li><span class="rail-n">Context</span><span class="rail-d mono">Grouped by subject</span></li>
+                <li><span class="rail-n">Relationships</span><span class="rail-d mono">Edges between material</span></li>
+                <li><span class="rail-n">Evidence</span><span class="rail-d mono">Source and position</span></li>
+                <li><span class="rail-n">Agent Access</span><span class="rail-d mono">Reads within permissions</span></li>
+              </ol>
             </div>
           </div>
         </div>
+
+        <p class="section-note">Not about making agents remember more. About giving them access to the context that already exists.</p>
       </section>
 
-      <!-- ─────────── D · 窗口段：你在哪工作 ─────────── -->
-      <section class="section panel-section" id="where">
-        <header class="section-head section-head--center">
-          <p class="eyebrow">05 / Where you work</p>
-          <h2 class="h2">Four numbers,<br>once a day.</h2>
-          <p class="section-sub">They come from your own library, not an industry average.</p>
+      <!-- ─────────── F · 工作空间 ─────────── -->
+      <section class="section" id="where">
+        <header class="section-head">
+          <p class="eyebrow">05 / THE WORKSPACE</p>
+          <h2 class="h2">Context shouldn't<br>be a black box.</h2>
         </header>
 
-        <ul class="kpis">
-          <li><span class="kpi-n mono kpi-n--pink">10</span><span class="kpi-l">Waiting on you</span><span class="kpi-f">Takes effect once you accept</span></li>
-          <li><span class="kpi-n mono">5</span><span class="kpi-l">Clusters in motion</span><span class="kpi-f">7/9 questions answered</span></li>
-          <li><span class="kpi-n mono">33</span><span class="kpi-l">Facts and assets</span><span class="kpi-f">1 map · 3 drafts</span></li>
-          <li><span class="kpi-n mono">+24</span><span class="kpi-l">New in 24h</span><span class="kpi-f">2/3 sources online</span></li>
-        </ul>
+        <p class="lede">Where information came from, how it is organized, which contexts use it — visible, not buried in a system you cannot inspect.</p>
 
-        <ul class="win-row">
-          <li>
-            <button type="button" class="shot" data-src="../assets/product/01-clusters.jpg" aria-label="Open: Cluster library">
-              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">clusters</span></span>
-              <img src="../assets/product/01-clusters.jpg" alt="Cluster library: four tinted cards" width="1920" height="1270">
+        <ul class="views">
+          <li class="view">
+            <button type="button" class="shot" data-src="../assets/product/01-clusters.jpg" aria-label="Open: Contexts">
+              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">contexts</span></span>
+              <img src="../assets/product/01-clusters.jpg" alt="Contexts view: context cards grouped by project" width="1920" height="1270">
             </button>
-            <p class="shot-cap mono">CLUSTERS</p>
+            <p class="view-cap mono">Context Overview</p>
+            <h3 class="view-t">Contexts</h3>
+            <p class="view-d">Organize information by subject, project, or purpose.</p>
           </li>
-          <li>
-            <button type="button" class="shot" data-src="../assets/product/02-overview.png" aria-label="Open: Workspace overview">
+          <li class="view">
+            <button type="button" class="shot" data-src="../assets/product/02-overview.png" aria-label="Open: Sources">
               <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">overview</span></span>
-              <img src="../assets/product/02-overview.png" alt="Workspace overview: four numbers and three analysis cards" width="2068" height="1366">
+              <img src="../assets/product/02-overview.png" alt="Workspace overview: entry points, recent material and items awaiting confirmation" width="2068" height="1366">
             </button>
-            <p class="shot-cap mono">OVERVIEW</p>
+            <p class="view-cap mono">Source Explorer</p>
+            <h3 class="view-t">Sources</h3>
+            <p class="view-d">Inspect original sources and their references.</p>
           </li>
-          <li>
-            <button type="button" class="shot" data-src="../assets/product/03-chat.png" aria-label="Open: Chat and proposal">
-              <span class="shot-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="mono">chat</span></span>
-              <img src="../assets/product/03-chat.png" alt="Chat and proposal: a three-step plan and a proposal card" width="2034" height="1406">
-            </button>
-            <p class="shot-cap mono">CHAT</p>
+          <li class="view">
+            <div class="mini" aria-hidden="true">
+              <p class="mini-k mono">Personal Model · demo</p>
+              <ul>
+                <li><span>Goals</span><b>Make GSC infrastructure</b></li>
+                <li><span>Preferences</span><b>Evidence first, then the claim</b></li>
+                <li><span>Boundaries</span><b>Don't decide for me</b></li>
+                <li><span>Evidence</span><b>Every line traces back</b></li>
+              </ul>
+            </div>
+            <p class="view-cap mono">Personal Model</p>
+            <h3 class="view-t">Personal Model</h3>
+            <p class="view-d">Read it, correct what's wrong.</p>
+          </li>
+          <li class="view">
+            <div class="mini" aria-hidden="true">
+              <p class="mini-k mono">Agent Access · demo</p>
+              <ul>
+                <li><span>Codex</span><b>5 contexts · can propose</b></li>
+                <li><span>opencode</span><b>2 contexts</b></li>
+                <li><span>Claude Code</span><b>read only</b></li>
+                <li><span>Next agent</span><b>same config, same copy</b></li>
+              </ul>
+            </div>
+            <p class="view-cap mono">Agent Access</p>
+            <h3 class="view-t">Agents &amp; Access</h3>
+            <p class="view-d">Which slice each agent can read.</p>
           </li>
         </ul>
       </section>
 
-      <!-- ─────────── B · 三卡：谁能用 ─────────── -->
-      <section class="section cards" id="who">
-        <header class="section-head section-head--center">
-          <p class="eyebrow">06 / Who can use it</p>
-          <h2 class="h2">Anyone can connect.<br>They all read the same copy.</h2>
-          <p class="section-sub">Write the config once, restart the host once, and it knows who you are.</p>
+      <!-- ─────────── G · 接入 ─────────── -->
+      <section class="section" id="who">
+        <header class="section-head">
+          <p class="eyebrow">06 / INTEGRATIONS</p>
+          <h2 class="h2">Connect the agents<br>you already use.</h2>
         </header>
+
+        <p class="lede">No need to change your workflow. Supported agents and applications read the same GSC through shared interfaces.</p>
 
         <ul class="card-row">
           <li class="card">
             <h3 class="card-title">MCP</h3>
-            <p class="card-desc">Drop it into mcp.json and restart the host. 11 tools: read freely, write only as a proposal.</p>
+            <p class="card-desc">Connect GSC to MCP-compatible agents.</p>
             <div class="paper" aria-hidden="true">
               <div class="paper-bar"><i></i><i></i><i></i><span class="mono">mcp.json</span></div>
               <div class="paper-body">
@@ -397,8 +348,8 @@
             </div>
           </li>
           <li class="card">
-            <h3 class="card-title">HTTP</h3>
-            <p class="card-desc">Any language can call it. A read is a GET; a write is a proposal waiting for you.</p>
+            <h3 class="card-title">HTTP API</h3>
+            <p class="card-desc">Integrate GSC into your own applications and systems.</p>
             <div class="paper" aria-hidden="true">
               <div class="paper-bar"><i></i><i></i><i></i><span class="mono">api.md</span></div>
               <div class="paper-body">
@@ -411,13 +362,13 @@
             </div>
           </li>
           <li class="card">
-            <h3 class="card-title">Host plugins</h3>
-            <p class="card-desc">Codex, opencode, WorkBuddy, Claude Code: push a line at wrap-up, read it back at kickoff.</p>
+            <h3 class="card-title">CLI &amp; Tools</h3>
+            <p class="card-desc">In the terminal and in automation: push at wrap-up, read at kickoff.</p>
             <div class="paper" aria-hidden="true">
               <div class="paper-bar"><i></i><i></i><i></i><span class="mono">sync.sh</span></div>
               <div class="paper-body">
               <p class="paper-line"><span class="paper-dim"># wrap-up</span></p>
-              <p class="paper-line">gsc sync-context <span class="paper-val">--cluster</span> clu_7f3</p>
+              <p class="paper-line">gsc sync-context <span class="paper-val">--context</span> ctx_7f3</p>
               <p class="paper-line"><span class="paper-dim"># kickoff</span> <span class="paper-more">…</span></p>
               <p class="paper-line paper-gap"><span class="paper-ok">✓</span> Pushed 3 items · 12:04</p>
               <p class="paper-line"><span class="paper-ok">✓</span> Read back at the next start</p>
@@ -425,31 +376,24 @@
             </div>
           </li>
         </ul>
+
+        <p class="section-note">One foundation. Multiple ways to connect.</p>
       </section>
 
-      <!-- ─────────── A · 收束：窗口转正 ─────────── -->
+      <!-- ─────────── H · 收束 ─────────── -->
       <section class="closing" id="close">
         <div class="section-head section-head--center">
-          <p class="eyebrow">07 / Take it with you</p>
-          <h2 class="closing-title">You and your world,<br>described once.</h2>
-          <p class="section-sub">The day you switch agents, you don't start over.</p>
+          <p class="eyebrow">07 / GET STARTED</p>
+          <h2 class="closing-title">Give your information<br>a shared foundation.</h2>
+          <p class="section-sub">Start with the information you already have. Build your context over time, and make it available across your work and agents.</p>
         </div>
 
-        <div class="passport" id="passport">
-          <div class="passport-head">
-            <p class="mono">CONTEXT PASSPORT</p>
-            <p class="mono passport-date">2026-12-07</p>
-          </div>
-          <ul class="passport-rows">
-            <li><span>You</span><b>Background, preferences, current work</b></li>
-            <li><span>Your work</span><b>5 projects · 33 confirmed facts</b></li>
-            <li><span>Your world</span><b>23 sources, each one traceable</b></li>
-          </ul>
-          <div class="passport-foot">
-            <a class="btn btn--solid" href="#close">Export this one <span aria-hidden="true">↓</span></a>
-            <span class="mono passport-note">A file, not an account</span>
-          </div>
+        <div class="close-actions">
+          <a class="btn btn--solid" href="#close">Get Started <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#how">Read Documentation</a>
         </div>
+
+        <p class="close-state mono">GSC · Global Shared Context · Context should outlive conversations.</p>
       </section>
     </main>
 
@@ -459,13 +403,13 @@
         <p class="mono">Global Shared Context</p>
       </div>
       <nav class="footer-nav mono" aria-label="Footer">
-        <a href="#problem">Problem</a>
+        <a href="#problem">Why GSC</a>
         <a href="#infra">Infrastructure</a>
-        <a href="#how">How it works</a>
+        <a href="#how">How It Works</a>
         <a href="#where">Workspace</a>
-        <a href="#who">Who</a>
+        <a href="#who">Integrations</a>
       </nav>
-      <p class="footer-meta mono">© 2026 GSC</p>
+      <p class="footer-meta mono">A shared context foundation for humans and agents.<br>© 2026 GSC</p>
     </footer>
 
   </div>

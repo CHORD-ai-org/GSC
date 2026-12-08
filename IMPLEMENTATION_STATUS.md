@@ -1242,3 +1242,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   含元信息、导航、七个段落、页脚；编号 `top-01` / `infra-04` 可直接引用。
 - 抽取方式：CDP 读渲染后 DOM（不是读源码），`<br>` 记作 `⏎`，图片 alt 单列，界面示意文字标「示意 · 」。
 - 文档末尾列出三处待团队拍板：KPI 示例值未标「示例」、Passport 日期写死、英文页截屏仍为中文界面。
+
+## 2026-12-08 · 文案压缩与段落层叠（D-150）
+
+- `ol.principles` → `ul`（`<ol>` 自带序号，与卡内 `01/02/03` 重复）。
+- 五处 `div.prose`（2–3 段）替换为单行 `p.lede`；细节文案同步收短（steps / view-d / card-desc）。
+- `.section` 改层叠：负边距 `-clamp(26px,3vw,40px)`、顶部圆角、`::after` 纸边条（亮顶线 + 投影）、`::before` 1px 受光边。
+- `.section-head::before` 加一层来自上方的接触阴影，强化「压在下一层上」。
+- 补齐 `.drift` / `.principles` / `.how-grid` / `.stages` / `.rail` / `.views` / `.mini` / `.sheet-body` / `.sheet-tags` / `.close-actions` 样式（此前缺失，页面是裸排）。
+- 响应式：1024 以下三列转单列；860 以下纸边加宽到 84%。
+- 验证：文案 224 → 195 条/页；中英 1440/390 截图 0 JS 错误 / 0 横向溢出。

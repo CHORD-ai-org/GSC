@@ -10,7 +10,7 @@
   /* ── reveal ─────────────────────────────────────────────── */
 
   const targets = Array.from(document.querySelectorAll(
-    '.section-head, .card-row > li, .timeline-list > li, .panel, .kpis, .win-row > li, .passport, .system'
+    '.section-head, .card-row > li, .timeline-list > li, .panel, .kpis, .win-row > li, .passport'
   ));
 
   targets.forEach((el) => {
@@ -131,48 +131,20 @@
 
   const verdict = document.getElementById('verdict');
   const verdictResult = document.getElementById('verdict-result');
-  const verdictCopy = (state) =>
-    verdictResult?.dataset[state] || (state === 'yes' ? 'done' : state === 'no' ? 'sent back' : 'pending');
+  const verdictCopy = {
+    open: '等你拍板',
+    yes: '已写进事实库 · 刚刚',
+    no: '已退回，并记下理由',
+  };
 
   verdict?.querySelectorAll('[data-verdict]').forEach((button) => {
     button.addEventListener('click', () => {
       const answer = button.dataset.verdict;
       const state = answer === 'yes' ? 'yes' : 'no';
       verdict.dataset.state = state;
-      if (verdictResult) verdictResult.textContent = verdictCopy(state);
+      if (verdictResult) verdictResult.textContent = verdictCopy[state];
     });
   });
-
-
-  /* ── the system diagram: four layers, one deck ─────────── */
-
-  const layers = Array.from(document.querySelectorAll('.layer[role="tab"]'));
-  if (layers.length) {
-    const sheets = layers.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
-    const select = (tab, moveFocus) => {
-      layers.forEach((item, i) => {
-        const on = item === tab;
-        item.setAttribute('aria-selected', String(on));
-        item.tabIndex = on ? 0 : -1;
-        if (sheets[i]) sheets[i].hidden = !on;
-      });
-      if (moveFocus) tab.focus();
-    };
-    layers.forEach((tab, i) => {
-      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
-      tab.addEventListener('click', () => select(tab, false));
-      tab.addEventListener('keydown', (event) => {
-        const next =
-          event.key === 'ArrowDown' || event.key === 'ArrowRight' ? layers[(i + 1) % layers.length] :
-          event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? layers[(i - 1 + layers.length) % layers.length] :
-          event.key === 'Home' ? layers[0] :
-          event.key === 'End' ? layers[layers.length - 1] : null;
-        if (!next) return;
-        event.preventDefault();
-        select(next, true);
-      });
-    });
-  }
 
   /* ── lightbox ──────────────────────────────────────────── */
 

@@ -2117,3 +2117,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 新标题 9 字行在 390px 下会折出单字孤行（`施。`），移动端 `h1` 从 `clamp(32px,9.6vw,44px)` 收到 `clamp(27px,8.4vw,40px)` 才两行放下。
 - **Related:** `site/index.html` · `site/styles.css` · `SITE_LAYOUT_REBUILD.md §3.1` · D-145。
 - **Status:** `DECIDED` — 2026-12-07。12 张截图 0 JS 错误 / 0 横向溢出；390px 首屏两行、无孤字。
+
+## D-150 — 文案压缩 + 段落层叠（2026-12-08）
+
+- **Decision:** ① **改 `ol.principles` 为 `ul`**：`<ol>` 会自动渲染 1./2./3. 数字，和三张卡里的 `01/02/03` 打架；
+  ② **正文从多段压成一行 `lede`**：五个段落原本 2–3 段说明，各压成一句（每页正文条数 224 → 195）；
+  ③ **段落改成层叠纸片**：`.section` 负边距 −26~40px 上压前一层，`border-radius` 顶部 18~26px，
+  `::after` 画一条露出来的纸边（74% 宽、亮顶线、下方投影），`::before` 留 1px 受光边。
+- **Reasoning:** 「字有点多」不是删信息，是删重复：原来每段先说现象再说原因，同一件事讲三遍。
+  压成一句后，读者先看到标题主张，再看一句解释，然后直接进图。
+- **Alternatives:** ① 缩小字号（否决：只是把问题推远）；② 直接删段落（否决：会丢掉 Context 的定义）；
+  ③ 用整页 sticky 堆叠（否决：七段 sticky 会让人以为页面卡住）。
+- **Consequences:** 纸边宽度用 `min(74%, 620px)`，手机上 `84%`，否则窄屏会露出锯齿；`border-radius` 必须和负边距同源，
+  否则纸边会悬空；`field.js` 里的 reveal 目标已同步到 `.drift > li` / `.principles > li` / `.views > li`。
+- **Related:** `site/index.html` · `site/en/index.html` · `site/styles.css`（`.section` / `.lede` / `.drift` / `.principles` / `.rail` / `.views` / `.mini`）。
+- **Status:** `DECIDED` — 2026-12-08。中英两版各 195 条文案，1440/390 截图 0 JS 错误 / 0 横向溢出。
