@@ -1,7 +1,7 @@
 /** G2 batch intake contract (shared by API route, CLI and skills). */
 
 export type IngestGroup = {
-  client: 'opencode' | 'codex' | 'workbuddy' | 'manual';
+  client: 'opencode' | 'codex' | 'workbuddy' | 'openresearch' | 'manual';
   project: string;
   session_id: string;
   label?: string;
@@ -22,7 +22,7 @@ export type IngestBatchBody = {
   docs: IngestDoc[];
 };
 
-const CLIENTS = new Set(['opencode', 'codex', 'workbuddy', 'manual']);
+const CLIENTS = new Set(['opencode', 'codex', 'workbuddy', 'openresearch', 'manual']);
 
 function nonEmpty(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
