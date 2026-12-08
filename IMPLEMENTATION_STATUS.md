@@ -1225,3 +1225,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **截图**：`shot-site-v3.mjs` 加 `opts.en`，新增 en-hero / en-what / en-how / en-who / en-close / en-mobile 六张。
 - **验证**：17 张 0 JS 错误 / 0 横向溢出 / 0 图片失败；英文 1440 导航六项同行；中英 390 首屏均无孤行。
 - **已知**：英文页的产品截屏仍是中文界面（尚无英文构建）。
+
+## 2026-12-08 · 基础设施段（D-149）
+
+- 新增 `#infra`：三层堆叠 + 输入条 + 路径条 + 右侧细节面板。
+- 堆叠宽度 100% / 91% / 82%，底座最深；`00 Information` 用虚线边框与向上箭头表示「信息进入底座」。
+- 切换：`role=tablist` + `aria-controls` + `hidden`；键盘 ↑↓/Home/End；面板 280ms `sheet-in`；reduced-motion 关闭。
+- 文案：只写已实现机制（三通道采集 / 归块 / 关系 / 来源 / 提案 / token 读取 / 四问画像），无数字，标「概念示意」。
+- 编号顺延 03–07；中英导航各加一项（中 5 项、英 5 项 + 语言 + CTA），1440 不换行。
+- 截图脚本新增 desktop-infra / en-infra / mobile-infra。
+- 验证：20 张 0 JS 错误 / 0 横向溢出；CDP 真点击后 `aria-selected` 与 `hidden` 面板一致（实测 base 层）。

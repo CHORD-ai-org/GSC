@@ -28,6 +28,7 @@
       </a>
       <nav class="nav-links" aria-label="主导航">
         <a href="#problem">问题</a>
+        <a href="#infra">基础设施</a>
         <a href="#how">怎么运转</a>
         <a href="#where">工作台</a>
         <a href="#who">谁能用</a>
@@ -211,11 +212,100 @@
         </ul>
       </section>
 
+
+      <!-- ─────────── E · 基础设施：三层 ─────────── -->
+      <section class="section infra" id="infra">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">03 / 基础设施</p>
+          <h2 class="h2">先有地基，<br>才有画像。</h2>
+          <p class="section-sub">画像是长在 Context 上的一条推断，不是贴在你身上的标签。</p>
+        </header>
+
+        <p class="system-path mono">Information <i aria-hidden="true">→</i> Context Foundation <i aria-hidden="true">→</i> Personal Model <i aria-hidden="true">→</i> <b>Shared Intelligence</b></p>
+
+        <div class="system" id="system">
+          <div class="stack-col">
+          <div class="stack" role="tablist" aria-orientation="vertical" aria-label="系统四层">
+            <button type="button" class="layer layer--agents" role="tab" id="t-agents" aria-controls="p-agents" aria-selected="true" data-layer="agents">
+              <span class="layer-i mono">03</span>
+              <span class="layer-n">Agent Network</span>
+              <span class="layer-d">同一份 Context，几个 Agent 分头读</span>
+            </button>
+            <button type="button" class="layer layer--model" role="tab" id="t-model" aria-controls="p-model" aria-selected="false" data-layer="model">
+              <span class="layer-i mono">02</span>
+              <span class="layer-n">Personal Model</span>
+              <span class="layer-d">兴趣、目标、偏好、长期方向</span>
+            </button>
+            <button type="button" class="layer layer--base" role="tab" id="t-base" aria-controls="p-base" aria-selected="false" data-layer="base">
+              <span class="layer-i mono">01</span>
+              <span class="layer-n">Context Foundation</span>
+              <span class="layer-d">采集 · 组织 · 关系 · 检索 · 来源 · 权限</span>
+            </button>
+
+            <div class="stack-in">
+              <i class="stack-arw" aria-hidden="true"></i>
+              <button type="button" class="layer layer--info" role="tab" id="t-info" aria-controls="p-info" aria-selected="false" data-layer="info">
+                <span class="layer-i mono">00</span>
+                <span class="layer-n">Information</span>
+                <span class="layer-d">对话 · 文档 · 提交 · 笔记</span>
+              </button>
+            </div>
+
+          </div>
+          <p class="stack-foot mono">概念示意 · 不是运行数据</p>
+          </div>
+
+          <div class="layer-deck">
+            <article class="sheet" id="p-agents" role="tabpanel" aria-labelledby="t-agents">
+              <p class="sheet-k mono">03 / AGENT NETWORK</p>
+              <p class="sheet-lead">同一份 Context，几个 Agent 分头读，各读各需要的部分。</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>三条接入：MCP、HTTP、宿主插件。</p></li>
+                <li><span class="mono">02</span><p>读是 GET，写只能提提案；谁提的、依据什么，都留下。</p></li>
+                <li><span class="mono">03</span><p>换 Agent 不用重讲：它读的是你，不是上一个 Agent 的笔记。</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-model" role="tabpanel" aria-labelledby="t-model" hidden>
+              <p class="sheet-k mono">02 / PERSONAL MODEL</p>
+              <p class="sheet-lead">有了结构，才敢说「你可能在意这个」。</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>四个问题：目标、正在做的事、偏好、不想要的边界。</p></li>
+                <li><span class="mono">02</span><p>每条推断挂着依据：点开就是原文位置，不是凭空的印象。</p></li>
+                <li><span class="mono">03</span><p>你可以改，也可以驳回；用到它的地方跟着变。</p></li>
+                <li><span class="mono">04</span><p>它一直在长，不是一个填完就不再动的档案。</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-base" role="tabpanel" aria-labelledby="t-base" hidden>
+              <p class="sheet-k mono">01 / CONTEXT FOUNDATION</p>
+              <p class="sheet-lead">把进来的一堆东西，变成能查、能追、能授权的结构。</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>归块：同一件事的材料、决定、还没答的问题，落进一个 Cluster。</p></li>
+                <li><span class="mono">02</span><p>关系：材料之间有边，标签有四组，问题有上下层。</p></li>
+                <li><span class="mono">03</span><p>来源：每条都能回到原文位置；查不到出处的，不写成结论。</p></li>
+                <li><span class="mono">04</span><p>权限：写入先落成提案，你点头才算事实；每个 Agent 用自己的 token 读。</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-info" role="tabpanel" aria-labelledby="t-info" hidden>
+              <p class="sheet-k mono">00 / INFORMATION</p>
+              <p class="sheet-lead">你说过的话、写下的文件、提交的代码，先进到这里。</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>三条通道：编辑器插件、命令行、HTTP 批量。</p></li>
+                <li><span class="mono">02</span><p>每条都留位置：哪个文件、哪次对话、哪一行。</p></li>
+                <li><span class="mono">03</span><p>同一个来源重复推送，只存一次。</p></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- ─────────── D · 窗口段：怎么运转 ─────────── -->
       <section class="section panel-section" id="how">
         <div class="panel">
           <div class="panel-copy">
-            <p class="eyebrow">03 / 怎么运转</p>
+            <p class="eyebrow">04 / 怎么运转</p>
             <h2 class="h2 h2--sm">它不替你决定。<br>它把决定摆到你面前。</h2>
             <p class="section-sub">一次只读你圈住的那几份。多一份都不读。</p>
             <ol class="steps">
@@ -247,7 +337,7 @@
       <!-- ─────────── D · 窗口段：你在哪工作 ─────────── -->
       <section class="section panel-section" id="where">
         <header class="section-head section-head--center">
-          <p class="eyebrow">04 / 你在哪工作</p>
+          <p class="eyebrow">05 / 你在哪工作</p>
           <h2 class="h2">四个数，<br>每天看一眼。</h2>
           <p class="section-sub">这些数来自你自己的库，不是行业均值。</p>
         </header>
@@ -287,7 +377,7 @@
       <!-- ─────────── B · 三卡：谁能用 ─────────── -->
       <section class="section cards" id="who">
         <header class="section-head section-head--center">
-          <p class="eyebrow">05 / 谁能用</p>
+          <p class="eyebrow">06 / 谁能用</p>
           <h2 class="h2">谁接进来都行，<br>读的是同一份。</h2>
           <p class="section-sub">写一次配置，重启一次宿主，它就知道你是谁。</p>
         </header>
@@ -342,7 +432,7 @@
       <!-- ─────────── A · 收束：窗口转正 ─────────── -->
       <section class="closing" id="close">
         <div class="section-head section-head--center">
-          <p class="eyebrow">06 / 带走</p>
+          <p class="eyebrow">07 / 带走</p>
           <h2 class="closing-title">你的人和世界，<br>只描述一次。</h2>
           <p class="section-sub">换 Agent 的那天，你不用从头讲。</p>
         </div>
@@ -372,6 +462,7 @@
       </div>
       <nav class="footer-nav mono" aria-label="页脚导航">
         <a href="#problem">问题</a>
+        <a href="#infra">基础设施</a>
         <a href="#how">怎么运转</a>
         <a href="#where">工作台</a>
         <a href="#who">谁能用</a>

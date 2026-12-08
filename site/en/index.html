@@ -28,6 +28,7 @@
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#problem">Problem</a>
+        <a href="#infra">Infrastructure</a>
         <a href="#how">How it works</a>
         <a href="#where">Workspace</a>
         <a href="#who">Who</a>
@@ -211,11 +212,98 @@
         </ul>
       </section>
 
+
+      <!-- ─────────── E · infrastructure ─────────── -->
+      <section class="section infra" id="infra">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">03 / Infrastructure</p>
+          <h2 class="h2">A foundation first,<br>then a portrait.</h2>
+          <p class="section-sub">It grows out of your context. It isn’t a label stuck on you.</p>
+        </header>
+
+        <p class="system-path mono">Information <i aria-hidden="true">→</i> Context Foundation <i aria-hidden="true">→</i> Personal Model <i aria-hidden="true">→</i> <b>Shared Intelligence</b></p>
+
+        <div class="system" id="system">
+          <div class="stack-col">
+          <div class="stack" role="tablist" aria-orientation="vertical" aria-label="The four layers">
+            <button type="button" class="layer layer--agents" role="tab" id="t-agents" aria-controls="p-agents" aria-selected="true" data-layer="agents">
+              <span class="layer-i mono">03</span>
+              <span class="layer-n">Agent Network</span>
+              <span class="layer-d">One context, several agents, different slices</span>
+            </button>
+            <button type="button" class="layer layer--model" role="tab" id="t-model" aria-controls="p-model" aria-selected="false" data-layer="model">
+              <span class="layer-i mono">02</span>
+              <span class="layer-n">Personal Model</span>
+              <span class="layer-d">Interests, goals, preferences, direction</span>
+            </button>
+            <button type="button" class="layer layer--base" role="tab" id="t-base" aria-controls="p-base" aria-selected="false" data-layer="base">
+              <span class="layer-i mono">01</span>
+              <span class="layer-n">Context Foundation</span>
+              <span class="layer-d">Ingest · organise · relate · retrieve · cite · authorise</span>
+            </button>
+
+            <div class="stack-in">
+              <button type="button" class="layer layer--info" role="tab" id="t-info" aria-controls="p-info" aria-selected="false" data-layer="info">
+                <span class="layer-i mono">00</span>
+                <span class="layer-n">Information</span>
+                <span class="layer-d">Conversations · documents · commits · notes</span>
+              </button>
+            </div>
+          </div>
+          <p class="stack-foot mono">Concept diagram · not live data</p>
+          </div>
+
+          <div class="layer-deck">
+            <article class="sheet" id="p-agents" role="tabpanel" aria-labelledby="t-agents">
+              <p class="sheet-k mono">03 / AGENT NETWORK</p>
+              <p class="sheet-lead">One context, several agents, each reading its own slice.</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>Three ways in: MCP, HTTP, host plugins.</p></li>
+                <li><span class="mono">02</span><p>Reads are GET; writes can only be proposals — who proposed it, and on what evidence, stays on record.</p></li>
+                <li><span class="mono">03</span><p>Switching agents doesn't mean explaining again: it reads you, not the last agent's notes.</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-model" role="tabpanel" aria-labelledby="t-model" hidden>
+              <p class="sheet-k mono">02 / PERSONAL MODEL</p>
+              <p class="sheet-lead">With structure in place, it can say “you probably care about this”.</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>Four questions: goals, what you're doing, preferences, the boundaries you don't want crossed.</p></li>
+                <li><span class="mono">02</span><p>Every inference carries its evidence; open it and you land on the passage.</p></li>
+                <li><span class="mono">03</span><p>You can edit an inference or reject it — whatever depends on it follows.</p></li>
+                <li><span class="mono">04</span><p>It keeps growing. It is not a form you fill once.</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-base" role="tabpanel" aria-labelledby="t-base" hidden>
+              <p class="sheet-k mono">01 / CONTEXT FOUNDATION</p>
+              <p class="sheet-lead">Turns the pile into something you can query, trace and authorise.</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>Grouping: material, decisions and open questions for one thing land in one Cluster.</p></li>
+                <li><span class="mono">02</span><p>Relations: material has edges, tags come in groups, questions have levels.</p></li>
+                <li><span class="mono">03</span><p>Sources: every item traces back to its passage; nothing without a source becomes a conclusion.</p></li>
+                <li><span class="mono">04</span><p>Authorisation: writes land as proposals first; each agent reads with its own token.</p></li>
+              </ul>
+            </article>
+
+            <article class="sheet" id="p-info" role="tabpanel" aria-labelledby="t-info" hidden>
+              <p class="sheet-k mono">00 / INFORMATION</p>
+              <p class="sheet-lead">What you said, wrote and committed lands here.</p>
+              <ul class="sheet-points">
+                <li><span class="mono">01</span><p>Three ways in: the editor plugin, the CLI, HTTP batch.</p></li>
+                <li><span class="mono">02</span><p>Every item keeps its place: which file, which conversation, which line.</p></li>
+                <li><span class="mono">03</span><p>Push the same source twice and it is stored once.</p></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- ─────────── D · 窗口段：怎么运转 ─────────── -->
       <section class="section panel-section" id="how">
         <div class="panel">
           <div class="panel-copy">
-            <p class="eyebrow">03 / How it works</p>
+            <p class="eyebrow">04 / How it works</p>
             <h2 class="h2 h2--sm">It doesn't decide for you. It puts the decision in front of you.</h2>
             <p class="section-sub">It reads only the few files you circled. Not one more.</p>
             <ol class="steps">
@@ -247,7 +335,7 @@
       <!-- ─────────── D · 窗口段：你在哪工作 ─────────── -->
       <section class="section panel-section" id="where">
         <header class="section-head section-head--center">
-          <p class="eyebrow">04 / Where you work</p>
+          <p class="eyebrow">05 / Where you work</p>
           <h2 class="h2">Four numbers,<br>once a day.</h2>
           <p class="section-sub">They come from your own library, not an industry average.</p>
         </header>
@@ -287,7 +375,7 @@
       <!-- ─────────── B · 三卡：谁能用 ─────────── -->
       <section class="section cards" id="who">
         <header class="section-head section-head--center">
-          <p class="eyebrow">05 / Who can use it</p>
+          <p class="eyebrow">06 / Who can use it</p>
           <h2 class="h2">Anyone can connect.<br>They all read the same copy.</h2>
           <p class="section-sub">Write the config once, restart the host once, and it knows who you are.</p>
         </header>
@@ -342,7 +430,7 @@
       <!-- ─────────── A · 收束：窗口转正 ─────────── -->
       <section class="closing" id="close">
         <div class="section-head section-head--center">
-          <p class="eyebrow">06 / Take it with you</p>
+          <p class="eyebrow">07 / Take it with you</p>
           <h2 class="closing-title">You and your world,<br>described once.</h2>
           <p class="section-sub">The day you switch agents, you don't start over.</p>
         </div>
@@ -372,6 +460,7 @@
       </div>
       <nav class="footer-nav mono" aria-label="Footer">
         <a href="#problem">Problem</a>
+        <a href="#infra">Infrastructure</a>
         <a href="#how">How it works</a>
         <a href="#where">Workspace</a>
         <a href="#who">Who</a>

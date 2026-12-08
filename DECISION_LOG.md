@@ -2155,3 +2155,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `site/en/index.html` · `site/styles.css`（`--display` / `.lang` / `body.is-en`）· `site/assets/fonts/serif-*.woff2` ·
   `site/field.js`（裁决文案改读 `data-open/yes/no`，两语言各写各的）· `scripts/shot-site-v3.mjs`（新增 5 张英文截图）· D-145…D-147。
 - **Status:** `DECIDED` — 2026-12-07。17 张截图：中英两版 1440/390 均 0 JS 错误 / 0 横向溢出；英文页导航六项不换行。
+
+## D-149 — 新增「基础设施」段：三层系统示意（2026-12-08）
+
+- **Decision:** 在 `#what` 与 `#how` 之间插入 `#infra`（03），把叙事从「它是什么」接到「它建在什么上面」。
+  ① 结构：左栏是一个**自下而上的堆叠**——`00 Information`（虚线输入条，箭头指进底座）→ `01 Context Foundation`（最宽，底座）
+  → `02 Personal Model`（91%）→ `03 Agent Network`（82%），越往上越窄，底座是整层里唯一贴满整栏的；
+  ② 右栏是随选中层切换的 `.sheet`（一句话主张 + 3–4 条具体机制）；
+  ③ 图上一条 `.system-path`：`Information → Context Foundation → Personal Model → Shared Intelligence`；
+  ④ 交互：`role="tablist"`，点击与 ↑↓/Home/End 切换，`aria-selected` + `hidden` 面板，280ms 淡入，`reduced-motion` 关动画。
+- **Reasoning:** 指导里最要紧的一句是「不要把基础设施写成 Personal Model 的附属功能」。所以不采用「三个功能卡」，
+  而用**堆叠**表达从属关系：底座最宽、上层依次内缩，信息从最底下进入；右侧只放被选中那一层的细节，避免功能清单。
+- **Alternatives:** ① 四个横向卡片 + 箭头（否决：横排把「地基」和「上层」摆成平级）；② 一张纯 SVG 系统图（否决：
+  文案要跟着改，路径也要重画）；③ 一张长滚动叙事（否决：读者要滑三屏才能看到四层的关系）。
+- **Consequences:** 段落编号顺延（03 基础设施 / 04 怎么运转 / 05 工作台 / 06 谁能用 / 07 带走），导航加 `基础设施`
+  变五项（1440 与 EN 六项均不换行）；`field.js` 里 `.layer` 与 `.verdict` 是两套独立交互，互不影响。
+- **Honesty:** 只写仓库里已经有的机制（三通道采集、归块、来源定位、提案制、按 token 读、四问画像）；不写任何数字；
+  图上明标 `概念示意 · 不是运行数据`。
+- **Related:** `site/index.html` · `site/en/index.html` · `site/styles.css`（`.system` / `.layer` / `.sheet`）·
+  `site/field.js` · `scripts/shot-site-v3.mjs` · D-145…D-148。
+- **Status:** `DECIDED` — 2026-12-08。20 张截图 0 JS 错误 / 0 横向溢出；图层切换以 CDP 真点击验过（aria 与面板同步）。

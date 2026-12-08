@@ -10,7 +10,7 @@
   /* ── reveal ─────────────────────────────────────────────── */
 
   const targets = Array.from(document.querySelectorAll(
-    '.section-head, .card-row > li, .timeline-list > li, .panel, .kpis, .win-row > li, .passport'
+    '.section-head, .card-row > li, .timeline-list > li, .panel, .kpis, .win-row > li, .passport, .system'
   ));
 
   targets.forEach((el) => {
@@ -142,6 +142,37 @@
       if (verdictResult) verdictResult.textContent = verdictCopy(state);
     });
   });
+
+
+  /* ── the system diagram: four layers, one deck ─────────── */
+
+  const layers = Array.from(document.querySelectorAll('.layer[role="tab"]'));
+  if (layers.length) {
+    const sheets = layers.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+    const select = (tab, moveFocus) => {
+      layers.forEach((item, i) => {
+        const on = item === tab;
+        item.setAttribute('aria-selected', String(on));
+        item.tabIndex = on ? 0 : -1;
+        if (sheets[i]) sheets[i].hidden = !on;
+      });
+      if (moveFocus) tab.focus();
+    };
+    layers.forEach((tab, i) => {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      tab.addEventListener('click', () => select(tab, false));
+      tab.addEventListener('keydown', (event) => {
+        const next =
+          event.key === 'ArrowDown' || event.key === 'ArrowRight' ? layers[(i + 1) % layers.length] :
+          event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? layers[(i - 1 + layers.length) % layers.length] :
+          event.key === 'Home' ? layers[0] :
+          event.key === 'End' ? layers[layers.length - 1] : null;
+        if (!next) return;
+        event.preventDefault();
+        select(next, true);
+      });
+    });
+  }
 
   /* ── lightbox ──────────────────────────────────────────── */
 

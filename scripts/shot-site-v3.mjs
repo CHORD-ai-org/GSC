@@ -61,7 +61,7 @@ try {
     await sleep(2600);
     if (scrollTo) {
       await send('Runtime.evaluate', { expression: scrollTo, returnByValue: true }, sessionId);
-      await sleep(1700);
+      await sleep(2400);
     }
     const probe = await send('Runtime.evaluate', {
       expression: `(() => {
@@ -87,17 +87,20 @@ try {
   await shot('v3-desktop-hero', 1440, 900, go('#top', 0));
   await shot('v3-desktop-problem', 1440, 900, go('#problem', -40));
   await shot('v3-desktop-what', 1440, 900, go('#what', -40));
+  await shot('v3-desktop-infra', 1440, 900, go('#infra', -40));
   await shot('v3-desktop-how', 1440, 900, go('#how', -60));
   await shot('v3-desktop-where', 1440, 900, go('#where', -40));
   await shot('v3-desktop-who', 1440, 900, go('#who', -40));
   await shot('v3-desktop-close', 1440, 900, go('#close', -40));
   await shot('v3-tablet-hero', 834, 1050, go('#top', 0));
   await shot('v3-mobile-hero', 390, 844, go('#top', 0));
+  await shot('v3-mobile-infra', 390, 844, go('#infra', -20));
   await shot('v3-mobile-what', 390, 844, go('#what', -30));
   await shot('v3-mobile-where', 390, 844, go('#where', -30));
   await shot('v3-reduced', 1440, 900, go('#top', 0), { reduce: true });
   await shot('v3-en-hero', 1440, 900, go('#top', 0), { en: true });
   await shot('v3-en-what', 1440, 900, go('#what', -40), { en: true });
+  await shot('v3-en-infra', 1440, 900, go('#infra', -40), { en: true });
   await shot('v3-en-how', 1440, 900, go('#how', -60), { en: true });
   await shot('v3-en-who', 1440, 900, go('#who', -40), { en: true });
   await shot('v3-en-close', 1440, 900, go('#close', -40), { en: true });
