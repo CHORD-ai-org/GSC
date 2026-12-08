@@ -4,11 +4,11 @@ import type { UiPrefs } from '../lib/prefs.ts';
 import styles from './shell.module.css';
 
 export type ViewId =
-  | 'start' | 'overview' | 'recently' | 'raw' | 'objects' | 'lightup'
+  | 'start' | 'overview' | 'recently' | 'automations' | 'raw' | 'objects' | 'lightup'
   | 'clusters' | 'contexts' | 'sync' | 'settings' | 'docs' | 'canvas' | 'user' | 'chat'
   | 'foragents' | 'onboarding'; // 隐藏路由：foragents（Agent 教程）/ onboarding（G8 三屏）
 
-type IconName = 'home' | 'grid' | 'clock' | 'file' | 'box' | 'cluster' | 'layers' | 'sync' | 'export' | 'gear' | 'book' | 'user' | 'terminal';
+type IconName = 'home' | 'grid' | 'clock' | 'spark' | 'file' | 'box' | 'cluster' | 'layers' | 'sync' | 'export' | 'gear' | 'book' | 'user' | 'terminal';
 
 function Icon({ name }: { name: IconName }) {
   const common = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -19,6 +19,8 @@ function Icon({ name }: { name: IconName }) {
       return <svg {...common}><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></svg>;
     case 'clock':
       return <svg {...common}><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>;
+    case 'spark':
+      return <svg {...common}><path d="M8 2.2l1.5 3.6 3.6 1.5-3.6 1.5L8 12.4 6.5 8.8 2.9 7.3l3.6-1.5z" /><path d="M12.6 11.4l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" /></svg>;
     case 'file':
       return <svg {...common}><path d="M4 2h5l3 3v9H4z" /><path d="M9 2v3h3" /><path d="M6 8.5h4M6 11h4" /></svg>;
     case 'box':
@@ -48,7 +50,7 @@ const GROUPS: { labelKey: string; items: NavEntry[] }[] = [
   { labelKey: 'nav.general', items: [
     { id: 'start', labelKey: 'nav.start', icon: 'home' },
     { id: 'overview', labelKey: 'nav.overview', icon: 'grid' },
-    { id: 'recently', labelKey: 'nav.recently', icon: 'clock' },
+    { id: 'automations', labelKey: 'nav.automations', icon: 'spark' },
   ] },
   { labelKey: 'nav.information', items: [
     { id: 'raw', labelKey: 'nav.raw', icon: 'file' },

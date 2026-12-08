@@ -10,6 +10,7 @@ import {
   deleteAutomation, listRuns,
 } from './repo/automations.ts';
 import { executeAutomation } from './automations/executor.ts';
+import { readConfig } from './config.ts';
 
 const OWNER = 'usr_auto_owner';
 const OTHER = 'usr_auto_other';
@@ -62,9 +63,55 @@ describe('B1 — automation engine', () => {
       targetClusterId: null, ownerId: OWNER, visibleIds: new Set([item.id]),
     });
     expect(outcome.proposalId).toMatch(/^prp_/);
-    expect(outcome.steps).toHaveLength(3);
+    expect(outcome.steps).toHaveLength(4); // 检索 / 提取 / 构造 / 已生成
     const pending = await listProposals(h.db, 'pending');
     expect(pending.some((p) => p.id === outcome.proposalId)).toBe(true);
+  });
+
+  it('calls the real LLM when configured, and marks mode=llm', async () => {
+    const h = await fresh();
+    const item = await createItem(h.db, {
+      type: 'raw.document', title: 'LLM target', domain: 'knowledge', origin: 'user',
+      fields: { content_text: 'body' },
+    }, undefined, OWNER);
+    const auto = await createAutomation(h.db, {
+      ownerId: OWNER, name: 'LLM rule', category: 'gsc_pipeline', trigger: 'manual', instruction: 'summarize',
+    });
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      model: 'test', choices: [{ message: { content: '{"value":"LLM 产出的事实","rationale":"模型判断"}' } }],
+      usage: {},
+    }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    try {
+      const config = readConfig({ GSC_LLM_API_KEY: 'k', GSC_LLM_BASE_URL: 'https://example.invalid/v1' });
+      const outcome = await executeAutomation(h.db, {
+        automationId: auto.id, name: auto.name, instruction: auto.instruction,
+        targetClusterId: null, ownerId: OWNER, visibleIds: new Set([item.id]), config,
+      });
+      expect(outcome.mode).toBe('llm');
+      const p = (await listProposals(h.db, 'pending')).find((x) => x.id === outcome.proposalId);
+      expect(p?.proposed_value).toBe('LLM 产出的事实');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('degrades to a rule proposal when the LLM fails', async () => {
+    const h = await fresh();
+    const item = await createItem(h.db, {
+      type: 'raw.document', title: 'No LLM', domain: 'knowledge', origin: 'user', fields: {},
+    }, undefined, OWNER);
+    const auto = await createAutomation(h.db, {
+      ownerId: OWNER, name: 'Degrade', category: 'news', trigger: 'manual', instruction: 'digest',
+    });
+    const config = readConfig({ GSC_LLM_BASE_URL: 'https://example.invalid/v1' }); // no key -> auth error
+    const outcome = await executeAutomation(h.db, {
+      automationId: auto.id, name: auto.name, instruction: auto.instruction,
+      targetClusterId: null, ownerId: OWNER, visibleIds: new Set([item.id]), config,
+    });
+    expect(outcome.mode).toBe('fallback');
+    expect(outcome.proposalId).toMatch(/^prp_/);
+    expect(outcome.steps.join(' ')).toContain('已降级');
   });
 
   it('no visible item -> no proposal, still completes with explanation', async () => {

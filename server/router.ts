@@ -1525,6 +1525,7 @@ async function hAutomationRunNow(ctx: RouteCtx): Promise<RouteResult> {
   const outcome = await executeAutomation(ctx.db, {
     automationId: auto.id, name: auto.name, instruction: auto.instruction,
     targetClusterId: auto.target_cluster_id, ownerId: ctx.viewerId, visibleIds,
+    config: ctx.config,
   });
   const finished = await finishRun(ctx.db, run.id, {
     status: outcome.error ? 'failed' : 'completed',

@@ -241,6 +241,12 @@ export type ApiResponse =
   | BillingPlansResponse
   | BillingEntitlementResponse
   | BillingCaptureResponse
+  | AutomationsResponse
+  | AutomationTemplatesResponse
+  | AutomationResponse
+  | AutomationRunsResponse
+  | AutomationRunResponse
+  | RecentResponse
   | StageDiffResponse
   | { ok: true; comments: ChatBlockDTO[] }
   | BillingBalanceResponse
@@ -938,4 +944,66 @@ export async function uploadFiles(files: File[], opts: { clusterId?: string } = 
     throw new Error((body as { message?: string }).message ?? `HTTP ${res.status}`);
   }
   return body as UploadResponse;
+}
+
+
+/* ── Automations (AUTOMATIONS_BACKEND_PLAN B1–B4) ── */
+export type AutomationDTO = {
+  id: string; name: string; description: string;
+  category: 'gsc_pipeline' | 'news' | 'research' | 'productivity';
+  trigger: 'schedule' | 'on_material' | 'on_conflict' | 'manual';
+  cron_expr: string; schedule_label: string;
+  target_cluster_id: string | null; instruction: string;
+  status: 'active' | 'paused'; last_run_at: string | null;
+  proposal_count: number; created_at: string; updated_at: string;
+};
+export type AutomationTemplateDTO = {
+  id: string; name: string; description: string;
+  category: AutomationDTO['category']; default_trigger: AutomationDTO['trigger'];
+  schedule_label: string; instruction: string; icon: string; tint: string;
+};
+export type AutomationRunDTO = {
+  id: string; automation_id: string; trigger: string;
+  status: 'running' | 'completed' | 'failed';
+  steps: string[]; summary: string; proposal_id: string | null;
+  error: string; started_at: string; finished_at: string | null;
+};
+export type AutomationsResponse = { ok: true; automations: AutomationDTO[] };
+export type AutomationTemplatesResponse = { ok: true; templates: AutomationTemplateDTO[] };
+export type AutomationResponse = { ok: true; automation: AutomationDTO };
+export type AutomationRunsResponse = { ok: true; runs: AutomationRunDTO[] };
+export type AutomationRunResponse = { ok: true; run: AutomationRunDTO; proposal_id: string | null };
+export type RecentEntryDTO = {
+  id: string; kind: 'raw' | 'object' | 'cluster' | 'context';
+  title: string; updated_at: string; cluster_id: string | null;
+};
+export type RecentResponse = { ok: true; recent: RecentEntryDTO[]; next_cursor: string | null };
+
+export function listAutomations(): Promise<AutomationsResponse> {
+  return request<AutomationsResponse>('/api/automations');
+}
+export function listAutomationTemplates(): Promise<AutomationTemplatesResponse> {
+  return request<AutomationTemplatesResponse>('/api/automations/templates');
+}
+export function createAutomation(input: { template_id?: string; name?: string; instruction?: string; target_cluster_id?: string | null }): Promise<AutomationResponse> {
+  return request<AutomationResponse>('/api/automations', { method: 'POST', body: JSON.stringify(input) });
+}
+export function patchAutomation(id: string, patch: Partial<Pick<AutomationDTO, 'name' | 'status' | 'instruction' | 'cron_expr' | 'target_cluster_id'>>): Promise<AutomationResponse> {
+  return request<AutomationResponse>(`/api/automations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+export function deleteAutomation(id: string): Promise<{ ok: true; deleted: boolean }> {
+  return request<{ ok: true; deleted: boolean }>(`/api/automations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+export function listAutomationRuns(id: string): Promise<AutomationRunsResponse> {
+  return request<AutomationRunsResponse>(`/api/automations/${encodeURIComponent(id)}/runs`);
+}
+export function runAutomationNow(id: string): Promise<AutomationRunResponse> {
+  return request<AutomationRunResponse>(`/api/automations/${encodeURIComponent(id)}/run`, { method: 'POST', body: '{}' });
+}
+export function listRecent(opts: { scope?: 'all' | 'raw' | 'object' | 'cluster' | 'context'; limit?: number; cursor?: string } = {}): Promise<RecentResponse> {
+  const qs = new URLSearchParams();
+  if (opts.scope) qs.set('scope', opts.scope);
+  if (opts.limit) qs.set('limit', String(opts.limit));
+  if (opts.cursor) qs.set('cursor', opts.cursor);
+  return request<RecentResponse>(`/api/recent${qs.size ? `?${qs}` : ''}`);
 }

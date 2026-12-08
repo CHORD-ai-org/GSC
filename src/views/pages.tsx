@@ -78,8 +78,10 @@ export function StartView({
   llmConfig,
   empty,
   onLoadSample,
+  onOpenRecent,
 }: {
   onSubmit: (payload: { text: string; mode: ComposerMode; model: ModelName; provider: string }) => void | Promise<void>;
+  onOpenRecent?: () => void;
   onCanvas: () => void;
   onProfileInit?: () => void;
   onOpenFile: () => void;
@@ -94,6 +96,11 @@ export function StartView({
   return (
     <div className={styles.overview}>
       <NewsPanel />
+      {onOpenRecent ? (
+        <button type="button" className={styles.recentTrigger} onClick={onOpenRecent}>
+          <span aria-hidden="true">◷</span> {t('nav.recently')}
+        </button>
+      ) : null}
       <GscLogo height={64} className={styles.overviewLogo} />
       <RotatingPrompt />
       {empty ? (

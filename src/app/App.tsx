@@ -21,6 +21,8 @@ import type { ContextIndexEntry } from '../views/pages.tsx';
 import { ContextCollection, ObjectCollection, RawCollection, ClusterCollection } from '../views/collections.tsx';
 import { ContextDetailView, ObjectDetailView, RawDetailView, ClusterDetailView } from '../views/detail.tsx';
 import { TagEditor } from '../components/TagEditor.tsx';
+import { AutomationsView } from '../views/automations.tsx';
+import { RecentDrawer } from '../views/RecentDrawer.tsx';
 import { useI18n, useT } from '../lib/i18n.tsx';
 import { useToast } from '../components/Toast.tsx';
 import type { TagDefinitionDTO, TagValueDTO } from '../lib/tags.ts';
@@ -88,6 +90,7 @@ export default function App() {
   const [overviewMode, setOverviewMode] = useState<'overview' | 'canvas'>('overview');
   /* G8+: 首页双视角——Start/Overview 切换，侧栏高亮名随之变换。 */
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [recentOpen, setRecentOpen] = useState(false);
   const [homeMode, setHomeMode] = useState<'start' | 'overview'>(() => {
     return new URLSearchParams(window.location.search).get('home') === 'overview' ? 'overview' : 'start';
   });
@@ -1180,6 +1183,7 @@ export default function App() {
             onCanvas={() => go('canvas')}
             onProfileInit={() => go('onboarding')}
             onOpenFile={() => fileInputRef.current?.click()}
+            onOpenRecent={() => setRecentOpen(true)}
             onLightUp={() => go('lightup')}
             onConfigChange={saveLlmConfig}
             llmConfig={llmConfig}
@@ -1226,6 +1230,8 @@ export default function App() {
             )}
           </div>
         );
+      case 'automations':
+        return <AutomationsView />;
       case 'recently':
         return (
           <RecentlyPage
@@ -1466,6 +1472,20 @@ export default function App() {
     <>
       {view === 'start' ? <DotGridBackground quality={prefs.quality} theme={prefs.theme} /> : null}
       <MosaicTransition playToken={mosaicToken} onDone={() => {}} />
+      <RecentDrawer
+        open={recentOpen}
+        onClose={() => setRecentOpen(false)}
+        onOpenEntry={(entry) => {
+          setRecentOpen(false);
+          if (entry.kind === 'cluster') { setClusterId(entry.id); markVisited(entry.id); go('clusters'); return; }
+          if (entry.kind === 'context') { openContextInPage(entry.id); return; }
+          openItemInPage(entry.id);
+        }}
+        onMention={(entry) => {
+          setRecentOpen(false);
+          void submitComposer({ text: `@[${entry.title}](${entry.id}) `, mode: 'ask', model: 'default' as ModelName, provider: '' });
+        }}
+      />
       {!signedIn ? (
         <LoginPage
           onAuthed={async (userId, name) => {

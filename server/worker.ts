@@ -37,7 +37,7 @@ setInterval(() => {
 
 // Automation engine: schedule-triggered rules, same 60s cadence.
 setInterval(() => {
-  void runDueAutomations(handle.db).catch((e) => {
+  void runDueAutomations(handle.db, new Date(), config).catch((e) => {
     log('error', 'automation scheduler tick error', { error: e instanceof Error ? e.message : String(e) });
   });
 }, 60_000);

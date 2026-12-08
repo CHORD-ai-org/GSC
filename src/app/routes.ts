@@ -45,6 +45,8 @@ export function parsePath(pathname: string, search = ''): RouteState {
       return { view: 'overview' };
     case 'recently':
       return { view: 'recently', day: query.get('day') ?? '' };
+    case 'automations':
+      return { view: 'automations' };
     case 'raw':
       return seg[1] ? { view: 'raw', itemId: seg[1] } : { view: 'raw' };
     case 'objects':

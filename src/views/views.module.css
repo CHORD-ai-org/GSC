@@ -576,3 +576,7 @@
 .spineDesc { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spineSide { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
 @media (prefers-reduced-motion: reduce) { .coverCard, .spineCard { transition: none; } .coverCard:hover, .spineCard:hover { transform: none; } }
+
+/* Recent drawer trigger (AUTOMATIONS_BACKEND_PLAN B4) */
+.recentTrigger { position: absolute; top: 18px; right: 20px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font: inherit; font-size: 11.5px; color: var(--ink-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.recentTrigger:hover { color: var(--ink); border-color: var(--ink-3); }

@@ -3,6 +3,7 @@
  * one 60s worker tick and two direct calls at existing execution points.
  * A run may produce at most one proposal, keyed by automation + run id.
  */
+import type { Config } from '../config.ts';
 import type { Database } from '../persistence/client.ts';
 import { automations } from '../persistence/schema.ts';
 import { eq } from 'drizzle-orm';
@@ -47,11 +48,11 @@ export function isDue(auto: AutomationDTO, now: Date): boolean {
 }
 
 /** Run one rule through the same executor as Run Now; returns proposal id or null. */
-async function performRun(db: Database, auto: AutomationDTO, trigger: string): Promise<string | null> {
+async function performRun(db: Database, auto: AutomationDTO, trigger: string, config?: Config): Promise<string | null> {
   const run = await startRun(db, auto.id, auto.owner_id, trigger);
   const outcome = await executeAutomation(db, {
     automationId: auto.id, name: auto.name, instruction: auto.instruction,
-    targetClusterId: auto.target_cluster_id, ownerId: auto.owner_id,
+    targetClusterId: auto.target_cluster_id, ownerId: auto.owner_id, config,
   });
   await finishRun(db, run.id, {
     status: outcome.error ? 'failed' : 'completed',
@@ -63,7 +64,7 @@ async function performRun(db: Database, auto: AutomationDTO, trigger: string): P
 }
 
 /** Worker tick. Sequential by design: bounded by the small number of rules. */
-export async function runDueAutomations(db: Database, now = new Date()): Promise<{ due: number; proposals: number }> {
+export async function runDueAutomations(db: Database, now = new Date(), config?: Config): Promise<{ due: number; proposals: number }> {
   const rows = await db.select().from(automations);
   const due = rows.filter((r) => isDue({
     id: r.id, owner_id: r.owner_id, name: r.name, description: r.description,
@@ -86,7 +87,7 @@ export async function runDueAutomations(db: Database, now = new Date()): Promise
       last_run_at: auto.last_run_at?.toISOString() ?? null,
       proposal_count: auto.proposal_count,
       created_at: auto.created_at.toISOString(), updated_at: auto.updated_at.toISOString(),
-    }, 'schedule');
+    }, 'schedule', config);
     if (result) proposals += 1;
   }
   return { due: due.length, proposals };
@@ -95,7 +96,7 @@ export async function runDueAutomations(db: Database, now = new Date()): Promise
 /** Event hooks: only rules whose trigger matches and which belong to the actor. */
 export async function fireAutomationHook(
   db: Database,
-  input: { trigger: 'on_material' | 'on_conflict'; ownerId: string; clusterId?: string | null },
+  input: { trigger: 'on_material' | 'on_conflict'; ownerId: string; clusterId?: string | null; config?: Config },
 ): Promise<{ fired: number; proposals: number }> {
   const rows = await db.select().from(automations)
     .where(eq(automations.owner_id, input.ownerId));
@@ -112,7 +113,7 @@ export async function fireAutomationHook(
       instruction: r.instruction, status: r.status as AutomationDTO['status'],
       last_run_at: r.last_run_at?.toISOString() ?? null, proposal_count: r.proposal_count,
       created_at: r.created_at.toISOString(), updated_at: r.updated_at.toISOString(),
-    }, input.trigger);
+    }, input.trigger, input.config);
     if (result) proposals += 1;
   }
   return { fired: matched.length, proposals };
