@@ -1,6 +1,6 @@
 # RD-04-004 — Context access boundary
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `design + deny tests`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-10`
 Branch: `experiment/RD-04-004-context-access`
-Commit: `<pre-run sha>`
+Commit: `5539297` (pre-run commit; result recorded in `result.md`)
 Run command: `npm test -- server/persistence/context-access.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite (Postgres 16)`
 
@@ -86,29 +86,33 @@ Cluster CLUSTER shares still behave as before; only Context access gains a chann
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-004-context-access/result.md` | pending |
+| `local-2026-12-10-RD-04-004-01` | `5539297` | `research/rd/experiments/RD-04-004-context-access/result.md` | measured |
 
 Observed:
 
-- pending.
+- Owner read `true`; non-owner `false`.
+- Cluster share grants the item (`canViewItem true`) but not the Context (`canViewContext false`).
+- Explicit Context grant → `true` and appears in `visibleContextIds()`; revoke → `false` immediately.
+- 1/1 pass.
 
 Inference:
 
-- pending.
+- Context Access is a separate, explicit, revocable grant (invariant C8) at **L3**; Cluster share
+  does not leak. Read-only; Context write roles and grant audit remain domain 09/10.
 
 ## 11. Decision
 
-Pending: if the deny-first test passes, record Access as **separate explicit grant** and update
-`CONTEXT_CONTRACT.md` (C8); else fall back to owner-only MVP and document.
+Promote: Context Access = separate explicit grant (`context` scope). `CONTEXT_CONTRACT.md` C8 marked
+implemented; full permission matrix and Context-grant audit stay in domain 09/10.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Access decision | design | `CONTEXT_CONTRACT.md` update | pending |
-| Access seam | code | `server/scopes.ts`, `server/repo/users.ts`, `server/authz.ts`, `server/router.ts` | ready |
-| Deny-first test | test | `server/persistence/context-access.test.ts` | ready |
-| Access result | result | `research/rd/experiments/RD-04-004-context-access/result.md` | pending |
+| Access decision | design | `CONTEXT_CONTRACT.md` update | done |
+| Access seam | code | `server/scopes.ts`, `server/repo/users.ts`, `server/authz.ts`, `server/router.ts` | done |
+| Deny-first test | test | `server/persistence/context-access.test.ts` | done |
+| Access result | result | `research/rd/experiments/RD-04-004-context-access/result.md` | done |
 
 ## 13. Paper contribution
 
