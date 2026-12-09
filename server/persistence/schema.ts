@@ -94,6 +94,19 @@ export const contextMembers = pgTable('context_members', {
   pk: primaryKey({ columns: [table.context_id, table.item_id] }),
 }));
 
+/* RD-04-005：Context ↔ Context 的显式 typed edge（无图数据库、无传递推断）。 */
+export const contextRelations = pgTable('context_relations', {
+  id: text('id').primaryKey(),
+  kind: text('kind').notNull(),
+  from_context_id: text('from_context_id').notNull().references(() => contexts.id, { onDelete: 'cascade' }),
+  to_context_id: text('to_context_id').notNull().references(() => contexts.id, { onDelete: 'cascade' }),
+  note: text('note').notNull().default(''),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+  created_by: text('created_by').notNull().default('user'),
+}, (table) => ({
+  edgeUnique: uniqueIndex('context_relations_edge_unique').on(table.kind, table.from_context_id, table.to_context_id),
+}));
+
 export const clusters = pgTable('clusters', {
   id: text('id').primaryKey(),
   title: text('title').notNull(),

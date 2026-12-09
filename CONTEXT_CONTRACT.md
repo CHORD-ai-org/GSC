@@ -19,7 +19,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | **Boundary** | 哪些信息明确缺失？ | `contexts.boundary_covers[]` / `boundary_missing[]` / `boundary_as_of`（`RD-04-002`，L3）；DTO 派生 `boundary.declared` | 未声明时 `declared=false`，不能假装"完整"；只写这三列，不动成员 |
 | **Freshness** | 最后更新、过期策略 | `updated_at` + `src/lib/contextFreshness.ts`（`RD-04-003`，L2）；尚未接入 DTO/projection | 需要 caller 提供 `as_of` / TTL；`stale` 未进入 API |
 | **Access** | 谁可以读、写、共享？ | `owner_id` + 显式 `shares(scope_type='context')`（`RD-04-004`，L3）；`Authz.canViewContext` | 独立授权；Cluster share 不放宽 Context；写角色/审计属领域 09 |
-| **Relations** | 与哪些 Context 相关/派生/替代？ | **未实现** | 领域 04 后续；不能只靠 title 猜 |
+| **Relations** | 与哪些 Context 相关/派生/替代？ | `context_relations` typed edge（`RD-04-005`，L3）：`reference`/`derived_from`/`supersede`/`related` | 显式边；不复制成员、不靠 title 猜、无图数据库 |
 
 ## 2. 不变量
 
@@ -36,6 +36,8 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
   不改变 `context_members`。
 - **C8 — 访问独立且可撤销**（`RD-04-004`）：Context 访问 = owner 或显式 `context` 授权；
   Cluster share 不隐式放宽 Context；撤销授权即时生效。完整权限矩阵（写角色、审计）仍属领域 09。
+- **C9 — 关系是显式 typed edge**（`RD-04-005`）：Context 间关系是 `context_relations` 里的一行
+  `(kind, from, to)`；不复制成员、不自环、不允许重复边；不在 MVP 里做传递推断。
 
 ## 3. 当前证据
 
@@ -49,6 +51,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | Freshness 纯分类器 | `src/lib/contextFreshness.ts` + 7 tests（L2；未集成） |
 | Boundary 显式且不改成员 | `0039_context_boundary.sql`；`server/repo/contexts.ts` `setContextBoundary`；`context-boundary.test.ts`（L3） |
 | Context 访问独立可撤销 | `server/scopes.ts`（`context` 类别）；`grantScopeShare`/`revokeScopeShare`；`Authz.canViewContext`；`context-access.test.ts`（L3） |
+| Context 间 typed edge 不改成员 | `0040_context_relations.sql`；`server/repo/contextRelations.ts`；`context-relations.test.ts`（L3） |
 
 `RD-04-001` 新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个任务消费者
 读取；改 purpose 后成员不变；同一 concept 进入第二个 Context 仍只有 1 item / 1 content；
@@ -56,8 +59,8 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 
 ## 4. 已知缺口
 
-- **Relations 未建模**：当前有 subject/scope/purpose/owner/members + Boundary（`RD-04-002`）+
-  Access（`RD-04-004`）+ freshness 纯分类器（未接入）；Context 间 Relations 仍未实现。
+- **Relations 已最小实现，但无生命周期联动**：`RD-04-005` 有 typed edge；`supersede` 只是记录，
+  不会隐藏/归档被替代的 Context；无环检测、无传递查询（领域 10）。
 - **Context 级 shares 已可读写，但无审计**：`RD-04-004` 实现了 `context` 授权（读判定 +
   授予/撤销），但授权事件不写审计（`cluster_share_events` 是 Cluster 专属）；Context 授权的
   审计痕迹仍是领域 09/10 的缺口。
@@ -83,8 +86,8 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 
 ## 6. 结论
 
-当前实现已经支持 Subject / Scope / Purpose / Owner / Members 五个字段，以及显式成员、
-多 Context 引用、防重复、更新 purpose 不改成员。Boundary / Freshness / Access / Relations
-仍是 `PROPOSED` 或缺口，不能写成已实现。本实验先固定契约，并用真实 Context 通过
-「两个消费者读取同一成员集 + 第二 Context 引用同一对象 + 移除后另一 Context 保留」验证
-最小闭环。
+当前实现已经支持全部九个字段的最小闭环：Subject / Scope / Purpose / Owner / Members
+（`RD-04-001`）、Boundary（`RD-04-002`）、Freshness（`RD-04-003`，纯分类器，L2，未接入）、
+Access（`RD-04-004`，显式授权）、Relations（`RD-04-005`，typed edge）。全部为 L3 契约测试，
+仅 Freshness 为 L2。尚未做的：Freshness 接入 DTO/API、Context 写角色与授权审计、关系生命周期
+（supersede 联动、环检测）、Context 生命周期（draft/active/archived/merged）。
