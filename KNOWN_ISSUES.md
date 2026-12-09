@@ -280,3 +280,18 @@ compose 起套后开发/模拟都不再碰 PGlite。
   但没有标「示例」。接真实数据需要 `/api/v1/clusters` 之类的只读接口。
 - **旧截图仍在**：`site/shots/v2-*.png` 是上一版（层叠纸）的验收图，已作废，仅作沿革；当前以 `v3-*.png` 为准。
 - **未接部署**：仍是 `site/` 静态三文件 + 本地 8099；域名、缓存、CDN 都没动。
+
+## 2026-12-10 · Context Contract 九字段的边界（RD-04-002/004/005）
+
+1. **Boundary / Access / Relations 只是声明层**：`RD-04-002` 的 Boundary 是自由标签，不校验
+   `missing` 是否诚实/完整；`RD-04-004` 只决定**读**访问，Context 写角色未实现；`RD-04-005` 的
+   `supersede` 边不隐藏/归档被替代的 Context。三者都是 L3 契约测试，不是行为保证。
+2. **Context 授权无审计**：`RD-04-004` 复用 `shares` 表但授权事件不写审计
+   （`cluster_share_events` 是 Cluster 专属，有 `cluster_id` 外键）；Context 授权的痕迹缺，
+   属领域 09/10。
+3. **Freshness 仍未接入**：`RD-04-003` 是纯分类器；`as_of`/`stale` 未进 `ContextDTO`/API，
+   也无产品 TTL 默认值。九字段里唯一还是 L2 的一项。
+4. **新增三列 + 一张表**：`contexts` 加 `boundary_covers[]`/`boundary_missing[]`/`boundary_as_of`
+   （迁移 0039），新表 `context_relations`（迁移 0040）；未在 PostgreSQL 验证，只有 PGlite。
+5. **无 API/UI 接入**：Boundary/Access/Relations 只在 repo seam 有测试；router 只改了
+   `contextHidden`（RD-04-004 的 `canViewContext`）。没有新增端点。

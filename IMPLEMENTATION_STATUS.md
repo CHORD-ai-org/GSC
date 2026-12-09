@@ -1157,3 +1157,18 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 新增 `scripts/shoot.sh`：起静态服务 → 跑截图 → 收服务，避免服务中途被杀导致截到错误页。
 - 修：`.paper` 规则缺一个闭括号，把后面整段 `@media` 吞掉 —— 表现为移动端三卡变三列、KPI 变四列。
 - 验证：12 张截图 0 JS 错误 / 0 横向溢出；对比度 0 处低于 AA；`measure2` 实测三卡 341/341/341、白纸 188/188/188。
+
+## 2026-12-10 · Context Contract 九字段补全（RD-04-002 / 004 / 005，C2）
+
+- **RD-04-002 Boundary**：`contexts` 加 `boundary_covers text[]` / `boundary_missing text[]` /
+  `boundary_as_of`（迁移 `0039`）；`server/repo/contexts.ts` `setContextBoundary`；DTO 派生
+  `boundary.declared`（未声明 = false，不默认"完整"）。`context-boundary.test.ts` 1/1 pass（L3）。
+- **RD-04-004 Access**：`server/scopes.ts` 注册 `context` 共享类别；`grantScopeShare`/
+  `revokeScopeShare`（复用 `shares` 表）；`Authz.canViewContext`；router `contextHidden` 改用之。
+  `context-access.test.ts` 1/1 pass（L3）：Cluster share 授条目但不授 Context，授权即时生效。
+- **RD-04-005 Relations**：`context_relations` 表（迁移 `0040`，`(kind,from,to)` 唯一）+
+  `server/repo/contextRelations.ts`（`reference`/`derived_from`/`supersede`/`related`；拒绝自环/
+  重复/未知 kind/缺失端点）。`context-relations.test.ts` 1/1 pass（L3）。
+- 契约：`CONTEXT_CONTRACT.md` 九字段全部标为最小实现；C7/C8 改为已实现，新增 C9（typed edge）。
+- 验证：`npm run check` pass；三个测试各自 1/1；`npm run rd:check` 10 实验 / 0 error。
+- 边界：Boundary 不校验诚实性、Access 只覆盖读、Relations 无生命周期联动、Freshness 仍 L2。

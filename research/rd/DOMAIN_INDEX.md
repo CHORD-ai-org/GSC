@@ -33,7 +33,7 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 | 01 | [Information Modeling](../../docs/rd-map/01-information-foundation.md) | P01 | 设计 | Model Decision Table | 跨 Cluster 引用测试 | 无 | 部分落地 |
 | 02 | [Data Management](../../docs/rd-map/01-information-foundation.md) | P01 | 工程 | Data Classification & Retention Matrix | 备份 → 删除 → 恢复演练 | 01 | 部分落地 |
 | 03 | [Information Ingestion](../../docs/rd-map/01-information-foundation.md) | P01 | 工程 | Ingestion Envelope | 同一来源重复采集幂等测试 | 02 | 部分落地 |
-| 04 | [Context Organization](../../docs/rd-map/02-context-engineering.md) | P01 | 设计 | Context Contract | 同一 Context 服务两个任务 | 01 / 03 | 部分落地 |
+| 04 | [Context Organization](../../docs/rd-map/02-context-engineering.md) | P01 | 设计 | Context Contract | 同一 Context 服务两个任务 | 01 / 03 | 九字段最小实现（L3） |
 | 05 | [Context Construction & Assembly](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Context Pack v0 | 无 Context / 朴素检索 / 组装 三条件 | 04 / 06 / 11 | 早期 |
 | 06 | [Context Retrieval](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Retrieval Baseline | 20 条查询，子串 vs FTS | 04 / 11 | 部分落地（关键词） |
 | 07 | [Agent Integration Layer](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 真机 | Context Interface v1 | 一家宿主真实任务，退出前三家 | 05 / 06 | 部分落地 |
@@ -93,11 +93,13 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 - **已完成**：`RD-02-001` 保留矩阵 + PGlite 备份/丢失/恢复演练通过（L3；C9 `IN_PROGRESS`）。
 - **已完成**：`RD-03-001` Ingestion Envelope + batch 重复采集幂等（L3；C10 `IN_PROGRESS`）；
   3 tests pass。
-- **已完成**：`RD-04-001` Context Contract（5/9 字段）+ 多消费者成员测试（L3；C2
-  `IN_PROGRESS`）；`RD-04-003` freshness 纯分类器（L2，未接入）。
-- **已建卡 / 待跑**：`RD-04-002` Boundary、`RD-04-004` Access、`RD-04-005` Relations
-  （`PLANNED`）。
-- **可以开始设计**：领域 04 的 Boundary / Access / Relations，或 05 Context Pack v0。
+- **已完成**：`RD-04-001` Context Contract + 多消费者成员测试（L3）；`RD-04-002` Boundary
+  （`covers[]`/`missing[]`/`as_of`，不改成员，L3）；`RD-04-003` freshness 纯分类器（L2，未接入）；
+  `RD-04-004` Access（显式 `context` 授权，Cluster share 不泄漏，撤销即时，L3）；`RD-04-005`
+  Relations（typed edge，不复制成员，L3）。**九个 Contract 字段全部最小实现**（C2 仍
+  `IN_PROGRESS`，Freshness 未接入 DTO/API）。
+- **可以开始设计**：`RD-05-001` Context Pack v0 + 组装管线（依赖 04/06/11）；或 11 的
+  Evaluation Harness v0。
 - **可以并行准备**：06 的 20 条查询集、11 的 5 个任务与 rubric。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
 - **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。
