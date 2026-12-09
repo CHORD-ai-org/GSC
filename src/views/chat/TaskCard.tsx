@@ -76,6 +76,31 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
     finally { setBusy(false); }
   }
 
+  /** V3.3 授权闸门：用户放行后开始执行。 */
+  async function authorize() {
+    if (!proj || busy) return;
+    setBusy(true);
+    try {
+      await api.authorizeTask(taskId, proj.task.version);
+      load(); onPatched?.();
+    } catch { load(); }
+    finally { setBusy(false); }
+  }
+
+  /** V3.3 失败恢复：回滚到最近检查点，再推进续跑。 */
+  async function rollbackAndRetry(stageId: string) {
+    if (!proj || busy) return;
+    const cp = (proj.checkpoints ?? []).find((c) => c.stage_id === stageId);
+    if (!cp) return;
+    setBusy(true);
+    try {
+      const after = await api.rollbackTask(taskId, proj.task.version, cp.id);
+      await api.advanceTask(taskId, after.task.version, stageId);
+      load(); onPatched?.();
+    } catch { load(); }
+    finally { setBusy(false); }
+  }
+
   async function addStage() {
     const text = draft.trim();
     if (!text || !proj || busy) return;
@@ -111,6 +136,12 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
     <div className={styles.taskCard}>
       <div className={styles.taskLabel}>新建任务</div>
       <div className={styles.taskTitle}>{proj.task.title}</div>
+      {proj.task.requires_authorization === 1 && !proj.task.authorized_at ? (
+        <div className={styles.authorizeBar}>
+          <span>计划已就绪，等待你授权执行</span>
+          <button type="button" className={styles.authorizeBtn} disabled={busy} onClick={() => void authorize()}>授权执行</button>
+        </div>
+      ) : null}
       <div className={styles.taskGrid}>
         <div className={styles.stages}>
           {main.map((s, i) => {
@@ -126,6 +157,7 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
                 >
                   <span className={styles.stageNum}>{String(i + 1).padStart(2, '0')}</span>
                   <span className={styles.stageName}>{s.name}</span>
+                  {s.reversible === 0 ? <span className={styles.stageChipLock} title="不可逆段：失败不自动重试">不可逆</span> : null}
                   <span className={`${styles.stageStatus} ${STATUS_CLASS[s.status] ?? ''}`}>
                     {s.status === 'awaiting_user' ? '● ' : ''}{STATUS_LABEL[s.status] ?? s.status}
                   </span>
@@ -163,6 +195,9 @@ export function TaskCard({ taskId, onPatched }: { taskId: string; onPatched?: ()
                             )))}
                             <button type="button" className={styles.subtleButton} onClick={() => void applyReview()}>应用 PATCH</button>
                           </div>
+                        ) : null}
+                        {s.status === 'failed' && (proj.checkpoints ?? []).some((c) => c.stage_id === s.id) ? (
+                          <button type="button" className={styles.rollbackBtn} disabled={busy} onClick={() => void rollbackAndRetry(s.id)}>回滚并重试</button>
                         ) : null}
                       </div>
                     ) : null}

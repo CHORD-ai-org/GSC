@@ -27,11 +27,11 @@ const SYSTEM = [
 
 function cannedSpec(ctx: { title: string; reviewFields: { name: string; value: string }[]; collectFields: string[] }): UiSpec {
   /* 回退模板也要守值级安全：目标/标题里可能夹带 `<>`（注入），不能带进规格。 */
-  const safe = (v: string, max = 2000) => (isSafeText(v, max) ? v : '（待填）');
+  const safe = (v: string, max = 2000) => (isSafeText(v, max) ? v : '待填');
   const rows = (ctx.reviewFields.length > 0 ? ctx.reviewFields : [
     { name: '项目名', value: ctx.title || '未命名' },
     { name: '时间范围', value: '最近 30 天' },
-  ]).slice(0, 4).map((f) => ({ key: f.name, label: f.name, value: safe(f.value), editable: true }));
+  ]).slice(0, 4).map((f) => ({ key: f.name, label: f.name, value: safe(f.value, 2000), editable: true }));
   const fields = (ctx.collectFields.length > 0 ? ctx.collectFields : ['排除项']).slice(0, 4).map((name) => ({ name }));
   return {
     spec_version: SPEC_VERSION,

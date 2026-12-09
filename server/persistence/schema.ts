@@ -231,6 +231,9 @@ export const conversations = pgTable('conversations', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
   /* G7 乐观锁（0016）。 */
   version: integer('version').notNull().default(1),
+  /* V3.3（0043）：check-in 节奏（0=关）与上次提醒时间（防同一静置窗口重复）。 */
+  checkin_minutes: integer('checkin_minutes').notNull().default(0),
+  last_checkin_at: timestamp('last_checkin_at', { withTimezone: true }),
 });
 
 export const messages = pgTable('messages', {
@@ -259,6 +262,9 @@ export const tasks = pgTable('tasks', {
   status: text('status').notNull().default('active'),
   version: integer('version').notNull().default(1),
   plan_version: integer('plan_version').notNull().default(1),
+  /* V3.3（0043）：授权闸门（opt-in）。 */
+  requires_authorization: integer('requires_authorization').notNull().default(0),
+  authorized_at: timestamp('authorized_at', { withTimezone: true }),
 });
 
 export const taskStages = pgTable('task_stages', {
@@ -274,7 +280,21 @@ export const taskStages = pgTable('task_stages', {
   phase: text('phase').notNull().default(''),
   assumption: text('assumption').notNull().default(''),
   acceptance: text('acceptance').notNull().default(''),
+  /* V3.3（0043）：0 = 不可逆段（失败不自动重试）。 */
+  reversible: integer('reversible').notNull().default(1),
 }, (t) => [uniqueIndex('task_stages_task_ord').on(t.task_id, t.ord), index('task_stages_task_idx').on(t.task_id, t.ord)]);
+
+/* V3.3（0043）：stage 状态迁移检查点（受控小快照，非记录系统）。 */
+export const taskCheckpoints = pgTable('task_checkpoints', {
+  id: text('id').primaryKey(),
+  task_id: text('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  stage_id: text('stage_id').notNull(),
+  action: text('action').notNull().default(''),
+  state_hash: text('state_hash').notNull(),
+  snapshot: text('snapshot').notNull().default(''),
+  reversible: integer('reversible').notNull().default(1),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (t) => [index('task_checkpoints_task_idx').on(t.task_id, t.created_at)]);
 
 export const uiflows = pgTable('uiflows', {
   id: text('id').primaryKey(),
@@ -283,7 +303,20 @@ export const uiflows = pgTable('uiflows', {
   kind: text('kind').notNull().default('onboarding'),
   dsl_text: text('dsl_text').notNull().default(''),
   status: text('status').notNull().default('draft'),
+  /* V3.2（0042）：规格/目录版本化。 */
+  spec_version: text('spec_version').notNull().default('ui-v1'),
+  catalog_version: text('catalog_version').notNull().default('cat-2026-12'),
 });
+
+/* V3.2（0042）：界面操作回流（change/select/confirm/cancel）。 */
+export const uiflowEvents = pgTable('uiflow_events', {
+  id: text('id').primaryKey(),
+  uiflow_id: text('uiflow_id').notNull().references(() => uiflows.id, { onDelete: 'cascade' }),
+  node_key: text('node_key').notNull(),
+  event_kind: text('event_kind').notNull(),
+  value: text('value').notNull().default(''),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (t) => [index('uiflow_events_flow_idx').on(t.uiflow_id, t.created_at)]);
 
 /* G7 任务域提案载体 + 审计线（0016）：proposals.target_id 是 items 外键指向不了
    task —— 任务域「机器产物待确认」住 task_patches；stage 迁移审计住 task_events。 */

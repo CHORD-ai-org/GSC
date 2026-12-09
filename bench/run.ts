@@ -90,12 +90,15 @@ async function localityCheck(): Promise<{ score: number; detail: string }> {
       stages: [{ kind: 'collect', name: '查找数据' }, { kind: 'compose', name: '撰写计划' }],
     });
     if (!stages.every((s) => s.id)) return { score: 0, detail: '存在不可寻址节点' };
+    /* 上游语义：节点评论是对该 stage 的 update_stage，直接应用（非提案）。 */
     const r = await patchTask(handle.db, task.id, [
-      { op: 'update_stage', target: stages[0].id, assumption: '先按主题分类', note: '计划卡评论' },
-    ], 1, 'user');
-    const p = r.proposed[0];
-    const ok = r.proposed.length === 1 && p?.op.op === 'update_stage' && String((p.op as { target?: unknown }).target) === stages[0].id;
-    return { score: ok ? 100 : 0, detail: ok ? '1 次评论即定位到节点（评论=提案）' : '定位失败' };
+      { op: 'update_stage', target: stages[0].id, assumption: '先按主题分类' },
+    ], 1);
+    const applied = r.applied.find((a) => a.op.op === 'update_stage'
+      && String((a.op as { target?: unknown }).target) === stages[0].id);
+    const after = (await getTaskWithStages(handle.db, task.id))!;
+    const ok = Boolean(applied) && after.stages[0].assumption === '先按主题分类';
+    return { score: ok ? 100 : 0, detail: ok ? '1 次评论即定位到节点（评论=针对该节点的更新）' : '定位失败' };
   } finally {
     await handle.close?.();
   }

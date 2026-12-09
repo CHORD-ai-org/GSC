@@ -473,6 +473,8 @@ export async function startTask(
       phase: s.phase, assumption: s.assumption, acceptance: s.acceptance,
       reversible: s.reversible,
     })),
+    /* plan_version>=2 表示计划图字段已启用（上游计划卡据此展示节点审阅）。 */
+    plan_version: plan.stages.some((s) => s.phase || s.assumption || s.acceptance) ? 2 : 1,
     requires_authorization: ctx.requireAuthorization === true,
   });
   const run = await addMessage(db, conversationId, 'agent', '', [

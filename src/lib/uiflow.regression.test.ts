@@ -40,6 +40,6 @@ describe('V3.2 DSL 回归集（E2 40 例 → CI）', () => {
     const thirteen = Array.from({ length: 13 }, (_, i) => `选项${i}`).join(' | ');
     const r = parseFlow(`flow "x"\n  choose 字段: ${thirteen}`); // D3
     expect(r.degraded).toBe(true);
-    expect(r.nodes.map((n) => n.type)).toEqual(['note']);
+    expect(r.nodes.map((n) => n.type)).toEqual(['choose']); // 保留节点、显式降级
   });
 });

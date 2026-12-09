@@ -77,7 +77,8 @@ export const DSL_CASES: DslCase[] = [
   { group: 'limits', id: 'field_41_chars', expect: { ok: true, degraded: true, types: ['note'] }, text: `flow "x"\n  collect ${'字'.repeat(41)}` },
   { group: 'limits', id: 'value_2001_chars', expect: { ok: true, degraded: true, types: ['note'] }, text: `flow "x"\n  review 字段 = ${'a'.repeat(2001)}` },
   { group: 'limits', id: 'choose_one_option', expect: { ok: true, degraded: true, types: ['note'] }, text: 'flow "x"\n  choose 字段: 唯一' },
-  { group: 'limits', id: 'choose_13_options', expect: { ok: true, degraded: true, types: ['note'] }, text: `flow "x"\n  choose 字段: ${options13}` },
+  /* 上游语义：>12 选项保留 choose 节点但显式 degraded（不静默截断）。 */
+  { group: 'limits', id: 'choose_13_options', expect: { ok: true, degraded: true, types: ['choose'] }, text: `flow "x"\n  choose 字段: ${options13}` },
   { group: 'limits', id: 'reference_121_chars', expect: { ok: true, degraded: true, types: ['note'] }, text: `flow "x"\n  reference ${'a'.repeat(121)}` },
   { group: 'limits', id: 'title_81_chars', expect: { ok: true, degraded: false, types: ['collect'], maxTitle: 80 }, text: `flow "${'标'.repeat(81)}"\n  collect a` },
 

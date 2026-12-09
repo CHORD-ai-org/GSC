@@ -9,6 +9,7 @@ import { sweepStaleIdempotencyHolders } from './idempotency.ts';
 import { runCaptureWorker } from './intel/pipeline.ts';
 import { runDueSchedules } from './intel/scheduler.ts';
 import { startSyncScheduler } from './sync/scheduler.ts';
+import { runConversationCheckins } from './agent/checkin.ts';
 
 const config = readConfig(process.env);
 const handle = await getDatabase({ dataDir: config.pgliteDir, adapter: config.dbAdapter, dsn: config.pgDsn });
@@ -46,6 +47,11 @@ if (workersInProcess) {
   // LOCAL_SIM schedules (folder/crawl) — same tick the worker runs.
   setInterval(() => {
     void runDueSchedules(handle.db, config).catch(() => undefined);
+  }, 60_000);
+
+  // V3.3 idle check-ins (default off).
+  setInterval(() => {
+    void runConversationCheckins(handle.db).catch(() => undefined);
   }, 60_000);
 }
 
