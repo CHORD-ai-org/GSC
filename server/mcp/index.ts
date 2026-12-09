@@ -275,6 +275,17 @@ export function createMcpHandler(
               return call('/api/v1/profile');
             case 'gsc_propose':
               return call('/api/v1/proposals', { method: 'POST', body: JSON.stringify(args) });
+            case 'gsc_assemble_context':
+              /* RD-05-001：任务感知的只读 Context 组装（D-147 交付面）。 */
+              return call('/api/v1/context/assemble', {
+                method: 'POST',
+                body: JSON.stringify({
+                  task: args.task,
+                  ...(typeof args.cluster_id === 'string' ? { cluster_id: args.cluster_id } : {}),
+                  ...(typeof args.context_id === 'string' ? { context_id: args.context_id } : {}),
+                  ...(typeof args.budget_max === 'number' ? { budget: { unit: 'chars', max: args.budget_max } } : {}),
+                }),
+              });
             default:
               throw new McpToolError('unknown_tool', `Unknown tool: ${name}`);
           }

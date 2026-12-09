@@ -75,7 +75,7 @@ const USER_PROFILE_SCHEMA = {
   required: ['ok', 'profile'],
 } as const;
 
-export const MCP_STRUCTURED_TOOLS = new Set(['gsc_get_cluster', 'gsc_get_context', 'gsc_get_user_profile']);
+export const MCP_STRUCTURED_TOOLS = new Set(['gsc_get_cluster', 'gsc_get_context', 'gsc_get_user_profile', 'gsc_assemble_context']);
 
 /** P4: long-running operations opt into the Tasks extension per request. */
 export const TASK_CAPABLE_TOOLS = new Set(['gsc_draft_brief']);
@@ -189,5 +189,20 @@ export const MCP_TOOLS: McpTool[] = [
     },
     // Non-destructive (creates a reviewable proposal) but not read-only and not idempotent.
     annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: 'gsc_assemble_context',
+    description: 'Assemble a task-aware, explainable Context Pack from GSC long-term information. Read-only: each member carries a reason, high-relevance rejects carry a why_not, and the pack declares what is missing / not covered.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        task: { type: 'string', description: 'The task in natural language' },
+        cluster_id: { type: 'string', description: 'Optional: restrict the primary scope to one cluster' },
+        context_id: { type: 'string', description: 'Optional: restrict the primary scope to one context view' },
+        budget_max: { type: 'number', description: 'Character budget (default 8000)' },
+      },
+      required: ['task'],
+    },
+    annotations: READ_ONLY,
   },
 ];

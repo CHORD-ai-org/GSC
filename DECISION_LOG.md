@@ -2080,3 +2080,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 实验卡新增 `Outputs` / `Paper contribution`；`rd-check` 要求 ANSWERED 实验
   有 output、Claim ID、Paper section；`paper/` 六份计划/规则；`paper.tex` 等 P3 门再创建。
 - **Status:** `DECIDED` — 2026-12-07，用户要求每项研究产出成果并最终汇总为 AlphaXiv 论文。
+
+## D-147 — RD-05-001「Context Pack v0」设计评审与交付面（2026-12-10）
+
+- **Decision:** 批准 `CONTEXT_ASSEMBLY_DESIGN.md`（状态由 `PROPOSED` 转 `ACCEPTED`）并固定第一片的 7 个 `OPEN` 问题：
+  1. **交付面**：纯函数 + **MCP 工具** `gsc_assemble_context`（经 HTTP `POST /api/v1/context/assemble` 承载）。
+  2. **预算单位**：`chars`，默认 8000；第一片不做 token。
+  3. **`outdated` 处理**：保留并写入 `boundary.stale`，不静默丢弃。
+  4. **`conflicts` 位置**：独立字段（利于领域 10 后续裁决）。
+  5. **`tag_match`**：第一片关闭。
+  6. **模块位置**：`server/agent/assembly.ts`。
+  7. **`visible_ids` 缺省**：缺省=全可见，仅限本地单用户；接非本地/多用户前必须改为必填。
+- **Reasoning:** 设计稿已给出可测试的契约与不变量；交付面选 MCP 让 Agent 可直接消费组装产物，同时保留纯函数作为唯一实现与测试单元。只读、零 LLM、规则权重固定，符合「先规则版、后模型版」。
+- **Alternatives:** 纯函数先行（不加交付面）；CLI 优先；HTTP 独立端点；把交付面推迟到评审后。
+- **Consequences:** 新增 `server/agent/assembly.ts`、`assembly.test.ts`、`assembly-route.test.ts`、路由 `POST /api/context/assemble`、MCP 工具 `gsc_assemble_context`；新增 claim C12（组装契约，L3）；C3 仍 `PLANNED`（三条件对照留给领域 11）。`ASSEMBLY` 不写库、不判权限、不调模型。
+- **Status:** `DECIDED` — 2026-12-10，用户选择「函数 + MCP 工具」，其余按推荐值。

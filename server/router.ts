@@ -35,6 +35,7 @@ import { AGENTS_TUTORIAL_MD } from './agents-tutorial.ts';
 import { createNewsItem, deleteNewsItem, readNews, updateNewsItem } from './storage/news.ts';
 import { createItem, deleteItem, getItem, hasOwnedItemWithSourceLabel, InvalidStatusError, ItemVersionConflictError, listDeletedItems, listItems, listItemsPaged, purgeItem, restoreItem, updateItem } from './repo/items.ts';
 import { searchAll } from './repo/search.ts';
+import { assembleContext, AssemblyError, validateAssemblyRequest, type AssemblyRequest } from './agent/assembly.ts';
 import { createRelation, deleteRelation, listRelations, listRelationsForItems } from './repo/relations.ts';
 import { listEvents, listEventsForItems, appendEvent, activityCountsByItem } from './repo/events.ts';
 import { getSpatialLayout, putSpatialLayout } from './repo/spatial.ts';
@@ -1053,6 +1054,22 @@ async function hContextsList(ctx: RouteCtx): Promise<RouteResult> {
 async function hContextsCreate(ctx: RouteCtx): Promise<RouteResult> {
   const { db, body, viewerId } = ctx;
   return ok({ ok: true, context: await createContext(db, body as Parameters<typeof createContext>[1], viewerId) }, 201);
+}
+
+/* RD-05-001：任务感知的只读 Context 组装。D-147 的交付面（MCP 工具经由本端点）。 */
+async function hContextAssemble(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, body, authz } = ctx;
+  const visible = authz.unrestricted ? undefined : Array.from((await authz.visibleItemIds()) ?? []);
+  const request: AssemblyRequest = { ...(body as AssemblyRequest), ...(visible ? { visible_ids: visible } : {}) };
+  try {
+    return ok({ ok: true, pack: await assembleContext(db, request) });
+  } catch (e) {
+    if (e instanceof AssemblyError) {
+      const kind = e.code === 'invalid_request' ? 'contract' : e.code === 'not_found' ? 'not_found' : 'internal';
+      return fail(kind, e.message);
+    }
+    throw e;
+  }
 }
 
 async function hContextGet(ctx: RouteCtx): Promise<RouteResult> {
@@ -2444,6 +2461,10 @@ export const ROUTES: RouteSpec[] = [
       { method: 'GET', handler: hContextsList },
       { method: 'POST', handler: hContextsCreate, validate: validateCreateContextBody, validateMessage: 'Invalid create context body', idem: true },
     ],
+  },
+  {
+    pattern: /^\/api\/context\/assemble$/,
+    ops: [{ method: 'POST', handler: hContextAssemble, validate: validateAssemblyRequest, validateMessage: 'Invalid assembly request' }],
   },
   {
     pattern: /^\/api\/contexts\/([^/]+)$/,

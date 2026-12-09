@@ -1,6 +1,6 @@
 # CONTEXT_ASSEMBLY_DESIGN.md — 领域 05 第一纵向切片（规则版）
 
-Status: `PROPOSED` — 2026-12-05。设计稿，待评审；评审通过前不改代码。
+Status: `ACCEPTED` — 2026-12-05；评审通过 2026-12-10（D-147，交付面=函数+MCP 工具）。
 
 来源：`docs/rd-map/02-context-engineering.md` §05。边界参照 `CONTEXT_VIEWS.md`、
 `AGENT_ACCESS_DESIGN.md`、`DESIGN_BOUNDARIES.md`。
