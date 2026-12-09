@@ -42,7 +42,7 @@ export async function runDueSyncs(
   for (const source of due) {
     /* D-163 P1: one sync implementation for both schedulers (schedules.kind='source'
        and frequency-based auto-sync both go through syncSourceById). */
-    const r = await syncSourceById(db, config, source.id, { secretsDir, ownerId: source.owner_id ?? 'usr_local' });
+    const r = await syncSourceById(db, config, source.id, { secretsDir, ownerId: source.owner_id ?? 'usr_local', trigger: 'frequency' });
     if (r.ok) {
       ok += 1;
       log('info', 'sync.scheduled', { source: source.id, kind: source.kind });

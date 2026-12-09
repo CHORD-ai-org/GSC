@@ -199,3 +199,14 @@ schedule 定时     统一 source 表     diff/hash/版本  字段规范化+质�
 - **顺手修复**：移除 `gsc-push.mjs` shebang，修复既有 vitest `SyntaxError`（该套现 5/5）。
 - **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100 · **D11 100**）；全量 vitest **510 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
 - **Deferred**：P2-9 词面语义去重（需合并接受语义拍板）· P3-13 三端触发桌面复验（无桌面）· P3-14 fs.watch/定时拉取兜底（默认关）· 单一调度入口。
+
+---
+
+## 14. 完成轮执行结果（D-165, `DONE`）
+
+- **P2-9 语义去重（词面，无向量）**：`server/intel/dedupe.ts`（`textSimilarity` / `findNearDuplicate`）；入料同源近似（标题+正文 bigram-Jaccard ≥0.9）→ `dedupe` 提案；accept 建 `related_to` 边并把重复条目 archived（不删除）。
+- **真实健康历史**：迁移 `0047` + `source_runs`；push/manual/schedule/frequency 每次运行落库；`GET /api/sources/:id/health` 返回最近 10 次；`POST /api/sources/:id/sync` 统一到 `syncSourceById`。
+- **离线重推兜底**：`gsc-push.mjs` spool + `flushSpool`（`--spool`/`GSC_SPOOL`）。
+- **D11 扩到 10 项**（+ `dedupe-proposal`、`run-history`）。
+- **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100 · D11 10/10）；全量 vitest **513 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；`gsc-push` 套 6/6；迁移 `0047` 已应用。
+- **接受设计**：两个调度入口（schedules tick / frequency timer）并存但共用实现；P3-13 三端真实桌面触发本环境无法复验（如实记录，不伪造）。

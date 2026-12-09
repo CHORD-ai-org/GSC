@@ -14,7 +14,7 @@
  *   node gsc-push.mjs --codex-event '{"type":"agent-turn-complete",...}'   (notify hook)
  *   cat notes.md | node gsc-push.mjs --client workbuddy --project GSC --session manual-1
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
@@ -48,6 +48,46 @@ export function chunkDocs(docs, maxCount = 50, maxBytes = 60_000) {
   }
   if (cur.length > 0) out.push(cur);
   return out;
+}
+
+/* ── D-165 (P2-9/P3-14): offline spool + single push helper ──
+   If GSC is unreachable, a batch is written to the spool dir and retried on the
+   next run — so a desktop session is never lost to a transient API outage. */
+
+export function spoolSave(spoolDir, payload) {
+  mkdirSync(spoolDir, { recursive: true });
+  const f = path.join(spoolDir, `spool-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`);
+  writeFileSync(f, JSON.stringify(payload), 'utf-8');
+  return f;
+}
+
+async function pushBatch(group, docs) {
+  const res = await fetch(`${API}/api/ingest/batch`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) },
+    body: JSON.stringify({ group, docs }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.ok) throw new Error(`push failed (${res.status}): ${JSON.stringify(out).slice(0, 160)}`);
+  return out;
+}
+
+/** Retry spooled batches oldest-first; stops at the first failure (keeps the rest). */
+export async function flushSpool(spoolDir) {
+  if (!spoolDir || !existsSync(spoolDir)) return 0;
+  let flushed = 0;
+  for (const name of readdirSync(spoolDir).filter((n) => n.endsWith('.json')).sort()) {
+    const f = path.join(spoolDir, name);
+    try {
+      const payload = JSON.parse(readFileSync(f, 'utf-8'));
+      await pushBatch(payload.group, payload.docs);
+      unlinkSync(f);
+      flushed += 1;
+    } catch {
+      break; // still offline / bad payload — keep for the next run
+    }
+  }
+  return flushed;
 }
 
 /* ── AGENT_MEMORY_HOOK_PLAN batch A — worth-saving heuristic (rule-based, no LLM) ── */
@@ -186,27 +226,30 @@ async function main() {
     return;
   }
 
+  const spoolDir = opt('--spool', process.env.GSC_SPOOL ?? '');
+  if (spoolDir) {
+    const flushed = await flushSpool(spoolDir).catch(() => 0);
+    if (flushed > 0) process.stdout.write(`[gsc-push] flushed ${flushed} spooled batch(es)\n`);
+  }
+
   const batches = chunkDocs(docs);
   let imported = 0; let skipped = 0; let updated = 0; let blockProposals = 0;
+  let spooled = 0;
+  const group = { client, project, session_id: sessionId };
   for (const batch of batches) {
-    const res = await fetch(`${API}/api/ingest/batch`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
-      },
-      body: JSON.stringify({ group: { client, project, session_id: sessionId }, docs: batch }),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || !out.ok) {
-      fail(`push failed (${res.status}): ${JSON.stringify(out).slice(0, 160)}`);
+    try {
+      const out = await pushBatch(group, batch);
+      imported += out.imported ?? 0;
+      skipped += out.skipped ?? 0;
+      updated += out.updated ?? 0;
+      blockProposals += out.block_proposals ?? 0;
+    } catch (e) {
+      if (spoolDir) { spoolSave(spoolDir, { group, docs: batch }); spooled += 1; }
+      else fail(e instanceof Error ? e.message : String(e));
     }
-    imported += out.imported ?? 0;
-    skipped += out.skipped ?? 0;
-    updated += out.updated ?? 0;
-    blockProposals += out.block_proposals ?? 0;
   }
-  process.stdout.write(`[gsc-push] ok — imported ${imported}, skipped ${skipped}, updated ${updated}, block_proposals ${blockProposals} (${batches.length} batch(es))\n`);
+  const tail = spooled > 0 ? `, spooled ${spooled} (will retry next run)` : '';
+  process.stdout.write(`[gsc-push] ok — imported ${imported}, skipped ${skipped}, updated ${updated}, block_proposals ${blockProposals} (${batches.length} batch(es)${tail})\n`);
 }
 
 /* Run as CLI only; importable for tests (AGENT_MEMORY_HOOK_PLAN batch A). */

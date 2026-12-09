@@ -15,6 +15,7 @@ import { createSchedule } from '../server/repo/schedules.ts';
 import { listItems } from '../server/repo/items.ts';
 import { runScheduleNow } from '../server/intel/scheduler.ts';
 import { assignByRules } from '../server/agent/organizer.ts';
+import { listSourceRuns } from '../server/repo/source-runs.ts';
 
 export async function runCaptureBench(): Promise<{ score: number; detail: string; checks: { id: string; ok: boolean }[] }> {
   const checks: { id: string; ok: boolean }[] = [];
@@ -72,6 +73,19 @@ export async function runCaptureBench(): Promise<{ score: number; detail: string
     // organizer rule fallback (no LLM): keyword overlap assigns
     const rules = assignByRules([{ id: 'i1', title: '插件开发日志', content: '今天推进插件开发的采集闭环' }], ['插件开发', '实验记录']);
     checks.push({ id: 'block-rule-fallback', ok: rules.length === 1 && rules[0].cluster_name === '插件开发' });
+
+    // near-duplicate → dedupe proposal
+    const dupBody = 'quarterly capture loop decision rationale text for dedupe';
+    const rDup = await ingestBatch(h.db, cfg, {
+      group: { client: 'codex', project: 'dup-proj', session_id: 'th-dup' },
+      docs: [{ title: 'note', content_text: dupBody }, { title: 'note', content_text: dupBody }],
+    }, 'usr_local');
+    const dedupe = (await listProposals(h.db, 'pending')).filter((p) => p.kind === 'dedupe');
+    checks.push({ id: 'dedupe-proposal', ok: rDup.imported === 2 && dedupe.length === 1 });
+
+    // per-run history recorded (health is real history, not a guess)
+    const runs = await listSourceRuns(h.db, rDup.source_id, 10);
+    checks.push({ id: 'run-history', ok: runs.length === 1 && runs[0].imported === 2 && runs[0].trigger === 'push' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
     await h.close?.();

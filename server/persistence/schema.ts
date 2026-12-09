@@ -328,6 +328,21 @@ export const profileFactEvidence = pgTable('profile_fact_evidence', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 }, (t) => [index('profile_fact_evidence_fact_idx').on(t.fact_id), index('profile_fact_evidence_item_idx').on(t.item_id)]);
 
+/* D-165 (G2): per-run capture history (push + pull), for the source health surface. */
+export const sourceRuns = pgTable('source_runs', {
+  id: text('id').primaryKey(),
+  source_id: text('source_id').notNull(),
+  trigger: text('trigger').notNull().default('manual'),
+  ok: boolean('ok').notNull().default(true),
+  imported: integer('imported').notNull().default(0),
+  skipped: integer('skipped').notNull().default(0),
+  updated: integer('updated').notNull().default(0),
+  blocks: integer('blocks').notNull().default(0),
+  error: text('error').notNull().default(''),
+  started_at: timestamp('started_at', { withTimezone: true }).notNull(),
+  finished_at: timestamp('finished_at', { withTimezone: true }).notNull(),
+}, (t) => [index('source_runs_source_idx').on(t.source_id, t.started_at)]);
+
 export const uiflows = pgTable('uiflows', {
   id: text('id').primaryKey(),
   task_id: text('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),

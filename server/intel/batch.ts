@@ -9,6 +9,7 @@ import { listSources, createSource } from '../repo/sources.ts';
 import { createProposal } from '../repo/proposals.ts';
 import { listClusters } from '../repo/clusters.ts';
 import { proposeBlockAssignment } from '../agent/organizer.ts';
+import { recordSourceRun } from '../repo/source-runs.ts';
 
 export type IngestBatchResult = {
   source_id: string;
@@ -114,6 +115,11 @@ export async function ingestBatch(
       .then(({ fireAutomationHook }) => fireAutomationHook(db, { trigger: 'on_material', ownerId }))
       .catch(() => { /* never fail ingest */ });
   }
+  /* D-165: record a run so the health surface is real history, not just a guess. */
+  await recordSourceRun(db, {
+    source_id: source.id, trigger: 'push', ok: true,
+    imported, skipped, updated, blocks: blockProposals,
+  });
   return {
     source_id: source.id,
     imported,

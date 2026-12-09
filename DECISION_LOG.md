@@ -2377,9 +2377,29 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   unnecessary. That suite now passes (5/5).
 - **Verified**: `tsc=0`; `bench:mock` total **100** (D10 100, **D11 100**); full suite **510 passed / 1 failed
   / 1 skipped** — the only remaining failure is the pre-existing `authz_matrix_generated.test.ts` C7-3.
-- **Deferred (recorded)**: P2-9 word-similarity dedupe (needs a merge-accept semantics decision);
-  P3-13 three-client live-trigger re-verification (no desktop here; headless `opencode run`/`codex exec`
-  hang); P3-14 fs.watch/periodic pull fallback (default-off by design).
+- **Status**: `DECIDED`.
+
+
+## D-165 — G2 completion: dedupe, run history, offline spool, D11 (2026-12-09, `DECIDED`)
+
+- **P2-9 semantic dedupe** (word-level, no embeddings): `server/intel/dedupe.ts` (`textSimilarity`,
+  `findNearDuplicate`) — on ingest a near-duplicate of the same source (title+content bigram-Jaccard ≥ 0.9)
+  emits a `dedupe` proposal; **accept** relates the duplicate to the canonical item (`related_to`) and
+  archives it (raw items support `archived`; nothing is deleted). `dedupe` is now an applicable kind.
+- **Real health history**: migration `0047` + `source_runs` table; `ingestBatch` (trigger `push`) and
+  `syncSourceById` (trigger `manual`/`schedule`/`frequency`) record every run; `GET /api/sources/:id/health`
+  now returns the last 10 runs alongside the derived counts. `POST /api/sources/:id/sync` was unified onto
+  `syncSourceById`.
+- **Offline spool (P3-14 robustness)**: `gsc-push.mjs` writes a batch to a spool dir when the API is
+  unreachable and retries it on the next run (`flushSpool`) — a desktop session is never lost to a transient
+  outage. Opt-in via `--spool` / `GSC_SPOOL`.
+- **D11 expanded** to 10 checks (adds `dedupe-proposal`, `run-history`).
+- **Verified**: `tsc=0`; `bench:mock` total **100** (D10 100 · **D11 10/10 = 100**); full suite
+  **513 passed / 1 failed / 1 skipped** (only the pre-existing authz C7-3); `gsc-push` suite now
+  6/6; migration `0047` applied to the app DB.
+- **Not done / accepted design**: the two scheduler *entry points* (schedules tick + frequency timer) remain,
+  now sharing one implementation; retiring one is deferred. Three-client live desktop triggers (P3-13) remain
+  unverifiable in this environment.
 - **Status**: `DECIDED`.
 
 

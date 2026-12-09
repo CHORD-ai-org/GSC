@@ -66,7 +66,7 @@ export function isProposalKind(value: unknown): value is ProposalKind {
 
 /** Kinds whose acceptance writes data today (D-054). The rest are review-marked only. */
 export function isApplicableProposalKind(kind: ProposalKind): boolean {
-  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster' || kind === 'project_brief' || kind === 'entity_map' || kind === 'source_update';
+  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster' || kind === 'project_brief' || kind === 'entity_map' || kind === 'source_update' || kind === 'dedupe';
 }
 
 export function validateCreateProposalBody(value: unknown): value is CreateProposalBody {

@@ -1352,4 +1352,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100，**D11 100**）；全量 vitest **510 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
 - **Deferred**：P2-9 词面语义去重（需合并接受语义拍板）；P3-13 三端触发桌面复验（无桌面环境）；P3-14 fs.watch/定时拉取兜底（设计默认关）。
 
+## G2 采集闭环 完成轮（2026-12-09, D-165, DONE）
+
+- **P2-9 语义去重（词面，无向量）**：`server/intel/dedupe.ts`；入料时同源近似内容（标题+正文 bigram-Jaccard ≥0.9）出 **`dedupe` 提案**；accept 建 `related_to` 边并把重复条目 **archived**（不删除）；`dedupe` 纳入 applicable kind。
+- **真实健康历史**：迁移 `0047` + `source_runs` 表；`ingestBatch`（trigger=push）与 `syncSourceById`（manual/schedule/frequency）记录每次运行；`GET /api/sources/:id/health` 返回最近 10 次运行；`POST /api/sources/:id/sync` 统一到 `syncSourceById`。
+- **离线重推兜底**：`gsc-push.mjs` 在 API 不可达时把批次写入 spool 目录，下次运行 `flushSpool` 重推（`--spool`/`GSC_SPOOL`）——桌面会话不会因瞬时故障丢失。
+- **D11 扩到 10 项**（新增 `dedupe-proposal`、`run-history`）。
+- **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100 · **D11 10/10**）；全量 vitest **513 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；`gsc-push` 套 **6/6**；迁移 `0047` 已应用应用库。
+- **接受设计/未做**：两个调度入口（schedules tick 与 frequency timer）并存但共用实现，未退役其一；P3-13 三端真实桌面触发本环境无法复验。
+
 

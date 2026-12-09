@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { chunkDocs, codeRatio, harvestCodexRollout, lastTurnMessages, worthSaving } from './gsc-push.mjs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { chunkDocs, codeRatio, flushSpool, harvestCodexRollout, lastTurnMessages, spoolSave, worthSaving } from './gsc-push.mjs';
+
+describe('D-165 offline spool — never lose a session to an API outage', () => {
+  it('saves a batch and keeps it when the push cannot succeed', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'gsc-spool-'));
+    try {
+      spoolSave(dir, { group: { client: 'x', project: 'p', session_id: 's' }, docs: [{ title: 't', content_text: 'c' }] });
+      expect(readdirSync(dir).filter((n) => n.endsWith('.json'))).toHaveLength(1);
+      // invalid client → the API (if any) rejects → the spool file must survive
+      const flushed = await flushSpool(dir);
+      expect(flushed).toBe(0);
+      expect(readdirSync(dir).filter((n) => n.endsWith('.json'))).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 
 describe('D-163 chunkDocs — split oversized pushes', () => {
   it('caps by count and by bytes', () => {

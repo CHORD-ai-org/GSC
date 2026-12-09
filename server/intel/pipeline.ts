@@ -12,7 +12,8 @@ import { suggestForChunks, suggestMetaTags } from '../agent/proposer.ts';
 import { listTagDefinitions } from '../repo/tags.ts';
 import { maybeDetectOnIngest } from '../agent/detector.ts';
 import { createProposal, listProposals } from '../repo/proposals.ts';
-import { createItem, getItemBySourceLabel } from '../repo/items.ts';
+import { createItem, getItemBySourceLabel, listItemsByOwner } from '../repo/items.ts';
+import { findNearDuplicate } from './dedupe.ts';
 import { upsertSnapshot } from '../repo/snapshots.ts';
 import { claimNextTask, reclaimStale, updateTask } from '../repo/tasks.ts';
 import { getAdapter } from './adapters/index.ts';
@@ -165,6 +166,31 @@ export async function processSnapshot(
     }
   } catch (e) {
     console.error('[intel] meta tag suggestion skipped:', e instanceof Error ? e.message : e);
+  }
+
+  /* D-165 (P2-9): near-duplicate detection within the same source. Emits a
+     `dedupe` proposal (D-042) — the item is still created so the user decides. */
+  try {
+    const owner = opts.ownerId ?? 'usr_local';
+    const pool = (await listItemsByOwner(db, owner))
+      .filter((i) => i.id !== item.id && i.source_label.startsWith(`sync:${opts.kind}:`))
+      .slice(0, 500)
+      .map((i) => ({ id: i.id, title: i.title, content: String((i.fields as Record<string, unknown>).content_text ?? '') }));
+    const dup = findNearDuplicate({ title: doc.title ?? '', content: doc.contentText }, pool, 0.9);
+    if (dup) {
+      const canonical = pool.find((p) => p.id === dup.id);
+      await createProposal(db, {
+        kind: 'dedupe',
+        target_id: item.id,
+        related_id: dup.id,
+        proposed_value: (canonical?.title || 'duplicate').slice(0, 80),
+        rationale: JSON.stringify({ similarity: +dup.similarity.toFixed(3), related_id: dup.id }),
+        source: 'agent',
+      });
+      proposals += 1;
+    }
+  } catch (e) {
+    console.error('[intel] dedupe check skipped:', e instanceof Error ? e.message : e);
   }
 
   try {

@@ -18,7 +18,7 @@ async function executeSchedule(
   if (sched.kind === 'source') {
     if (!sched.source_id) return { ok: false, error: 'schedule has no source_id' };
     const r = await syncSourceById(db, config, sched.source_id, {
-      secretsDir: dirname(config.pgliteDir), ownerId: sched.owner_id,
+      secretsDir: dirname(config.pgliteDir), ownerId: sched.owner_id, trigger: 'schedule',
     });
     return { ok: r.ok, detail: r.ok ? JSON.stringify(r.result) : (r.message ?? 'sync failed') };
   }

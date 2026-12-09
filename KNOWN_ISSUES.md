@@ -371,21 +371,22 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
   frequently; do not leave work uncommitted in a shared checkout.
 
 
-## 2026-12-09 — G2 capture loop: residual limitations (D-163 P0, updated D-164 P1–P3)
+## 2026-12-09 — G2 capture loop: residual limitations (D-163/164/165)
 
 - **Two scheduler entry points remain**: `schedules` (folder/web/source tick) and `sync/scheduler.ts`
-  (source `frequency`, only `daily` maps). D-164 unified the *implementation* (`syncSourceById`) but the two
+  (source `frequency`, only `daily` maps). Their *implementation* is unified (`syncSourceById`) but the two
   triggers still coexist; a source could be driven by both. Retiring one is a follow-up.
 - **Identity change is not backward-compatible**: items ingested before D-163 carry old labels
   (`sync:folder:<rel>:<hash>` / batch index ids / doubled `sync:agent:agent:`). A changed pre-existing doc is
   NOT recognised as a revision by the new path the first time. Fresh databases are fine.
 - **`source_update` is content-only**: accepting updates `title`/`content_text`; it does not re-run Light Up
   on the new body, and there is no UI to pick a snapshot version / see a diff.
-- **`runSourceSync` counts an update as `imported`** (no `updated` bucket); only the batch path surfaces it.
-- **Word-similarity dedupe (P2-9) not implemented**: no candidate generation for near-duplicate content;
-  needs a merge-accept semantics decision first.
+- **Dedupe is word-level and archive-on-accept**: `findNearDuplicate` is bigram-Jaccard (no embeddings, MVP
+  boundary); accepting `dedupe` archives the duplicate (raw items have no `superseded`, only `active|archived`)
+  and relates it — there is no un-archive UI yet.
 - **Three-client live triggers (P3-13) unverified**: opencode/codex push was only proven at plumbing level
-  (D-104); live desktop turns and `fs.watch`/periodic pull fallback (P3-14) are not done.
-- **Health is derived, not recorded**: `/api/sources/:id/health` computes from `source_snapshots`; there is no
-  per-run history table (run durations / failures over time are not retained beyond `source.last_error`).
+  (D-104); live desktop turns are not exercised here. Offline spool (D-165) covers transient outages, not a
+  never-installed hook.
+- **Run history is unbounded** (no retention/rotation on `source_runs`); fine at local scale.
+- **`runSourceSync` counts an update as `imported`** (no `updated` bucket); only the batch path surfaces it.
 

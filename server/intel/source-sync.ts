@@ -11,13 +11,16 @@ import { runSourceSync } from './pipeline.ts';
 import { runGithubSync } from '../sync/github.ts';
 import { runDriveSync } from '../connectors/sync-drive.ts';
 import { readSecret } from '../storage/secrets.ts';
+import { recordSourceRun } from '../repo/source-runs.ts';
 
 export async function syncSourceById(
   db: Database,
   config: Config,
   sourceId: string,
-  opts: { secretsDir?: string; ownerId?: string } = {},
+  opts: { secretsDir?: string; ownerId?: string; trigger?: string } = {},
 ): Promise<{ ok: boolean; result?: unknown; message?: string }> {
+  const startedAt = new Date();
+  const trigger = opts.trigger ?? 'manual';
   const source = await getSource(db, sourceId);
   if (!source) return { ok: false, message: 'Source not found' };
   if (source.status === 'paused') return { ok: false, message: 'Source is paused' };
@@ -25,6 +28,7 @@ export async function syncSourceById(
      nothing to pull, so a run is an honest no-op, not an error. */
   if (source.kind === 'agent') {
     await markSync(db, source.id, { ok: true });
+    await recordSourceRun(db, { source_id: source.id, trigger, ok: true, startedAt });
     return { ok: true, result: { note: 'agent source is push-based; nothing to pull' } };
   }
   try {
@@ -37,10 +41,16 @@ export async function syncSourceById(
             : runSourceSync(db, config, source, token);
         })();
     await markSync(db, source.id, { ok: true });
+    const r = (result ?? {}) as Record<string, unknown>;
+    await recordSourceRun(db, {
+      source_id: source.id, trigger, ok: true, startedAt,
+      imported: Number(r.imported ?? 0), skipped: Number(r.skipped ?? 0),
+    });
     return { ok: true, result };
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Sync failed';
     await markSync(db, source.id, { ok: false, message });
+    await recordSourceRun(db, { source_id: source.id, trigger, ok: false, error: message, startedAt });
     return { ok: false, message };
   }
 }

@@ -120,6 +120,8 @@ import {
 } from '../src/lib/sources.ts';
 import { runGithubSync } from './sync/github.ts';
 import { runSourceSync, processCaptureTask } from './intel/pipeline.ts';
+import { syncSourceById } from './intel/source-sync.ts';
+import { listSourceRuns } from './repo/source-runs.ts';
 import { latestSnapshotAtBySource, sourceHealth } from './repo/snapshots.ts';
 import {
   createConversation, getConversation, conversationOwner, taskOwner, uiflowOwner, listMessages, listBlocks,
@@ -1786,29 +1788,16 @@ async function hSourceDelete(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hSourceSync(ctx: RouteCtx): Promise<RouteResult> {
-  const { db, config, secretsDir, params } = ctx;
+  const { db, config, secretsDir, params, viewerId } = ctx;
   const hidden = await sourceHidden(ctx, params[0]);
   if (hidden) return hidden;
   const source = await getSource(db, params[0]);
   if (!source) return fail('not_found', 'Source not found');
   if (source.status === 'paused') return fail('conflict', 'Source is paused');
-  try {
-    /* PLAN-11 M2：drive 用 oauth_tokens（user 级）而不是 source 级 secret。 */
-    const result = source.kind === 'drive' || source.kind === 'dropbox'
-      ? await runDriveSync(db, config, source, { ownerId: ctx.viewerId })
-      : await (async () => {
-          const token = readSecret(secretsDir, source.id);
-          return source.kind === 'github'
-            ? runGithubSync(db, source, token)
-            : runSourceSync(db, config, source, token);
-        })();
-    await markSync(db, source.id, { ok: true });
-    return ok({ ok: true, result });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : 'Sync failed';
-    await markSync(db, source.id, { ok: false, message });
-    return fail('internal', message);
-  }
+  /* D-165: one sync path (syncSourceById) → consistent markSync + run history. */
+  const r = await syncSourceById(db, config, source.id, { secretsDir, ownerId: viewerId, trigger: 'manual' });
+  if (!r.ok) return fail('internal', r.message ?? 'Sync failed');
+  return ok({ ok: true, result: r.result });
 }
 
 /** D-163 P2: collection health for one source (derived from snapshots). */
@@ -1819,6 +1808,7 @@ async function hSourceHealth(ctx: RouteCtx): Promise<RouteResult> {
   const source = await getSource(db, params[0]);
   if (!source) return fail('not_found', 'Source not found');
   const health = await sourceHealth(db, source.id);
+  const runs = await listSourceRuns(db, source.id, 10);
   return ok({
     ok: true,
     health: {
@@ -1826,6 +1816,7 @@ async function hSourceHealth(ctx: RouteCtx): Promise<RouteResult> {
       status: source.status, frequency: source.frequency,
       last_sync_at: source.last_sync_at, last_error: source.last_error,
       ...health,
+      runs,
     },
   });
 }

@@ -258,6 +258,70 @@ describe('G2 batch intake (/api/ingest/batch)', () => {
     expect(out[0].cluster_name).toBe('插件开发');
   });
 
+  it('D-165: near-duplicate ingest emits a dedupe proposal; accept archives the duplicate', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+      const body = 'the quarterly capture loop decision and its rationale';
+      const first = await call('POST', '/api/ingest/batch', {
+        group: { client: 'codex', project: 'p', session_id: 'd1' },
+        docs: [{ title: 'note', content_text: body }, { title: 'note', content_text: body }],
+      }, token.token);
+      expect(first.json.imported).toBe(2);
+      const dupId = first.json.item_ids[1] as string;
+
+      const pend = await call('GET', '/api/proposals?status=pending', undefined, token.token);
+      const dedupe = pend.json.proposals.find((p: { kind: string }) => p.kind === 'dedupe');
+      expect(dedupe).toBeTruthy();
+      expect(dedupe.target_id).toBe(dupId);
+
+      await resolveProposalApplying(handle.db, dedupe.id, 'accepted');
+      const { getItem } = await import('./repo/items.ts');
+      const dup = await getItem(handle.db, dupId);
+      expect(dup?.status).toBe('archived');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('D-165: source health records run history (push trigger)', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+      const first = await call('POST', '/api/ingest/batch', {
+        group: { client: 'workbuddy', project: 'GSC', session_id: 'r1' },
+        docs: [{ title: 'one', content_text: 'a' }, { title: 'two', content_text: 'b' }],
+      }, token.token);
+      const sourceId = first.json.source_id as string;
+
+      const health = await call('GET', `/api/sources/${sourceId}/health`, undefined, token.token);
+      expect(health.json.health.runs).toHaveLength(1);
+      expect(health.json.health.runs[0].trigger).toBe('push');
+      expect(health.json.health.runs[0].imported).toBe(2);
+      expect(health.json.health.runs[0].ok).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('proposeBlockAssignment parses the LLM reply into assignments', async () => {
     const config = readConfig({ PGLITE_DIR: './.data/_unused', GSC_LLM_API_KEY: 'test-key' });
     const { proposeBlockAssignment } = await import('./agent/organizer.ts');

@@ -372,6 +372,25 @@ export async function resolveProposalApplying(
         action: 'updated',
         detail: `source_update | via proposal ${existing.id}`,
       });
+    } else if (existing.kind === 'dedupe') {
+      /* D-165 (P2-9): accept a duplicate — relate it to the canonical item and
+         archive the duplicate (raw items support 'archived'; nothing is deleted). */
+      if (existing.related_id) {
+        try {
+          await createRelation(t, {
+            kind: 'related_to', from_id: existing.target_id, to_id: existing.related_id,
+            note: 'duplicate', created_by: 'agent',
+          }, actorId);
+        } catch { /* relation already exists */ }
+        await updateItem(t, existing.target_id, { status: 'archived' }, { actor: 'agent', via: existing.id });
+      }
+      await appendEvent(t, {
+        item_id: existing.target_id,
+        actor: 'agent',
+        actor_id: actorId ?? null,
+        action: 'updated',
+        detail: `dedupe | merged into ${existing.related_id || '?'}`,
+      });
     }
     return resolved;
   }) as Promise<ProposalDTO | undefined>;
