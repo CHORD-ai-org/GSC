@@ -2231,3 +2231,24 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `scripts/shot-site-v3.mjs` · `docs/site-copy/SITE_COPY_CURRENT.md`（236 条）· D-149/D-150。
 - **Note:** 本节初记 D-151，与并行并入的 conversation v3 port（D-151）撞号，合并时顺延为 D-155。
 - **Status:** `DECIDED` — 2026-12-09。中英 236 条文案对齐；1440/390 截图 0 JS 错误 / 0 横向溢出。
+
+## D-152 — 官网改由 `gsc-site` 仓库独立托管（2026-12-10）
+
+- **Decision:** 放弃「塞进 `chord-ai-org.github.io` 的 `public/gsc/`」方案，迁到独立仓库 `CHORD-ai-org/gsc-site`：
+  站点位于仓库根（`/` 中文、`/en/` 英文），`CNAME` 写 `gsc.chordai.it.com`，Pages 从 `main` 根发布。
+  GSC 主仓库保留源码（`site/`），`scripts/deploy-site.sh` 产出可直接推的根目录树。
+- **Reasoning:** GitHub Pages 的自定义域挂在**仓库**上，不挂子目录。原先放 `/gsc/` 会导致
+  `gsc.chordai.it.com/` 打开的是 CHORD 官网、GSC 只能从 `/gsc/` 进；而且 GSC 的发布要依赖 CHORD 仓库的
+  Astro 构建流程（把 `public/gsc/` 带进 `dist/`），两个产品被绑死。
+- **Alternatives:** ① 留在 `/gsc/`（否决：域名根不是 GSC）；② Cloudflare 重定向到 `/gsc/`（否决：地址栏仍带
+  子路径）；③ 改 `chord-ai-org.github.io` 的 `astro.config.mjs` base（否决：会把 CHORD 根站整体挪走）。
+- **Consequences:** 迁移时踩到的两件事记在这里——
+  ① 仓库的 `deploy.yml` 用 `withastro/action`，只上传 `dist/`，手写的 `gsc/` 根本发不出去；我先后改成
+  「拉取 artifact → 塞 gsc → 重打包 → 重上传」，deploy 步骤持续失败且日志要 admin 权限看不到。**正解是
+  `public/gsc/`**（Astro 原样复制到 `dist/`），工作流一个字都不用改。
+  ② `public/gsc/` 里本来就有一份更早的独立站点，所以 `/gsc/` 一直有内容，容易误以为部署成功。
+- **Known issue:** `assets/gsc-logo.svg` 的图形只有 `GS` 两个字母（放大到 568px 确认，右侧 1/3 是空白），
+  与 `aria-label="GSC"` 不符。不是 CSS 裁剪问题，是资产本身缺字；需要设计出图，代码无法修。
+- **Related:** `DEPLOY_PLAN.md` · `scripts/deploy-site.sh` · `scripts/deploy-rewrite.mjs` · `scripts/check-deploy.mjs` ·
+  `site/index.html` / `site/en/index.html`（hreflang 改指向 `https://gsc.chordai.it.com/`）。
+- **Status:** `DECIDED` — 2026-12-10。生产验收 19/20 通过（唯一未过：`http://` 未跳 https，GitHub 未签发证书前正常）。

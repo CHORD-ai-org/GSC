@@ -346,3 +346,15 @@ compose 起套后开发/模拟都不再碰 PGlite。
   当前仍是 `Make Context Infrastructure.`（中：让 Context，成为一种基础设施。）。**状态：OPEN**，等明确选择后再改。
 - **英文页产品截屏仍是中文界面**（`assets/product/*`）。需等英文构建出图后再替换。
 - **「为什么重要」段的五级阶梯是叙事，不是已实现特性清单。** 若团队要求标注具体能力边界，需要逐条对齐产品现状。
+
+## Supabase 登录联调残留（2026-12-10）
+
+- **端到端未闭环**：项目开启了邮箱确认，`signup` 返回 user 但无 session，因此「真实 token → 后端验签」
+  这一步没跑到。后端侧已用自签 RSA/EC 密钥与真实 JWKS 分别验证。
+- **测试用户残留**：`gsc-e2e-1796855831@mailinator.com`（联调注册，未确认）。无 service_role key，
+  无法自行删除；请在 Supabase → Authentication → Users 里删除。
+- **ES256 支持是补上的**：Supabase 新项目默认 ES256，验证器原先只认 RS256。若有人回退该改动，
+  症状是「登录跳转正常，但所有数据请求 401」。
+
+- **官网 logo 图形缺字母（2026-12-10）**：`site/assets/gsc-logo.svg` 只有 `GS`，右侧 1/3 空白，没有 `C`，
+  但 `aria-label` 写的是 "GSC"。放大到 568px 宽渲染确认过，不是 CSS 裁剪。需要设计出正确资产。

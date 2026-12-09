@@ -2,6 +2,31 @@
 
 Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — D-129).
 
+## 2026-12-09 · 部署准备（Railway + Supabase）
+
+- **同域静态托管**：`server/static.ts`，`dist/index.html` 存在时接管非 `/api` 的 GET；
+  实测：根路径返回 HTML、`/clusters/abc` SPA fallback 200、`/api/billing/plans` 仍是 JSON、
+  `/assets/*` 带 `immutable` 长缓存。开发态无 `dist/` 时自动退化，行为不变。
+- **Dockerfile 改多阶段**：先 `npm ci && npm run build` 出 `dist/`，运行层只装 `--omit=dev`；
+  保留"同一镜像多命令"（compose 的 api / worker 不受影响）。
+- **`railway.json`**：Dockerfile 构建 + `/healthz` 健康检查 + 失败重启策略。
+- **`.env.production.example`**：分组列出 10 类变量，标出必须项（DB / 卷 / 鉴权）。
+- **`docs/DEPLOYMENT.md`**：拓扑、DNS、Supabase 连接串（迁移用 Direct、运行时用 Pooler）、
+  卷路径约定（`/data`）、三处回调回填、7 条验证清单、回滚。
+- **已知阻塞**：前端 `request()` 不带 `Authorization`，开 `GSC_AUTH_REQUIRED=1` 后全部 401。
+  必须先在 PAT 登录 / 账号体系 / CHORD 身份三者中定一个。
+- **合并冲突**：本轮处理 4 处（DECISION_LOG / IMPLEMENTATION_STATUS / KNOWN_ISSUES / THINKING），
+  原因是并行工作都占用了 D-151；官网「为什么重要」那条顺延为 **D-155**，内容全部保留。
+
+## 2026-12-10 · Supabase Auth 登录（替代 PAT 登录方案）
+
+- **后端**：`server/auth/chord.ts` 的 JWKS 验签器同时服务 Supabase（RS256 / iss / aud / exp）；
+  `hasScope` 对 `role: authenticated` 放行 read+propose；主路由鉴权段改为「PAT 或 外部 JWT」两条路。
+- **认领**：首次接入时把 `usr_local` 认领给第一个登录者，单机数据不因加登录而丢失；第二人起新建独立 user。
+- **配置**：新增 `GSC_AUTH_ISSUER` / `GSC_AUTH_JWKS_URL` / `GSC_AUTH_AUDIENCE`（与 CHORD 的 `GSC_CHORD_*` 互为别名）。
+- **前端**：`supabase-js` + `LoginGate`（401 广播触发、邮箱密码、注册/登录切换）；`request()` 与 `uploadFiles()` 自动带 Bearer。
+- **验证**：6 个后端单测通过；配 Supabase 后站点显示登录卡片、应用不渲染；`tsc` 0、`lint` 0。
+
 ## 1. Current phase
 
 | Phase | State | Evidence |
@@ -1289,3 +1314,14 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 文案快照重新生成：236 条 × 2 语言（`docs/site-copy/`）。
 - 验证：1440 / 814 / 390 三档，0 JS 错误 / 0 横向溢出 / 0 图片失败；中英条目数逐段一致。
 - 待定：首屏主标题是否改为 `Make intelligence cumulative.` 等四个候选之一（PROPOSED，未实施）。
+
+## 2026-12-10 · 官网部署到 gsc.chordai.it.com（D-152）
+
+- 仓库：`CHORD-ai-org/gsc-site`，`main` 根目录，24 个文件 1.91 MB，`CNAME` = `gsc.chordai.it.com`。
+- 地址：`https://gsc.chordai.it.com/`（中文）、`/en/`（英文）。
+- 源码同步：`site/*` 的 `hreflang` 由 `chord-ai-org.github.io/gsc/` 改指 `https://gsc.chordai.it.com/`、`/en/`。
+- 新增脚本：`scripts/deploy-site.sh`（构建，排除 14MB `site/shots/`）、`scripts/deploy-rewrite.mjs`（写 canonical + hreflang）、
+  `scripts/check-deploy.mjs`（本地验收：断链、禁运文件、字体声明、体积预算）。
+- 生产验收：首页/英文页 200，新版含 `#value`、`#infra`；字体、产品图、robots、sitemap 全 200；`shots/` 404；canonical 正确。
+- 未过一项：`http://` 仍 200，未跳 https —— 等 GitHub 签发证书后勾 Enforce HTTPS。
+- 已知缺陷：`assets/gsc-logo.svg` 只画了 GS，缺 C；属资产问题。
