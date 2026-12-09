@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { codeRatio, harvestCodexRollout, lastTurnMessages, worthSaving } from './gsc-push.mjs';
+import { chunkDocs, codeRatio, harvestCodexRollout, lastTurnMessages, worthSaving } from './gsc-push.mjs';
+
+describe('D-163 chunkDocs — split oversized pushes', () => {
+  it('caps by count and by bytes', () => {
+    const many = Array.from({ length: 120 }, (_, i) => ({ title: `t${i}`, content_text: 'x' }));
+    const byCount = chunkDocs(many, 50, 60_000);
+    expect(byCount.length).toBe(3);
+    expect(byCount.every((b: unknown[]) => b.length <= 50)).toBe(true);
+
+    const big = [{ content_text: 'z'.repeat(40_000) }, { content_text: 'y'.repeat(40_000) }];
+    const byBytes = chunkDocs(big, 50, 60_000);
+    expect(byBytes.length).toBe(2); // 40k + 40k > 60k
+  });
+});
+
 
 describe('AGENT_MEMORY_HOOK_PLAN batch A — worth-saving filter', () => {
   it('keeps corrections, decisions and key outputs', () => {

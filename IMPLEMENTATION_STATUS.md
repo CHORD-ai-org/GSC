@@ -1343,4 +1343,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Verification**：`tsc=0`；seed `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`；ingest/schedules/intel/sync 24/24；全量 vitest **503 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；bench mock 100；迁移 `0046` 已应用应用库。
 - **未做（P1–P3）**：字段规范化、provenance 去叠字、单一调度器、质量门、语义去重、健康面/D11、三端触发复验。
 
+## G2 采集闭环 P1–P3 落地（2026-12-09, D-164, DONE）
+
+- **P1 归一+统一**：raw.document 落 `locator`(url)+`captured_at` 字段；provenance 去叠字（batch 默认 externalId 不再带 `agent:`）；`runDueSyncs` 与 `schedules.kind='source'` 共用 `syncSourceById`，`agent` 源为诚实 no-op。
+- **P2 质量+观测**：organizer **规则兜底**（`assignByRules`，无 key 也归块）；`GET /api/sources/:id/health`（由 snapshots 派生 snapshot_count/documents/versions/latest，零新表）；`gsc-push.mjs` **拆批**（`chunkDocs` ≤50 文档 / ≤60KB）。
+- **P3 基准**：新增 `bench/` **D11 采集闭环**（8 项）。
+- **顺手修复**：移除 `integrations/gsc-push.mjs` 的 shebang —— 它导致 vitest 转换报 `SyntaxError`（既有 `gsc-push.test.ts` 长期失败的根因）；该套现 **5/5** 通过。
+- **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100，**D11 100**）；全量 vitest **510 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
+- **Deferred**：P2-9 词面语义去重（需合并接受语义拍板）；P3-13 三端触发桌面复验（无桌面环境）；P3-14 fs.watch/定时拉取兜底（设计默认关）。
+
 

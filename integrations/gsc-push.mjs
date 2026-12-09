@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * gsc-push — shared transport for the G2 capture loop. ONLY moves text:
  * harvests conversation excerpts and POSTs them to GSC /api/ingest/batch
@@ -30,6 +29,25 @@ const TOKEN = process.env.GSC_TOKEN ?? '';
 function fail(msg) {
   process.stderr.write(`[gsc-push] ${msg}\n`);
   process.exit(1);
+}
+
+/**
+ * D-163 P2: split docs into ≤maxCount / ≤maxBytes batches so a large push never
+ * trips the 64KB JSON body cap or the 50-doc contract limit.
+ */
+export function chunkDocs(docs, maxCount = 50, maxBytes = 60_000) {
+  const out = [];
+  let cur = [];
+  let bytes = 2; // []
+  for (const d of docs) {
+    const size = JSON.stringify(d).length + 1;
+    if (cur.length > 0 && (cur.length >= maxCount || bytes + size > maxBytes)) {
+      out.push(cur); cur = []; bytes = 2;
+    }
+    cur.push(d); bytes += size;
+  }
+  if (cur.length > 0) out.push(cur);
+  return out;
 }
 
 /* ── AGENT_MEMORY_HOOK_PLAN batch A — worth-saving heuristic (rule-based, no LLM) ── */
@@ -168,19 +186,27 @@ async function main() {
     return;
   }
 
-  const res = await fetch(`${API}/api/ingest/batch`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
-    },
-    body: JSON.stringify({ group: { client, project, session_id: sessionId }, docs }),
-  });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok || !out.ok) {
-    fail(`push failed (${res.status}): ${JSON.stringify(out).slice(0, 160)}`);
+  const batches = chunkDocs(docs);
+  let imported = 0; let skipped = 0; let updated = 0; let blockProposals = 0;
+  for (const batch of batches) {
+    const res = await fetch(`${API}/api/ingest/batch`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
+      },
+      body: JSON.stringify({ group: { client, project, session_id: sessionId }, docs: batch }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      fail(`push failed (${res.status}): ${JSON.stringify(out).slice(0, 160)}`);
+    }
+    imported += out.imported ?? 0;
+    skipped += out.skipped ?? 0;
+    updated += out.updated ?? 0;
+    blockProposals += out.block_proposals ?? 0;
   }
-  process.stdout.write(`[gsc-push] ok — imported ${out.imported}, skipped ${out.skipped}, block_proposals ${out.block_proposals}\n`);
+  process.stdout.write(`[gsc-push] ok — imported ${imported}, skipped ${skipped}, updated ${updated}, block_proposals ${blockProposals} (${batches.length} batch(es))\n`);
 }
 
 /* Run as CLI only; importable for tests (AGENT_MEMORY_HOOK_PLAN batch A). */

@@ -215,6 +215,49 @@ describe('G2 batch intake (/api/ingest/batch)', () => {
     }
   });
 
+  it('D-163: source health is derived from snapshots after ingest', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+
+      const first = await call('POST', '/api/ingest/batch', {
+        group: { client: 'workbuddy', project: 'GSC', session_id: 'h1' },
+        docs: [{ title: 'one', content_text: 'a' }, { title: 'two', content_text: 'b' }],
+      }, token.token);
+      const sourceId = first.json.source_id as string;
+
+      const health = await call('GET', `/api/sources/${sourceId}/health`, undefined, token.token);
+      expect(health.status).toBe(200);
+      expect(health.json.health.snapshot_count).toBe(2);
+      expect(health.json.health.documents).toBe(2);
+      expect(health.json.health.versions).toBe(0);
+      expect(health.json.health.label).toBe('agent:workbuddy:GSC');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('D-163: organizer falls back to keyword rules when the LLM is unavailable', async () => {
+    const { assignByRules } = await import('./agent/organizer.ts');
+    const out = assignByRules(
+      [{ id: 'i1', title: '插件开发进展', content: '今天推进插件开发的采集闭环' },
+       { id: 'i2', title: '无关笔记', content: '和任何区块都不沾边' }],
+      ['插件开发', '实验记录'],
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].item_id).toBe('i1');
+    expect(out[0].cluster_name).toBe('插件开发');
+  });
+
   it('proposeBlockAssignment parses the LLM reply into assignments', async () => {
     const config = readConfig({ PGLITE_DIR: './.data/_unused', GSC_LLM_API_KEY: 'test-key' });
     const { proposeBlockAssignment } = await import('./agent/organizer.ts');

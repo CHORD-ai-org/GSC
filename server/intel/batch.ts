@@ -58,8 +58,8 @@ export async function ingestBatch(
     const seen = titleCounts.get(titleKey) ?? 0;
     titleCounts.set(titleKey, seen + 1);
     const stableId = titleKey
-      ? `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${contentHash(titleKey).slice(0, 10)}${seen ? `:${seen}` : ''}`
-      : `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:doc-${seen}`;
+      ? `${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${contentHash(titleKey).slice(0, 10)}${seen ? `:${seen}` : ''}`
+      : `${batch.group.client}:${batch.group.project}:${batch.group.session_id}:doc-${seen}`;
     const fetched: FetchedDoc = {
       externalId: doc.external_id ?? stableId,
       url: doc.url ?? `agent://${batch.group.client}/${batch.group.project}/${batch.group.session_id}`,

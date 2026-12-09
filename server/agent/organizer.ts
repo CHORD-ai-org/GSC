@@ -9,11 +9,42 @@ export type BlockAssignment = {
 };
 
 /**
- * G2 organize pass (proposal-generating, D-042): given freshly ingested items
- * and the cluster names already known, suggest a block (cluster) per item.
- * Best-effort — callers treat a throw as "no block proposals this round".
- * Never writes; the caller turns assignments into `cluster` proposals.
+ * D-163 P2: deterministic, keyword-overlap fallback used when the LLM pass is
+ * unavailable (no key / provider down). Only assigns to an existing cluster when
+ * the cluster name (or its character bigrams) clearly appears in the item text;
+ * otherwise it stays silent rather than inventing spam.
  */
+export function assignByRules(
+  items: { id: string; title: string; content: string }[],
+  knownClusters: string[],
+): BlockAssignment[] {
+  const norm = (s: string) => s.toLowerCase().replace(/[\s，。、；：！？,.;:!?（）()【】\[\]"'“”‘’_\-]/g, '');
+  const grams = (s: string) => {
+    const t = norm(s); const set = new Set<string>();
+    for (let i = 0; i < t.length - 1; i += 1) set.add(t.slice(i, i + 2));
+    return set;
+  };
+  const clusters = knownClusters
+    .map((name) => ({ name, key: norm(name), grams: grams(name) }))
+    .filter((c) => c.key.length >= 2);
+  const out: BlockAssignment[] = [];
+  for (const item of items) {
+    const text = norm(`${item.title} ${item.content}`);
+    const itemGrams = grams(`${item.title} ${item.content}`);
+    let best: { name: string; score: number } | null = null;
+    for (const c of clusters) {
+      let score = 0;
+      if (text.includes(c.key)) score += 2;
+      let inter = 0;
+      for (const g of c.grams) if (itemGrams.has(g)) inter += 1;
+      score += inter;
+      if (score > 0 && (!best || score > best.score)) best = { name: c.name, score };
+    }
+    if (best) out.push({ item_id: item.id, cluster_name: best.name, rationale: 'keyword overlap (rules)' });
+  }
+  return out;
+}
+
 export async function proposeBlockAssignment(
   config: Config,
   items: { id: string; title: string; content: string }[],
@@ -34,8 +65,15 @@ export async function proposeBlockAssignment(
     },
     { role: 'user', content: `已有区块：${known}\n\n待归块条目：\n${lines}` },
   ];
-  const result = await chatComplete(config, messages, fetchImpl);
-  const parsed = extractJson(result.content) as { assignments?: { item?: string; cluster?: string; why?: string }[] } | null;
+  type AssignmentReply = { assignments?: { item?: string; cluster?: string; why?: string }[] };
+  let parsed: AssignmentReply | null = null;
+  try {
+    const result = await chatComplete(config, messages, fetchImpl);
+    parsed = extractJson(result.content) as AssignmentReply | null;
+  } catch {
+    /* D-163 P2: no key / provider down → deterministic fallback, never spam. */
+    return assignByRules(items, knownClusters);
+  }
   const knownIds = new Set(items.map((i) => i.id));
   const out: BlockAssignment[] = [];
   for (const a of parsed?.assignments ?? []) {

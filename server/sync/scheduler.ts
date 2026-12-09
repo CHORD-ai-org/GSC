@@ -10,12 +10,9 @@
 import type { Config } from '../config.ts';
 import type { Database } from '../persistence/client.ts';
 import { log } from '../log.ts';
-import { listSources, markSync } from '../repo/sources.ts';
+import { listSources } from '../repo/sources.ts';
 import type { SourceDTO } from '../../src/lib/sources.ts';
-import { readSecret } from '../storage/secrets.ts';
-import { runGithubSync } from './github.ts';
-import { runSourceSync } from '../intel/pipeline.ts';
-import { runDriveSync } from '../connectors/sync-drive.ts';
+import { syncSourceById } from '../intel/source-sync.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -43,26 +40,15 @@ export async function runDueSyncs(
   let ok = 0;
   let failed = 0;
   for (const source of due) {
-    try {
-      if (source.kind === 'drive' || source.kind === 'dropbox') {
-        /* PLAN-11 M2：Drive 用 oauth_tokens（user 级），走自己的全量/增量逻辑。 */
-        await runDriveSync(db, config, source, { ownerId: source.owner_id ?? 'usr_local' });
-      } else {
-        const token = readSecret(secretsDir, source.id);
-        if (source.kind === 'github') {
-          await runGithubSync(db, source, token);
-        } else {
-          await runSourceSync(db, config, source, token);
-        }
-      }
-      await markSync(db, source.id, { ok: true });
+    /* D-163 P1: one sync implementation for both schedulers (schedules.kind='source'
+       and frequency-based auto-sync both go through syncSourceById). */
+    const r = await syncSourceById(db, config, source.id, { secretsDir, ownerId: source.owner_id ?? 'usr_local' });
+    if (r.ok) {
       ok += 1;
       log('info', 'sync.scheduled', { source: source.id, kind: source.kind });
-    } catch (e) {
-      const message = e instanceof Error ? e.message : 'Scheduled sync failed';
-      await markSync(db, source.id, { ok: false, message });
+    } else {
       failed += 1;
-      log('warn', 'sync.scheduled.fail', { source: source.id, kind: source.kind, message });
+      log('warn', 'sync.scheduled.fail', { source: source.id, kind: source.kind, message: r.message });
     }
   }
   return { due: due.length, ok, failed };

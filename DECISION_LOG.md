@@ -2350,9 +2350,36 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Verified**: `tsc=0`; `g2-seed.mjs` `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`;
   `ingest.test.ts`/`schedules.test.ts`/`intel.test.ts`/`sync.test.ts` 24/24; full suite **503 passed / 1 failed
   / 1 skipped** (only the pre-existing authz C7-3); `bench:mock` 100. Migration `0046` applied to the app DB.
-- **Not in P0 (still open)**: field normalization (P1), provenance de-duplication (P1), a single scheduler
-  (P1), quality gate (P1), semantic dedupe (P2), health surface + D11 (P2/P3), three-client trigger
-  re-verification (P3).
+- **Status**: `DECIDED`.
+
+
+## D-164 — G2 P1–P3 executed: normalization, unify, quality, health, D11 (2026-12-09, `DECIDED`)
+
+- **P1 normalization & unify**:
+  - raw.document now persists `locator` (url) + `captured_at` as fields, so provenance is not lost
+    (`src/lib/items.ts`, `server/intel/pipeline.ts`).
+  - provenance de-duplication: the batch default `externalId` no longer repeats `agent:` (was
+    `sync:agent:agent:...`).
+  - single sync implementation: `runDueSyncs` (frequency) and `schedules.kind='source'` both call
+    `syncSourceById`; an `agent` source is an honest no-op (push-based), not an error.
+- **P2 quality & observability**:
+  - `proposeBlockAssignment` falls back to deterministic keyword-overlap rules (`assignByRules`) when
+    the LLM is unavailable — no more silent zero-proposal rounds.
+  - `GET /api/sources/:id/health` derives snapshot_count / documents / versions / latest from
+    `source_snapshots` (no new table).
+  - `gsc-push.mjs` splits oversized pushes (`chunkDocs`: ≤50 docs / ≤60KB per batch) so the 64KB body
+    cap and 50-doc contract limit are never tripped.
+- **P3 benchmark**: new `bench/` case **D11 采集闭环** (8 checks: batch import, idempotent, reorder-stable,
+  change→update, provenance-normalized, folder edit→update, schedule binds source, block rule fallback).
+- **Also fixed**: removed the `#!/usr/bin/env node` shebang from `integrations/gsc-push.mjs` — it made
+  vitest fail to transform the file (`SyntaxError`), the origin of the long-standing pre-existing
+  `integrations/gsc-push.test.ts` failure. The file is invoked as `node gsc-push.mjs`, so the shebang was
+  unnecessary. That suite now passes (5/5).
+- **Verified**: `tsc=0`; `bench:mock` total **100** (D10 100, **D11 100**); full suite **510 passed / 1 failed
+  / 1 skipped** — the only remaining failure is the pre-existing `authz_matrix_generated.test.ts` C7-3.
+- **Deferred (recorded)**: P2-9 word-similarity dedupe (needs a merge-accept semantics decision);
+  P3-13 three-client live-trigger re-verification (no desktop here; headless `opencode run`/`codex exec`
+  hang); P3-14 fs.watch/periodic pull fallback (default-off by design).
 - **Status**: `DECIDED`.
 
 

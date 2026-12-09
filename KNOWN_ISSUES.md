@@ -317,8 +317,9 @@ compose 起套后开发/模拟都不再碰 PGlite。
   upstream/environment failure to investigate separately.
 - `server/meta_tags.test.ts`: `maybeDetectOnIngest` timed out at 20s in one full run (passed earlier);
   flaky under load.
-- `integrations/gsc-push.test.ts`: fails to parse (`SyntaxError: Invalid or unexpected token`) on
-  `import { ... } from './gsc-push.mjs'`; upstream file, unrelated to the conversation port.
+- `integrations/gsc-push.test.ts`: **resolved 2026-12-09 (D-164)** — the `SyntaxError` was caused by the
+  `#!/usr/bin/env node` shebang; vitest could not transform the file. The shebang was removed (the CLI is
+  invoked as `node gsc-push.mjs`); the suite now passes.
 
 
 ## 2026-12-09 — conversation v3 real-LLM baseline and B3 targets (D-152)
@@ -370,19 +371,21 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
   frequently; do not leave work uncommitted in a shared checkout.
 
 
-## 2026-12-09 — G2 capture loop P0: residual limitations (D-163)
+## 2026-12-09 — G2 capture loop: residual limitations (D-163 P0, updated D-164 P1–P3)
 
-- **Two schedulers still coexist**: `schedules` (folder/web/source tick) and `sync/scheduler.ts` (source
-  `frequency`, only `daily` maps). P0 added `schedules.kind='source'` but did not retire the second scheduler
-  (P1). A source can currently be driven by either.
-- **Identity change is not backward-compatible**: items ingested before D-163 carry the old labels
-  (`sync:folder:<rel>:<hash>` / batch index ids), so a changed pre-existing doc is NOT recognised as a
-  revision by the new path — it would still create one more item the first time. Fresh databases are fine.
+- **Two scheduler entry points remain**: `schedules` (folder/web/source tick) and `sync/scheduler.ts`
+  (source `frequency`, only `daily` maps). D-164 unified the *implementation* (`syncSourceById`) but the two
+  triggers still coexist; a source could be driven by both. Retiring one is a follow-up.
+- **Identity change is not backward-compatible**: items ingested before D-163 carry old labels
+  (`sync:folder:<rel>:<hash>` / batch index ids / doubled `sync:agent:agent:`). A changed pre-existing doc is
+  NOT recognised as a revision by the new path the first time. Fresh databases are fine.
 - **`source_update` is content-only**: accepting updates `title`/`content_text`; it does not re-run Light Up
-  (semantic/meta proposals) on the new body, and `source_snapshots` may hold several versions with no UI to
-  pick one. Version pickers / diff view are not built.
-- **`runSourceSync` counts an update as `imported`** (it returns `{imported, skipped}` without an `updated`
-  bucket); only the batch path surfaces `updated`. Minor metric skew for adapter syncs.
-- **P1–P3 still open**: field normalization, provenance de-dup (`sync:agent:agent:`), server-side quality
-  gate, semantic dedupe, health surface, capture benchmark D11, three-client trigger re-verification.
+  on the new body, and there is no UI to pick a snapshot version / see a diff.
+- **`runSourceSync` counts an update as `imported`** (no `updated` bucket); only the batch path surfaces it.
+- **Word-similarity dedupe (P2-9) not implemented**: no candidate generation for near-duplicate content;
+  needs a merge-accept semantics decision first.
+- **Three-client live triggers (P3-13) unverified**: opencode/codex push was only proven at plumbing level
+  (D-104); live desktop turns and `fs.watch`/periodic pull fallback (P3-14) are not done.
+- **Health is derived, not recorded**: `/api/sources/:id/health` computes from `source_snapshots`; there is no
+  per-run history table (run durations / failures over time are not retained beyond `source.last_error`).
 

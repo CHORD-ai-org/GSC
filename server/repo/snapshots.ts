@@ -78,3 +78,29 @@ export async function hasSnapshot(db: Database, externalId: string, contentHash:
     .limit(1);
   return rows.length > 0;
 }
+
+/**
+ * D-163 P2: collection health derived from existing snapshots (no new table).
+ * `versions` = snapshots beyond the first per document (i.e. revisions seen).
+ */
+export async function sourceHealth(db: Database, sourceId: string): Promise<{
+  snapshot_count: number; documents: number; versions: number; latest_snapshot_at: string | null;
+}> {
+  const rows = await db
+    .select({ external_id: sourceSnapshots.external_id, retrieved_at: sourceSnapshots.retrieved_at })
+    .from(sourceSnapshots)
+    .where(eq(sourceSnapshots.source_id, sourceId));
+  const byDoc = new Map<string, number>();
+  let latest = 0;
+  for (const r of rows) {
+    byDoc.set(r.external_id, (byDoc.get(r.external_id) ?? 0) + 1);
+    const at = r.retrieved_at.getTime();
+    if (at > latest) latest = at;
+  }
+  return {
+    snapshot_count: rows.length,
+    documents: byDoc.size,
+    versions: rows.length - byDoc.size,
+    latest_snapshot_at: latest ? new Date(latest).toISOString() : null,
+  };
+}

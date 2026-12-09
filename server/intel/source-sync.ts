@@ -21,6 +21,12 @@ export async function syncSourceById(
   const source = await getSource(db, sourceId);
   if (!source) return { ok: false, message: 'Source not found' };
   if (source.status === 'paused') return { ok: false, message: 'Source is paused' };
+  /* Agent sources are push-based (data arrives via /api/ingest/batch) — there is
+     nothing to pull, so a run is an honest no-op, not an error. */
+  if (source.kind === 'agent') {
+    await markSync(db, source.id, { ok: true });
+    return { ok: true, result: { note: 'agent source is push-based; nothing to pull' } };
+  }
   try {
     const result = source.kind === 'drive' || source.kind === 'dropbox'
       ? await runDriveSync(db, config, source, { ownerId: opts.ownerId ?? 'usr_local' })

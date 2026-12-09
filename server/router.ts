@@ -120,7 +120,7 @@ import {
 } from '../src/lib/sources.ts';
 import { runGithubSync } from './sync/github.ts';
 import { runSourceSync, processCaptureTask } from './intel/pipeline.ts';
-import { latestSnapshotAtBySource } from './repo/snapshots.ts';
+import { latestSnapshotAtBySource, sourceHealth } from './repo/snapshots.ts';
 import {
   createConversation, getConversation, conversationOwner, taskOwner, uiflowOwner, listMessages, listBlocks,
   getTaskWithStages, listTaskPatches, patchTask, listUiflowsByTask, getUiflow, listConversationsWithStatus,
@@ -1811,6 +1811,25 @@ async function hSourceSync(ctx: RouteCtx): Promise<RouteResult> {
   }
 }
 
+/** D-163 P2: collection health for one source (derived from snapshots). */
+async function hSourceHealth(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, params } = ctx;
+  const hidden = await sourceHidden(ctx, params[0]);
+  if (hidden) return hidden;
+  const source = await getSource(db, params[0]);
+  if (!source) return fail('not_found', 'Source not found');
+  const health = await sourceHealth(db, source.id);
+  return ok({
+    ok: true,
+    health: {
+      source_id: source.id, kind: source.kind, label: source.label,
+      status: source.status, frequency: source.frequency,
+      last_sync_at: source.last_sync_at, last_error: source.last_error,
+      ...health,
+    },
+  });
+}
+
 async function hIngestUrl(ctx: RouteCtx): Promise<RouteResult> {
   const { config, body } = ctx;
   const rawUrl = (body as Record<string, unknown>)?.url;
@@ -2908,6 +2927,7 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/items\/([^/]+)\/file$/, ops: [{ method: 'GET', handler: hItemFile, access: { kind: 'owner', from: 'param0', action: 'read' } }] },
   { pattern: /^\/api\/items\/([^/]+)\/discard-original$/, ops: [{ method: 'POST', handler: hItemDiscardOriginal, access: { kind: 'owner', from: 'param0', action: 'write' }, idem: true }] },
   { pattern: /^\/api\/sources\/([^/]+)\/sync$/, ops: [{ method: 'POST', handler: hSourceSync, access: { kind: 'session' } }] },
+  { pattern: /^\/api\/sources\/([^/]+)\/health$/, ops: [{ method: 'GET', handler: hSourceHealth, access: { kind: 'session' } }] },
   { pattern: /^\/api\/ingest\/url$/, ops: [{ method: 'POST', handler: hIngestUrl, access: { kind: 'session' }, body: true, idem: true }] },
   { pattern: /^\/api\/agent\/propose$/, ops: [{ method: 'POST', handler: hAgentPropose, access: { kind: 'session' }, body: true, idem: true }] },
   { pattern: /^\/api\/agent\/detect$/, ops: [{ method: 'POST', handler: hAgentDetect, access: { kind: 'session' }, idem: true }] },

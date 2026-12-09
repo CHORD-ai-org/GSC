@@ -78,7 +78,13 @@ export async function processSnapshot(
       domain: 'knowledge',
       origin: 'import',
       source_label: sourceLabel,
-      fields: { content_text: doc.contentText, author: doc.author ?? '', locator: doc.url },
+      fields: {
+        content_text: doc.contentText,
+        author: doc.author ?? '',
+        /* D-163 P1: normalized provenance — url + captured_at persist as fields. */
+        locator: doc.url,
+        captured_at: doc.publishedAt ?? '',
+      },
     },
     undefined,
     opts.ownerId,

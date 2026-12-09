@@ -168,7 +168,7 @@ export function editableFieldsFor(type: ItemType): readonly (keyof ItemFields)[]
 
 export function fieldsForType(type: ItemType): ItemFields {
   const groups: Record<ItemType, ItemFields> = {
-    'raw.document': { content_text: '', author: '' },
+    'raw.document': { content_text: '', author: '', locator: '', captured_at: '' },
     'raw.message': { content_text: '', author: '', captured_at: '' },
     'raw.evidence': { content_text: '', locator: '', measured_at: '' },
     /* D-128：资产条目额外记大小与原件状态。 */

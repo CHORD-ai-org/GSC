@@ -1,6 +1,6 @@
 # G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md — 三端采集闭环 完善/优化/重构 计划
 
-Status: `PARTIAL` — 2026-12-09（**P0 已落地**，见 `DECISION_LOG.md` D-163；P1–P3 待做）。承接：`G2_CAPTURE_LOOP_PLAN.md`（`PROPOSED`，D-103/D-104）· `LOCAL_SIM_PLAN.md`（`DECIDED`，D-101）· `GOALS_2026-11-23.md` G2/G3 · `AUTH_AND_PIPELINES_PLAN.md` §3 · `WEB_INTELLIGENCE_IMPLEMENTATION_PLAN.md`。
+Status: `DONE` — 2026-12-09（**P0–P3 已落地**，见 `DECISION_LOG.md` D-163/D-164；余 P2-9 词面语义去重 / P3-13 三端触发复验 / P3-14 定时兜底，均为 Deferred）。承接：`G2_CAPTURE_LOOP_PLAN.md`（`PROPOSED`，D-103/D-104）· `LOCAL_SIM_PLAN.md`（`DECIDED`，D-101）· `GOALS_2026-11-23.md` G2/G3 · `AUTH_AND_PIPELINES_PLAN.md` §3 · `WEB_INTELLIGENCE_IMPLEMENTATION_PLAN.md`。
 触发：G2 的**代码与三端真链已通**（D-103/D-104），但对照 MVP 验收暴露三个「通了但没立起来」的问题——**运行时空转**（应用库 `schedules=0`，没有一个实跑周期）· **② 变更同步是壳**（同一文档改一版会变成**新条目**而非版本提案）· **归一/字段/质量没有约束**（去重顺序敏感、字段映射错位、无质量门）。本计划只处理这三类，不扩边界。
 
 ---
@@ -188,3 +188,14 @@ schedule 定时     统一 source 表     diff/hash/版本  字段规范化+质�
 - **验收 seed**：`scripts/g2-seed.mjs` → `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`。
 - **Verification**：`tsc=0`；ingest/schedules/intel/sync 24/24；全量 vitest **503 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；bench mock 100；应用库迁移 0046 已应用。
 - **P1–P3 未做**（见 §5）：字段归一、provenance 去叠字、单一调度器、质量门、语义去重、健康面/D11、三端触发复验。
+
+---
+
+## 13. P1–P3 执行结果（D-164, `DONE`）
+
+- **P1 归一+统一**：raw.document 落 `locator`(url)+`captured_at`；provenance 去叠字（batch 默认 externalId 去 `agent:`）；`runDueSyncs` 与 `schedules.kind='source'` 共用 `syncSourceById`；`agent` 源诚实 no-op。
+- **P2 质量+观测**：organizer 规则兜底（`assignByRules`）；`GET /api/sources/:id/health`（由 snapshots 派生，零新表）；`gsc-push.mjs` 拆批（`chunkDocs`）。
+- **P3 基准**：`bench/capture.ts` = **D11 采集闭环**（8 项）。
+- **顺手修复**：移除 `gsc-push.mjs` shebang，修复既有 vitest `SyntaxError`（该套现 5/5）。
+- **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100 · **D11 100**）；全量 vitest **510 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
+- **Deferred**：P2-9 词面语义去重（需合并接受语义拍板）· P3-13 三端触发桌面复验（无桌面）· P3-14 fs.watch/定时拉取兜底（默认关）· 单一调度入口。
