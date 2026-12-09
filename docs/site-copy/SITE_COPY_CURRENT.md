@@ -1,17 +1,17 @@
-# GSC 官网文案 · 2026-12-08 快照
+# GSC 官网文案 · 2026-12-09 快照
 
-> 用途：团队评审当前文案。要改哪一条，批注行首编号（如 `03-12`）即可。
+> 用途：团队评审当前文案。要改哪一条，批注行首编号（如 `04-12`）即可。
 > 源：`site/index.html`（中）与 `site/en/index.html`（英）；两页结构一致，逐条对齐。
-> `⏎` = 页面上的强制换行；`位置` = 元素类名；标「示意」的是界面演示里的字，不是正文。
+> `⏎` = 页面上的强制换行；`位置` = 元素类名；标「示意」的是界面演示里的字。
 
 ## 0 · 元信息
 
 | 项 | 中文 | English |
 |---|---|---|
-| 标题 <title> | GSC — 你的人和世界，只描述一次 | GSC — thinking infrastructure for humans and agents |
-| 描述 description | GSC 是人类和 Agent 共用的思考基础设施：你说过的话、做过的判断，留成一份谁都能读的上下文。 | GSC is thinking infrastructure shared by humans and agents: the judgment calls you have made and the material you have gathered, in one place any agent can read. |
-| 分享标题 og:title | GSC — 人类和 Agent 共用的思考基础设施 | GSC — thinking infrastructure for humans and agents |
-| 分享描述 og:description | 同一件事你说过三遍，因为 AI 每次都在重新认识你。GSC 让它只讲一次。 | You have said the same thing three times today, because every agent meets you for the first time. GSC says it once. |
+| 标题 <title> | GSC — 为人类与 Agent 构建 Context Infrastructure | GSC — Context Infrastructure for Humans and Agents |
+| 描述 description | GSC 将分散在对话、文档、项目与应用中的信息，组织成持久、结构化、可共享的 Context，让信息能够被持续理解、检索和使用。 | GSC organizes information across conversations, documents, projects, and applications into persistent, structured, and shareable context — ready to be understood and used across systems. |
+| 分享标题 og:title | GSC — Context Infrastructure for Humans and Agents | GSC — Context Infrastructure for Humans and Agents |
+| 分享描述 og:description | Context 不应该随着对话结束而消失。GSC 为人类与 Agent 提供一层持久的 Context Foundation。 | Context shouldn't disappear when a conversation ends. GSC provides a persistent context foundation for humans and agents. |
 | 跳转链接 | 跳到正文 | Skip to content |
 | 灯箱关闭 | 关闭 ✕ | Close ✕ |
 
@@ -20,26 +20,27 @@
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
 | `nav-01` | `img alt` | GSC | GSC |
-| `nav-02` | `a` | 问题 | Problem |
+| `nav-02` | `a` | 为什么需要 | Why GSC |
 | `nav-03` | `a` | 基础设施 | Infrastructure |
-| `nav-04` | `a` | 怎么运转 | How it works |
-| `nav-05` | `a` | 工作台 | Workspace |
-| `nav-06` | `a` | 谁能用 | Who |
-| `nav-07` | `lang` | EN | 中文 |
-| `nav-08` | `btn` | 开始使用 | Get started |
+| `nav-04` | `a` | 为什么重要 | Why It Matters |
+| `nav-05` | `a` | 如何运作 | How It Works |
+| `nav-06` | `a` | 工作空间 | Workspace |
+| `nav-07` | `a` | 接入 | Integrations |
+| `nav-08` | `lang` | EN | 中文 |
+| `nav-09` | `btn` | 开始使用 | Get Started |
 
 ## A · 首屏
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
 | `top-01` | `eyebrow` | GSC · Global Shared Context | GSC · Global Shared Context |
-| `top-02` | `hero-title` | 人类和 Agent ⏎ 共用的思考基础设施。 | Thinking infrastructure, ⏎ shared by humans and agents. |
-| `top-03` | `hero-sub` | 你写下的判断、圈过的材料，留在一处； ⏎ 换哪个 Agent，接的都是同一份。 | Your judgment calls and your material stay in one place; ⏎ whichever agent connects, it reads the same copy. |
-| `top-04` | `btn` | 带走一份 Context Passport | Take the Context Passport |
-| `top-05` | `btn` | 看一次真实接力 | See one real hand-off |
-| `top-06` | `mono` | GSC · Workspace | GSC · Workspace |
-| `top-07` | `img alt` | GSC 工作台：今天有 10 条建议等你拍板 | The GSC workspace: 10 suggestions waiting for your call |
-| `top-08` | `trust-line` | 这些 Agent 读的是同一份上下文 | These agents read the same context |
+| `top-02` | `hero-title` | 让 Context， ⏎ 成为一种基础设施。 | Make Context ⏎ Infrastructure. |
+| `top-03` | `hero-sub` | 信息不应该困在不同的对话、工具和 Agent 里。 ⏎ GSC 把它们组织成一层持久、结构化的 Context Foundation，让不同系统能在授权范围内使用同一份上下文。 | Information shouldn't remain fragmented across conversations, tools, and agents. ⏎ GSC organizes it into a persistent, structured context foundation — accessible across systems within defined permissions. |
+| `top-04` | `btn` | 开始使用 | Get Started |
+| `top-05` | `btn` | 了解它如何运作 | Explore How It Works |
+| `top-06` | `mono` | GSC · Context Workspace | GSC · Context Workspace |
+| `top-07` | `img alt` | GSC 工作台界面：入口、最近材料与待确认项 | The GSC workspace: entry points, recent material and items awaiting confirmation |
+| `top-08` | `trust-line` | 一份 Context Foundation，连接多个系统。 | One Context Foundation. Connected Systems. |
 | `top-09` | `li` | Codex | Codex |
 | `top-10` | `li` | opencode | opencode |
 | `top-11` | `li` | WorkBuddy | WorkBuddy |
@@ -49,184 +50,205 @@
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `problem-01` | `eyebrow` | 01 / 问题 | 01 / The problem |
-| `problem-02` | `h2` | AI 每次都在 ⏎ 重新认识你。 | Every agent meets ⏎ you for the first time. |
-| `problem-03` | `section-sub` | 同一件事，你说了三遍。一天里，三个地方各留了一句，谁也读不到谁。 | The same thing, three times a day. Three places, and none of them can read the other. |
-| `problem-04` | 示意 · `t-time` | 09:12 | 09:12 |
-| `problem-05` | 示意 · `t-label` | 在 Codex 里 | In Codex |
-| `problem-06` | 示意 · `bubble` | 这个接口的鉴权不能走 cookie，token 只在 header 里。 | Auth on this endpoint can't go through cookies — the token lives in the header only. |
-| `problem-07` | 示意 · `t-time` | 11:40 | 11:40 |
-| `problem-08` | 示意 · `t-label` | 另一个会话 | Another session |
-| `problem-09` | 示意 · `bubble` | 再讲一遍：鉴权别用 cookie。 | Again: no cookies for auth. |
-| `problem-10` | 示意 · `t-time` | 14:05 | 14:05 |
-| `problem-11` | 示意 · `t-label` | 换了个 Agent | A different agent |
-| `problem-12` | 示意 · `bubble` | 鉴权不能走 cookie。 | No cookies for auth. |
-| `problem-13` | 示意 · `t-tail` | ……它又不知道了。 | …and it doesn't know yet. |
-| `problem-14` | 示意 · `t-evidence` | 同一个问题，今天被问了 3 次 · 0 处有记录 | Same question asked 3 times today · 0 places it was written down |
-| `problem-15` | `section-note` | 三句话，同一个意思。到了晚上，只有你记得。 | Three sentences, one meaning. By evening, only you remember. |
+| `problem-01` | `eyebrow` | 01 / THE PROBLEM | 01 / THE PROBLEM |
+| `problem-02` | `h2` | 信息在不断积累， ⏎ Context 却没有留下来。 | Information accumulates. ⏎ Context doesn't. |
+| `problem-03` | `lede` | 你的项目、判断、偏好和工作记录，分散在不同的应用与 Agent 里。每个系统只拿得到一部分，却没有一个共同的基础把它们组织起来。 | Your projects, decisions and preferences are scattered across applications and agents. Each system holds a fragment. None of them shares a base. |
+| `problem-04` | `drift-i` | 01 | 01 |
+| `problem-05` | `drift-n` | 第一次 · First Session | First Session |
+| `problem-06` | `drift-d` | 一个决定被做出。 | A decision is made. |
+| `problem-07` | `drift-i` | 02 | 02 |
+| `problem-08` | `drift-n` | 换了个工具 · Another Tool | Another Tool |
+| `problem-09` | `drift-d` | 同一件事，又要重新解释一遍。 | The same context has to be explained again. |
+| `problem-10` | `drift-i` | 03 | 03 |
+| `problem-11` | `drift-n` | 更久之后 · Later | Later |
+| `problem-12` | `drift-d` | 当初的理由，已经找不到了。 | The original reasoning is no longer available. |
+| `problem-13` | `section-note` | 问题不在于信息不够多，而在于缺少组织信息的基础。 | The problem isn't a lack of information. It's the lack of a foundation for context. |
 
 ## 02 · 它是什么
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `what-01` | `eyebrow` | 02 / 它是什么 | 02 / What it is |
-| `what-02` | `h2` | 一份档案， ⏎ 不是一段聊天记录。 | A dossier, ⏎ not a chat log. |
-| `what-03` | `section-sub` | 聊天记录会沉底。档案不会。 | Chat logs sink. Dossiers don't. |
-| `what-04` | `card-title` | Cluster | Cluster |
-| `what-05` | `card-desc` | 一个项目一张卡。材料、决定、还没答的问题都在上面。开会前先看它，不用翻三个月的聊天记录。 | One card per project. Material, decisions, open questions — all on it. Read it before the meeting instead of scrolling three months of chat. |
-| `what-06` | `mono` | Cluster · 13 份 | Cluster · 13 files |
-| `what-07` | `mono` | 3 位成员 | 3 members |
-| `what-08` | 示意 · `dev-title` | 「智能床垫」产品线 | “Smart mattress” line |
-| `what-09` | `span` | 资料 13 | Files 13 |
-| `what-10` | `span` | 概念 4 | Concepts 4 |
-| `what-11` | `span` | 提案 7 | Proposals 7 |
-| `what-12` | `b` | 访谈记录 07 | Interview 07 |
-| `what-13` | `em` | 待核查 | Unverified |
-| `what-14` | `b` | 竞品拆解 · SleepPod | Teardown · SleepPod |
-| `what-15` | `em` | 已确认 | Confirmed |
-| `what-16` | `b` | 定价假设 v3 | Pricing v3 |
-| `what-17` | `em` | 待裁决 | Waiting |
-| `what-18` | 示意 · `dev-foot` | 问题 5/9 已答 · 7 条待你拍板 | 5/9 questions answered · 7 waiting on you |
-| `what-19` | `card-title` | Proposal | Proposal |
-| `what-20` | `card-desc` | Tau 会把依据、原文位置、它想改的那一条摆在一起。你不点采用，它就不会变成事实。 | Tau puts the evidence, the exact passage on screen, and the one line it wants to change side by side. Nothing becomes fact until you press Accept. |
-| `what-21` | `mono` | Tau 起草 | Tau drafted |
-| `what-22` | `mono` | 待确认 | Pending |
-| `what-23` | 示意 · `dev-quote` | 「访谈记录 07 里提到，用户在第三晚换回了旧床垫 —— 这条和「承托」维度直接相关。」 | “Interview 07 says the user went back to the old mattress on the third night — that lands straight on ‘support’.” |
-| `what-24` | 示意 · `dev-text` | 建议打上标签 「待优先核查」 | Suggest the tag “Check first” |
-| `what-25` | `span` | 依据 3 | 3 sources |
-| `what-26` | `span` | 访谈记录 07 | Interview 07 |
-| `what-27` | `span` | 定价假设 v3 | Pricing v3 |
-| `what-28` | 示意 · `dev-btn` | 采用 | Accept |
-| `what-29` | 示意 · `dev-btn` | 不用 | Decline |
-| `what-30` | 示意 · `dev-time` | 等你拍板 | Waiting on you |
-| `what-31` | `card-title` | Passport | Passport |
-| `what-32` | `card-desc` | 换工具的时候带走它。三页：你、你的工作、你的世界。导出 md / json / pdf，谁的机器都能打开。 | Take it with you when you switch tools. Three pages: you, your work, your world. Export md / json / pdf — it opens on any machine. |
-| `what-33` | `mono` | Context Passport | Context Passport |
-| `what-34` | `mono` | v4 | v4 |
-| `what-35` | `span` | 你 | You |
-| `what-36` | `b` | 背景、偏好、正在做的事 | Background, preferences, current work |
-| `what-37` | `span` | 你的工作 | Your work |
-| `what-38` | `b` | 5 个项目 · 33 条已确认事实 | 5 projects · 33 confirmed facts |
-| `what-39` | `span` | 你的世界 | Your world |
-| `what-40` | `b` | 23 份材料 · 每条能追到来源 | 23 sources, each one traceable |
-| `what-41` | 示意 · `dev-foot` | 导出 md · json · pdf | Export md · json · pdf |
+| `what-01` | `eyebrow` | 02 / WHAT IT IS | 02 / WHAT IT IS |
+| `what-02` | `h2` | 不是另一份记忆。 ⏎ 是一层 Context Foundation。 | Not another memory. ⏎ A foundation for context. |
+| `what-03` | `lede` | 它把信息组织成 Context，连上关系，留下来源，再按需交给不同应用与 Agent。Context 不再属于某一次对话，而成为可以一直维护和复用的基础。 | It organizes information into contexts, connects related material, keeps provenance, and hands the right part to each application and agent. Context stops belonging to one conversation. |
+| `what-04` | `pr-i` | 01 | 01 |
+| `what-05` | `pr-en` | Persistent | Persistent |
+| `what-06` | `pr-t` | 持续存在 | Beyond the conversation |
+| `what-07` | `pr-d` | Context 不随对话结束而消失。信息可以被持续积累、更新和重新使用。 | Context persists beyond individual conversations, allowing information to accumulate, evolve, and be reused. |
+| `what-08` | `pr-i` | 02 | 02 |
+| `what-09` | `pr-en` | Structured | Structured |
+| `what-10` | `pr-t` | 有组织的结构 | Structure, not a pile |
+| `what-11` | `pr-d` | 信息之间的关系、来源和归属都应该能够被理解，而不是堆成一份无法管理的记录。 | Information should have structure, relationships, and provenance — not become an unmanageable collection of records. |
+| `what-12` | `pr-i` | 03 | 03 |
+| `what-13` | `pr-en` | Shared | Shared |
+| `what-14` | `pr-t` | 跨系统共享 | One foundation, many systems |
+| `what-15` | `pr-d` | 不同 Agent 可以访问同一层 Context Foundation，而不必各自维护互不相通的信息。 | Different agents can work with the same context foundation instead of maintaining isolated copies of information. |
 
 ## 03 · 基础设施
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `infra-01` | `eyebrow` | 03 / 基础设施 | 03 / Infrastructure |
-| `infra-02` | `h2` | 先有地基， ⏎ 才有画像。 | A foundation first, ⏎ then a portrait. |
-| `infra-03` | `section-sub` | 画像是长在 Context 上的一条推断，不是贴在你身上的标签。 | It grows out of your context. It isn’t a label stuck on you. |
+| `infra-01` | `eyebrow` | 03 / THE INFRASTRUCTURE | 03 / THE INFRASTRUCTURE |
+| `infra-02` | `h2` | 从信息，到 Context， ⏎ 再到 Shared Intelligence。 | From Information to Context ⏎ to Shared Intelligence. |
+| `infra-03` | `lede` | 信息进入、Context 成型、模型理解、Agent 使用：四层各有职责，共用同一套基础。 | Information in, context formed, understanding built, agents connected — four layers, one base. |
 | `infra-04` | `system-path` | Information → Context Foundation → Personal Model → Shared Intelligence | Information → Context Foundation → Personal Model → Shared Intelligence |
 | `infra-05` | 示意 · `layer-i` | 03 | 03 |
 | `infra-06` | 示意 · `layer-n` | Agent Network | Agent Network |
-| `infra-07` | 示意 · `layer-d` | 同一份 Context，几个 Agent 分头读 | One context, several agents, different slices |
+| `infra-07` | 示意 · `layer-d` | 授权范围内使用同一层 Context | Connected agents, within permissions |
 | `infra-08` | 示意 · `layer-i` | 02 | 02 |
 | `infra-09` | 示意 · `layer-n` | Personal Model | Personal Model |
-| `infra-10` | 示意 · `layer-d` | 兴趣、目标、偏好、长期方向 | Interests, goals, preferences, direction |
+| `infra-10` | 示意 · `layer-d` | 兴趣 · 目标 · 偏好 · 背景 · 工作方式 | Interests · goals · preferences · background |
 | `infra-11` | 示意 · `layer-i` | 01 | 01 |
 | `infra-12` | 示意 · `layer-n` | Context Foundation | Context Foundation |
-| `infra-13` | 示意 · `layer-d` | 采集 · 组织 · 关系 · 检索 · 来源 · 权限 | Ingest · organise · relate · retrieve · cite · authorise |
+| `infra-13` | 示意 · `layer-d` | 采集 · 组织 · 关联 · 来源追溯 · 检索 · 权限 | Capture · organize · connect · trace · retrieve · govern |
 | `infra-14` | 示意 · `layer-i` | 00 | 00 |
-| `infra-15` | 示意 · `layer-n` | Information | Information |
-| `infra-16` | 示意 · `layer-d` | 对话 · 文档 · 提交 · 笔记 | Conversations · documents · commits · notes |
-| `infra-17` | 示意 · `stack-foot` | 概念示意 · 不是运行数据 | Concept diagram · not live data |
+| `infra-15` | 示意 · `layer-n` | Information Sources | Information Sources |
+| `infra-16` | 示意 · `layer-d` | 对话 · 文档 · 代码 · 网页 · 笔记 | Conversations · documents · code · web · notes |
+| `infra-17` | 示意 · `stack-foot` | 一层共享的基础，不是又一个孤立的数据库 · 概念示意 | A shared foundation, not another isolated database · concept diagram |
 | `infra-18` | `sheet-k` | 03 / AGENT NETWORK | 03 / AGENT NETWORK |
-| `infra-19` | `sheet-lead` | 同一份 Context，几个 Agent 分头读，各读各需要的部分。 | One context, several agents, each reading its own slice. |
-| `infra-20` | `mono` | 01 | 01 |
-| `infra-21` | `p` | 三条接入：MCP、HTTP、宿主插件。 | Three ways in: MCP, HTTP, host plugins. |
-| `infra-22` | `mono` | 02 | 02 |
-| `infra-23` | `p` | 读是 GET，写只能提提案；谁提的、依据什么，都留下。 | Reads are GET; writes can only be proposals — who proposed it, and on what evidence, stays on record. |
-| `infra-24` | `mono` | 03 | 03 |
-| `infra-25` | `p` | 换 Agent 不用重讲：它读的是你，不是上一个 Agent 的笔记。 | Switching agents doesn't mean explaining again: it reads you, not the last agent's notes. |
-| `infra-26` | `sheet-k` | 02 / PERSONAL MODEL | 02 / PERSONAL MODEL |
-| `infra-27` | `sheet-lead` | 有了结构，才敢说「你可能在意这个」。 | With structure in place, it can say “you probably care about this”. |
-| `infra-28` | `mono` | 01 | 01 |
-| `infra-29` | `p` | 四个问题：目标、正在做的事、偏好、不想要的边界。 | Four questions: goals, what you're doing, preferences, the boundaries you don't want crossed. |
-| `infra-30` | `mono` | 02 | 02 |
-| `infra-31` | `p` | 每条推断挂着依据：点开就是原文位置，不是凭空的印象。 | Every inference carries its evidence; open it and you land on the passage. |
-| `infra-32` | `mono` | 03 | 03 |
-| `infra-33` | `p` | 你可以改，也可以驳回；用到它的地方跟着变。 | You can edit an inference or reject it — whatever depends on it follows. |
-| `infra-34` | `mono` | 04 | 04 |
-| `infra-35` | `p` | 它一直在长，不是一个填完就不再动的档案。 | It keeps growing. It is not a form you fill once. |
-| `infra-36` | `sheet-k` | 01 / CONTEXT FOUNDATION | 01 / CONTEXT FOUNDATION |
-| `infra-37` | `sheet-lead` | 把进来的一堆东西，变成能查、能追、能授权的结构。 | Turns the pile into something you can query, trace and authorise. |
-| `infra-38` | `mono` | 01 | 01 |
-| `infra-39` | `p` | 归块：同一件事的材料、决定、还没答的问题，落进一个 Cluster。 | Grouping: material, decisions and open questions for one thing land in one Cluster. |
-| `infra-40` | `mono` | 02 | 02 |
-| `infra-41` | `p` | 关系：材料之间有边，标签有四组，问题有上下层。 | Relations: material has edges, tags come in groups, questions have levels. |
-| `infra-42` | `mono` | 03 | 03 |
-| `infra-43` | `p` | 来源：每条都能回到原文位置；查不到出处的，不写成结论。 | Sources: every item traces back to its passage; nothing without a source becomes a conclusion. |
-| `infra-44` | `mono` | 04 | 04 |
-| `infra-45` | `p` | 权限：写入先落成提案，你点头才算事实；每个 Agent 用自己的 token 读。 | Authorisation: writes land as proposals first; each agent reads with its own token. |
-| `infra-46` | `sheet-k` | 00 / INFORMATION | 00 / INFORMATION |
-| `infra-47` | `sheet-lead` | 你说过的话、写下的文件、提交的代码，先进到这里。 | What you said, wrote and committed lands here. |
-| `infra-48` | `mono` | 01 | 01 |
-| `infra-49` | `p` | 三条通道：编辑器插件、命令行、HTTP 批量。 | Three ways in: the editor plugin, the CLI, HTTP batch. |
-| `infra-50` | `mono` | 02 | 02 |
-| `infra-51` | `p` | 每条都留位置：哪个文件、哪次对话、哪一行。 | Every item keeps its place: which file, which conversation, which line. |
-| `infra-52` | `mono` | 03 | 03 |
-| `infra-53` | `p` | 同一个来源重复推送，只存一次。 | Push the same source twice and it is stored once. |
+| `infra-19` | `sheet-lead` | 让不同 Agent 建立在共同的 Context 之上。 | Give agents a shared foundation. |
+| `infra-20` | `sheet-body` | Agent 不必各自维护孤立的信息。它们可以在权限范围内访问同一份基础 Context，并把工作延续到不同的系统中。 | Agents no longer need to maintain isolated context. They can access the same foundation within their permissions and carry their work across systems. |
+| `infra-21` | `sheet-k` | 02 / PERSONAL MODEL | 02 / PERSONAL MODEL |
+| `infra-22` | `sheet-lead` | 理解应该建立在 Context 之上。 | Build understanding from context. |
+| `infra-23` | `sheet-body` | 个人模型不是预先定义的用户标签。它从长期积累的信息里逐步形成；每一项理解都应该能回到它的依据，并允许你修正。 | A personal model is not a predefined set of user labels. It develops from accumulated information. Each understanding should remain traceable to its evidence and open to correction. |
+| `infra-24` | `sheet-k` | 01 / CONTEXT FOUNDATION | 01 / CONTEXT FOUNDATION |
+| `infra-25` | `sheet-lead` | 把信息组织成可以使用的结构。 | Turn information into structured, usable context. |
+| `infra-26` | `sheet-body` | GSC 把不同来源的信息组织起来，建立 Context、关系与来源记录，让信息可以被检索、追溯和复用。 | GSC organizes information from different sources, establishing contexts, relationships, and provenance so it can be retrieved, traced, and reused. |
+| `infra-27` | `sheet-k` | 00 / INFORMATION SOURCES | 00 / INFORMATION SOURCES |
+| `infra-28` | `sheet-lead` | 信息来自你已经在用的地方。 | Information comes from where you already work. |
+| `infra-29` | `li` | 对话 | Conversations |
+| `infra-30` | `li` | 文档 | Documents |
+| `infra-31` | `li` | 代码 | Code |
+| `infra-32` | `li` | 网页 | Web |
+| `infra-33` | `li` | 笔记 | Notes |
+| `infra-34` | `sheet-body` | GSC 只负责引入与留痕，不改变原始记录；每条都保留它来自哪里。 | GSC brings material in and keeps a trace. It does not alter the original record, and every item keeps where it came from. |
 
-## 04 · 怎么运转
+## 04 · 为什么重要
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `how-01` | `eyebrow` | 04 / 怎么运转 | 04 / How it works |
-| `how-02` | `h2` | 它不替你决定。 ⏎ 它把决定摆到你面前。 | It doesn't decide for you. It puts the decision in front of you. |
-| `how-03` | `section-sub` | 一次只读你圈住的那几份。多一份都不读。 | It reads only the few files you circled. Not one more. |
-| `how-04` | `mono` | 01 | 01 |
-| `how-05` | `p` | 圈定这次要读的材料 | Circle the material for this run |
-| `how-06` | `mono` | 02 | 02 |
-| `how-07` | `p` | 交叉比对，起草一份提案 | Cross-check it, draft a proposal |
-| `how-08` | `mono` | 03 | 03 |
-| `how-09` | `p` | 等你拍板，拍完才写进事实 | Wait for your call — then it becomes fact |
-| `how-10` | 示意 · `win-title` | Tau · 「智能床垫」产品线 | Tau · “Smart mattress” line |
-| `how-11` | `img alt` | 对话里，Tau 起草了一份提案，等你拍板 | In chat, Tau has drafted a proposal and is waiting for your call |
-| `how-12` | 示意 · `verdict-line` | 给「访谈记录 07」打上标签「待优先核查」 | Tag “Interview 07” with “Check first” |
-| `how-13` | `btn` | 采用 | Accept |
-| `how-14` | `btn` | 不用 | Decline |
-| `how-15` | 示意 · `verdict-result` | 等你拍板 | Waiting on you |
+| `value-01` | `eyebrow` | 04 / WHY IT MATTERS | 04 / WHY IT MATTERS |
+| `value-02` | `h2` | 让人和 Agent ⏎ 不必永远从零开始。 | So humans and agents ⏎ don't start from zero. |
+| `value-03` | `lede` | GSC 的价值不在少忘一点，而在让人和 Agent 能做成过去做不成的事。 | GSC isn't about forgetting less. It's about letting work that was out of reach become reachable. |
+| `value-04` | 示意 · `cmp-k` | Without GSC | Without GSC |
+| `value-05` | `li` | 自己的 Context Window | Its own context window |
+| `value-06` | 示意 · `ech-n` | A | A |
+| `value-07` | `li` | 自己的 Context Window | Its own context window |
+| `value-08` | 示意 · `ech-n` | B | B |
+| `value-09` | `li` | 自己的 Context Window | Its own context window |
+| `value-10` | 示意 · `ech-n` | C | C |
+| `value-11` | 示意 · `cmp-d` | 各自的信息、各自的记忆。能力不弱，但很难攒下来。 | Separate information, separate memory. Capable, but nothing sticks. |
+| `value-12` | 示意 · `cmp-k` | With GSC | With GSC |
+| `value-13` | 示意 · `ech-n` | A | A |
+| `value-14` | 示意 · `ech-n` | B | B |
+| `value-15` | 示意 · `ech-n` | C | C |
+| `value-16` | 示意 · `cmp-base` | Context Foundation | Context Foundation |
+| `value-17` | 示意 · `cmp-props` | Persistent · Structured · Connected · Accessible | Persistent · Structured · Connected · Accessible |
+| `value-18` | 示意 · `cmp-d` | 建立在同一层会持续积累的 Context 上。 | Built on one layer of context that keeps accumulating. |
+| `value-19` | 示意 · `ladder-i` | 01 | 01 |
+| `value-20` | 示意 · `ladder-en` | Continuity | Continuity |
+| `value-21` | 示意 · `ladder-t` | 从一次任务，到一个长期项目 | From one task to a project that runs for months |
+| `value-22` | 示意 · `ladder-d` | 过去的决定、材料、取舍和失败，都能成为下一次工作的起点。Agent 的时间尺度不再是一次对话。 | Past decisions, material, trade-offs and dead ends become the starting point of the next piece of work. The agent's time horizon is no longer one conversation. |
+| `value-23` | 示意 · `ladder-i` | 02 | 02 |
+| `value-24` | 示意 · `ladder-en` | Accumulation | Accumulation |
+| `value-25` | 示意 · `ladder-t` | 从重复劳动，到复利 | From repeated labour to compound returns |
+| `value-26` | 示意 · `ladder-d` | 被整理和确认过的信息留得下来，下一次从这里继续，而不是每次从零开始。 | What has been organized and confirmed stays. The next round continues from there instead of from zero. |
+| `value-27` | 示意 · `ladder-i` | 03 | 03 |
+| `value-28` | 示意 · `ladder-en` | Coordination | Coordination |
+| `value-29` | 示意 · `ladder-t` | 从孤立 Agent，到协同 | From isolated agents to a working system |
+| `value-30` | 示意 · `ladder-d` | 研究、编码、规划的 Agent 各做各的事，但读的是同一份项目背景、约束和已有成果。 | A research agent, a coding agent and a planning agent each do their part — reading the same project background, constraints and prior results. |
+| `value-31` | 示意 · `ladder-i` | 04 | 04 |
+| `value-32` | 示意 · `ladder-en` | Capability Expansion | Capability Expansion |
+| `value-33` | 示意 · `ladder-t` | 从单个 Agent 的能力，到系统能力 | From one agent's ceiling to the system's |
+| `value-34` | 示意 · `ladder-d` | GSC 不会让模型本身变聪明。它改变的是 Agent 能拿到多少信息、工作能延续多久、有几个 Agent 能一起干。 | GSC doesn't make the model smarter. It changes how much information an agent can reach, how long the work can continue, and how many agents can work on it. |
+| `value-35` | 示意 · `ladder-i` | 05 | 05 |
+| `value-36` | 示意 · `ladder-en` | Human Augmentation | Human Augmentation |
+| `value-37` | 示意 · `ladder-t` | 从使用 AI，到扩展人的能力 | From using AI to extending what people can do |
+| `value-38` | 示意 · `ladder-d` | 不用每次都重新解释目标、背景和工作方式。人把精力放回探索、判断和决策。 | No re-explaining goals, background and working style every time. Attention goes back to exploring, judging and deciding. |
+| `value-39` | 示意 · `caveat-k` | 界限 | The limit |
+| `value-40` | 示意 · `caveat-d` | Context 攒得多，不等于智能自己会长。信息质量、结构是否准确、时效、权限，以及 Agent 用不用得上，决定最终效果。这些正是 GSC 要解决的技术问题。 | More context does not make intelligence grow by itself. Information quality, structural accuracy, freshness, permissions, and whether an agent can actually use it decide the outcome. Those are the technical problems GSC has to solve. |
 
-## 05 · 工作台
-
-| 编号 | 位置 | 中文 | English |
-|---|---|---|---|
-| `where-01` | `eyebrow` | 05 / 你在哪工作 | 05 / Where you work |
-| `where-02` | `h2` | 四个数， ⏎ 每天看一眼。 | Four numbers, ⏎ once a day. |
-| `where-03` | `section-sub` | 这些数来自你自己的库，不是行业均值。 | They come from your own library, not an industry average. |
-| `where-04` | 示意 · `kpi-n` | 10 | 10 |
-| `where-05` | 示意 · `kpi-l` | 等你拍板 | Waiting on you |
-| `where-06` | 示意 · `kpi-f` | 确认后才生效 | Takes effect once you accept |
-| `where-07` | 示意 · `kpi-n` | 5 | 5 |
-| `where-08` | 示意 · `kpi-l` | 推进中 Cluster | Clusters in motion |
-| `where-09` | 示意 · `kpi-f` | 7/9 问题已答 | 7/9 questions answered |
-| `where-10` | 示意 · `kpi-n` | 33 | 33 |
-| `where-11` | 示意 · `kpi-l` | 已沉淀事实与资产 | Facts and assets |
-| `where-12` | 示意 · `kpi-f` | 含云图 1 · 草稿 3 | 1 map · 3 drafts |
-| `where-13` | 示意 · `kpi-n` | +24 | +24 |
-| `where-14` | 示意 · `kpi-l` | 近 24h 新增 | New in 24h |
-| `where-15` | 示意 · `kpi-f` | 在线 2/3 来源 | 2/3 sources online |
-| `where-16` | `mono` | clusters | clusters |
-| `where-17` | `img alt` | Cluster 库：四张染色卡片 | Cluster library: four tinted cards |
-| `where-18` | 示意 · `shot-cap` | CLUSTERS | CLUSTERS |
-| `where-19` | `mono` | overview | overview |
-| `where-20` | `img alt` | 工作台总览：四个数与三张分析卡 | Workspace overview: four numbers and three analysis cards |
-| `where-21` | 示意 · `shot-cap` | OVERVIEW | OVERVIEW |
-| `where-22` | `mono` | chat | chat |
-| `where-23` | `img alt` | 对话与提案：三步计划与提案卡 | Chat and proposal: a three-step plan and a proposal card |
-| `where-24` | 示意 · `shot-cap` | CHAT | CHAT |
-
-## 06 · 谁能用
+## 05 · 如何运作
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `who-01` | `eyebrow` | 06 / 谁能用 | 06 / Who can use it |
-| `who-02` | `h2` | 谁接进来都行， ⏎ 读的是同一份。 | Anyone can connect. ⏎ They all read the same copy. |
-| `who-03` | `section-sub` | 写一次配置，重启一次宿主，它就知道你是谁。 | Write the config once, restart the host once, and it knows who you are. |
+| `how-01` | `eyebrow` | 05 / HOW IT WORKS | 05 / HOW IT WORKS |
+| `how-02` | `h2` | 信息进入 GSC， ⏎ Context 在其中形成。 | Information enters. ⏎ Context takes shape. |
+| `how-03` | `p` | GSC 不试图把所有信息变成一段摘要。它保留信息的来源与关系，并在此基础上组织 Context。 | GSC doesn't try to turn everything into a single summary. It preserves sources and relationships, and organizes context on top of them. |
+| `how-04` | `p` | 需要使用时，再把相关部分提供给对应的 Agent。 | When something is needed, the relevant part is made available to the agent that needs it. |
+| `how-05` | `mono` | 01 — Capture | 01 — Capture |
+| `how-06` | `h3` | 引入信息 | Bring information in |
+| `how-07` | `p` | 从工作发生的地方取回，不再手动维护一个库。 | From where work happens — not a library you maintain by hand. |
+| `how-08` | `mono` | 02 — Organize | 02 — Organize |
+| `how-09` | `h3` | 组织 Context | Build context |
+| `how-10` | `p` | 整理成 Context，连上关系，记下来源。 | Contexts, relationships, sources you can trace. |
+| `how-11` | `mono` | 03 — Retrieve & Share | 03 — Retrieve & Share |
+| `how-12` | `h3` | 按需取用并共享 | Make it available |
+| `how-13` | `p` | 按需取出，在授权范围内交给已连接的系统。 | Hand the right part to connected systems, within permissions. |
+| `how-14` | 示意 · `rail-k` | 概念示意 · 数据流 | Concept diagram · data flow |
+| `how-15` | 示意 · `rail-n` | Information Sources | Information Sources |
+| `how-16` | 示意 · `rail-d` | 对话 · 文档 · 代码 | Conversations · documents · code |
+| `how-17` | 示意 · `rail-n` | Context | Context |
+| `how-18` | 示意 · `rail-d` | 按主题聚到一起 | Grouped by subject |
+| `how-19` | 示意 · `rail-n` | Relationships | Relationships |
+| `how-20` | 示意 · `rail-d` | 材料之间的边 | Edges between material |
+| `how-21` | 示意 · `rail-n` | Evidence | Evidence |
+| `how-22` | 示意 · `rail-d` | 出处与原文位置 | Source and position |
+| `how-23` | 示意 · `rail-n` | Agent Access | Agent Access |
+| `how-24` | 示意 · `rail-d` | 授权范围内的读取 | Reads within permissions |
+| `how-25` | `section-note` | 不是让 Agent 记住更多，而是让它们能够使用已经存在的 Context。 | Not about making agents remember more. About giving them access to the context that already exists. |
+
+## 06 · 工作空间
+
+| 编号 | 位置 | 中文 | English |
+|---|---|---|---|
+| `where-01` | `eyebrow` | 06 / THE WORKSPACE | 06 / THE WORKSPACE |
+| `where-02` | `h2` | Context 不应该 ⏎ 是一个黑箱。 | Context shouldn't ⏎ be a black box. |
+| `where-03` | `lede` | 信息从哪里来、怎么被组织、正被哪些 Context 用到，都能看见，而不是交给一个查不了的系统。 | Where information came from, how it is organized, which contexts use it — visible, not buried in a system you cannot inspect. |
+| `where-04` | `mono` | contexts | contexts |
+| `where-05` | `img alt` | Contexts 视图：按项目分组的 Context 卡片 | Contexts view: context cards grouped by project |
+| `where-06` | `view-cap` | Context Overview | Context Overview |
+| `where-07` | `view-t` | Contexts | Contexts |
+| `where-08` | `view-d` | 按主题、项目或用途组织信息。 | Organize information by subject, project, or purpose. |
+| `where-09` | `mono` | overview | overview |
+| `where-10` | `img alt` | 工作空间总览：入口、最近材料与待确认项 | Workspace overview: entry points, recent material and items awaiting confirmation |
+| `where-11` | `view-cap` | Source Explorer | Source Explorer |
+| `where-12` | `view-t` | Sources | Sources |
+| `where-13` | `view-d` | 查看信息的原始来源与引用位置。 | Inspect original sources and their references. |
+| `where-14` | 示意 · `mini-k` | Personal Model · 示意 | Personal Model · demo |
+| `where-15` | `span` | 目标 | Goals |
+| `where-16` | `b` | 把 GSC 做成基础设施 | Make GSC infrastructure |
+| `where-17` | `span` | 偏好 | Preferences |
+| `where-18` | `b` | 先看依据，再看结论 | Evidence first, then the claim |
+| `where-19` | `span` | 边界 | Boundaries |
+| `where-20` | `b` | 不替我做决定 | Don't decide for me |
+| `where-21` | `span` | 依据 | Evidence |
+| `where-22` | `b` | 每条都能回到原文 | Every line traces back |
+| `where-23` | `view-cap` | Personal Model | Personal Model |
+| `where-24` | `view-t` | Personal Model | Personal Model |
+| `where-25` | `view-d` | 看这份理解，直接改掉不对的。 | Read it, correct what's wrong. |
+| `where-26` | 示意 · `mini-k` | Agent Access · 示意 | Agent Access · demo |
+| `where-27` | `span` | Codex | Codex |
+| `where-28` | `b` | 读 5 个 Context · 可提提案 | 5 contexts · can propose |
+| `where-29` | `span` | opencode | opencode |
+| `where-30` | `b` | 读 2 个 Context | 2 contexts |
+| `where-31` | `span` | Claude Code | Claude Code |
+| `where-32` | `b` | 只读 | read only |
+| `where-33` | `span` | 待接入 | Next agent |
+| `where-34` | `b` | 新 Agent 走同一份配置 | same config, same copy |
+| `where-35` | `view-cap` | Agent Access | Agent Access |
+| `where-36` | `view-t` | Agents & Access | Agents & Access |
+| `where-37` | `view-d` | 每个 Agent 能读到哪一部分。 | Which slice each agent can read. |
+
+## 07 · 接入
+
+| 编号 | 位置 | 中文 | English |
+|---|---|---|---|
+| `who-01` | `eyebrow` | 07 / INTEGRATIONS | 07 / INTEGRATIONS |
+| `who-02` | `h2` | 连接你正在 ⏎ 使用的 Agent。 | Connect the agents ⏎ you already use. |
+| `who-03` | `lede` | 不用换工作环境。支持的 Agent 和应用通过统一的接入方式，读同一个 GSC。 | No need to change your workflow. Supported agents and applications read the same GSC through shared interfaces. |
 | `who-04` | `card-title` | MCP | MCP |
-| `who-05` | `card-desc` | 写进 mcp.json，重启宿主就能用。11 个工具：读随便读，写只落成提案。 | Drop it into mcp.json and restart the host. 11 tools: read freely, write only as a proposal. |
+| `who-05` | `card-desc` | 通过 MCP，把 GSC 接入支持 MCP 的 Agent。 | Connect GSC to MCP-compatible agents. |
 | `who-06` | `mono` | mcp.json | mcp.json |
 | `who-07` | 示意 · `paper-key` | "gsc" | "gsc" |
 | `who-08` | 示意 · `paper-key` | "command" | "command" |
@@ -235,8 +257,8 @@
 | `who-11` | 示意 · `paper-val` | --host | --host |
 | `who-12` | 示意 · `paper-line` | 11 tools registered | 11 tools registered |
 | `who-13` | 示意 · `paper-line` | write mode: proposal only | write mode: proposal only |
-| `who-14` | `card-title` | HTTP | HTTP |
-| `who-15` | `card-desc` | 任何语言都能接。读是 GET，写是一个等你确认的提案。 | Any language can call it. A read is a GET; a write is a proposal waiting for you. |
+| `who-14` | `card-title` | HTTP API | HTTP API |
+| `who-15` | `card-desc` | 通过 HTTP API，把 Context 集成到你自己的系统。 | Integrate GSC into your own applications and systems. |
 | `who-16` | `mono` | api.md | api.md |
 | `who-17` | 示意 · `paper-line` | /api/v1/items | /api/v1/items |
 | `who-18` | 示意 · `paper-method` | GET | GET |
@@ -248,33 +270,27 @@
 | `who-24` | 示意 · `paper-dim` | 200 | 200 |
 | `who-25` | 示意 · `paper-dim` | 401 | 401 |
 | `who-26` | 示意 · `paper-val` | token required | token required |
-| `who-27` | `card-title` | 宿主插件 | Host plugins |
-| `who-28` | `card-desc` | Codex、opencode、WorkBuddy、Claude Code：收尾推一条，开工先读回。 | Codex, opencode, WorkBuddy, Claude Code: push a line at wrap-up, read it back at kickoff. |
+| `who-27` | `card-title` | CLI & Tools | CLI & Tools |
+| `who-28` | `card-desc` | 在终端与自动化里用 GSC：收尾推一条，开工读回来。 | In the terminal and in automation: push at wrap-up, read at kickoff. |
 | `who-29` | `mono` | sync.sh | sync.sh |
 | `who-30` | 示意 · `paper-dim` | # 收尾 | # wrap-up |
-| `who-31` | 示意 · `paper-line` | gsc sync-context clu_7f3 | gsc sync-context clu_7f3 |
-| `who-32` | 示意 · `paper-val` | --cluster | --cluster |
+| `who-31` | 示意 · `paper-line` | gsc sync-context ctx_7f3 | gsc sync-context ctx_7f3 |
+| `who-32` | 示意 · `paper-val` | --context | --context |
 | `who-33` | 示意 · `paper-dim` | # 开工 | # kickoff |
 | `who-34` | 示意 · `paper-line` | 已推送 3 条 · 12:04 | Pushed 3 items · 12:04 |
-| `who-35` | 示意 · `paper-line` | 下次开工自动读回 | Read back at the next start |
+| `who-35` | 示意 · `paper-line` | 下次开工读回来 | Read back at the next start |
+| `who-36` | `section-note` | 一个基础，多种接入方式。 | One foundation. Multiple ways to connect. |
 
-## 07 · 带走
+## 08 · 收束
 
 | 编号 | 位置 | 中文 | English |
 |---|---|---|---|
-| `close-01` | `eyebrow` | 07 / 带走 | 07 / Take it with you |
-| `close-02` | `closing-title` | 你的人和世界， ⏎ 只描述一次。 | You and your world, ⏎ described once. |
-| `close-03` | `section-sub` | 换 Agent 的那天，你不用从头讲。 | The day you switch agents, you don't start over. |
-| `close-04` | `mono` | CONTEXT PASSPORT | CONTEXT PASSPORT |
-| `close-05` | `mono` | 2026-12-07 | 2026-12-07 |
-| `close-06` | `span` | 你 | You |
-| `close-07` | `b` | 背景、偏好、在做什么 | Background, preferences, current work |
-| `close-08` | `span` | 你的工作 | Your work |
-| `close-09` | `b` | 5 个项目 · 33 条已确认事实 | 5 projects · 33 confirmed facts |
-| `close-10` | `span` | 你的世界 | Your world |
-| `close-11` | `b` | 23 份材料 · 每条都能追到来源 | 23 sources, each one traceable |
-| `close-12` | `btn` | 导出这一份 | Export this one |
-| `close-13` | `mono` | 一个文件，不是一个账号 | A file, not an account |
+| `close-01` | `eyebrow` | 08 / GET STARTED | 08 / GET STARTED |
+| `close-02` | `closing-title` | 为你的信息， ⏎ 建立一层共同的基础。 | Give your information ⏎ a shared foundation. |
+| `close-03` | `section-sub` | 从你已经拥有的信息开始。逐步建立 Context，让它在你的工作与 Agent 之间持续发挥作用。 | Start with the information you already have. Build your context over time, and make it available across your work and agents. |
+| `close-04` | `btn` | 开始使用 | Get Started |
+| `close-05` | `btn` | 查看文档 | Read Documentation |
+| `close-06` | `close-state` | GSC · Global Shared Context · Context should outlive conversations. | GSC · Global Shared Context · Context should outlive conversations. |
 
 ## 页脚
 
@@ -282,18 +298,13 @@
 |---|---|---|---|
 | `footer-01` | `img alt` | GSC | GSC |
 | `footer-02` | `mono` | Global Shared Context | Global Shared Context |
-| `footer-03` | `a` | 问题 | Problem |
+| `footer-03` | `a` | 为什么需要 | Why GSC |
 | `footer-04` | `a` | 基础设施 | Infrastructure |
-| `footer-05` | `a` | 怎么运转 | How it works |
-| `footer-06` | `a` | 工作台 | Workspace |
-| `footer-07` | `a` | 谁能用 | Who |
-| `footer-08` | `footer-meta` | © 2026 GSC | © 2026 GSC |
-
-## 待团队确认
-
-1. **工作台四个数是示例值**（`where-04`…`where-15`）。页面只在副标写了「来自你自己的库」，没有「示例」字样。要不要在数字旁标「示例」？
-2. **Passport 日期写死** 为 `2026-12-07`（`close-05`）。改成动态日期，还是去掉？
-3. **英文页的截屏仍是中文界面**（`top-07`、`where-17`、`where-20`、`where-23`、`how-10`）。等英文构建出来再换图，这一版先沿用。
+| `footer-05` | `a` | 为什么重要 | Why It Matters |
+| `footer-06` | `a` | 如何运作 | How It Works |
+| `footer-07` | `a` | 工作空间 | Workspace |
+| `footer-08` | `a` | 接入 | Integrations |
+| `footer-09` | `footer-meta` | 一个为人类与 Agent 共享的 Context Foundation。 ⏎ © 2026 GSC | A shared context foundation for humans and agents. ⏎ © 2026 GSC |
 
 ---
-共 224 条 × 2 语言。抽取方式：CDP 读取渲染后 DOM，与页面实际显示一致。
+共 236 条 × 2 语言。抽取：CDP 读渲染后 DOM，与页面实际显示一致。

@@ -1252,3 +1252,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 补齐 `.drift` / `.principles` / `.how-grid` / `.stages` / `.rail` / `.views` / `.mini` / `.sheet-body` / `.sheet-tags` / `.close-actions` 样式（此前缺失，页面是裸排）。
 - 响应式：1024 以下三列转单列；860 以下纸边加宽到 84%。
 - 验证：文案 224 → 195 条/页；中英 1440/390 截图 0 JS 错误 / 0 横向溢出。
+
+## 2026-12-09 · 「为什么重要」段（D-151）
+
+- 新增 `#value`：`Without / With GSC` 对照（`.compare` / `.ech`，窄屏箭头转 90° 并上下堆叠）+
+  五级阶梯（`.ladder`，1024 两列、860 单列）+ 界限说明（`.caveat`）。
+- 编号顺延 04–08；中英导航各加一项（六项，1440 单行）。
+- 截图脚本新增 desktop-value / en-value / mobile-value。
+- 文案快照重新生成：236 条 × 2 语言（`docs/site-copy/`）。
+- 验证：1440 / 814 / 390 三档，0 JS 错误 / 0 横向溢出 / 0 图片失败；中英条目数逐段一致。
+- 待定：首屏主标题是否改为 `Make intelligence cumulative.` 等四个候选之一（PROPOSED，未实施）。

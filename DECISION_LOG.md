@@ -2132,3 +2132,24 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   否则纸边会悬空；`field.js` 里的 reveal 目标已同步到 `.drift > li` / `.principles > li` / `.views > li`。
 - **Related:** `site/index.html` · `site/en/index.html` · `site/styles.css`（`.section` / `.lede` / `.drift` / `.principles` / `.rail` / `.views` / `.mini`）。
 - **Status:** `DECIDED` — 2026-12-08。中英两版各 195 条文案，1440/390 截图 0 JS 错误 / 0 横向溢出。
+
+## D-151 — 新增「为什么重要」段：从基础设施升级到能力叙事（2026-12-09）
+
+- **Decision:** 在 `#infra` 与「如何运作」之间插 `#value`（04 / WHY IT MATTERS），把叙事从「我们做了什么」抬到「为什么值得存在」。
+  三段结构，全部是官网第一次出现的内容：
+  ① **对照**：`Without GSC`（A/B/C 各自一个 Context Window，虚线框、弱化）→ 箭头 → `With GSC`（A/B/C 共用一个
+  Context Foundation，底座条 + `Persistent · Structured · Connected · Accessible`）；
+  ② **五级阶梯**：Continuity / Accumulation / Coordination / Capability Expansion / Human Augmentation，五列，英文名走衬线；
+  ③ **界限**：明确写「Context 攒得多，不等于智能自己会长」，把信息质量、结构准确、时效、权限、Agent 会不会用列为 GSC 的技术问题。
+- **Reasoning:** 上一版通篇在讲「怎么保存、怎么共享」，那是能力，不是价值。创始人指出真正的上限提升在五个层次，
+  其中 04 与 05（系统能力、人的能力）才是官网该说的话。所以这一段不新增功能，只新增「为什么」。
+- **Alternatives:** ① 把五级塞进现有 infra 的右侧面板（否决：会和四层混淆，四层是技术栈、五级是效果）；
+  ② 只写 01–03，不写 Capacity Expansion / Human Augmentation（否决：那两条正是「不止是记忆工具」的关键）；
+  ③ 换掉首屏主标题为 `Make intelligence cumulative`（**未采纳**：指导原文给了四个候选并称「更倾向」，但没定稿。
+  按 AGENTS.md「不把 PROPOSED 当 DECIDED 实施」，主标题保持 `Make Context Infrastructure.`，四个候选记在 KNOWN_ISSUES 里待定）。
+- **Consequences:** 段落编号顺延（04 价值 / 05 运作 / 06 工作空间 / 07 接入 / 08 收束）；中英导航加「为什么重要 / Why It Matters」
+  变六项，1440 仍单行；`#value` 在本轮之前不存在，所有截图脚本新增 desktop-value / en-value / mobile-value。
+- **Honesty:** 五级阶梯写成「能力/效果」不写成「已实现特性」；界限段落保留，不删。
+- **Related:** `site/index.html` · `site/en/index.html` · `site/styles.css`（`.compare` / `.ech` / `.ladder` / `.caveat`）·
+  `scripts/shot-site-v3.mjs` · `docs/site-copy/SITE_COPY_CURRENT.md`（236 条）· D-149/D-150。
+- **Status:** `DECIDED` — 2026-12-09。中英 236 条文案对齐；1440/390 截图 0 JS 错误 / 0 横向溢出。
