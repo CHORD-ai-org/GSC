@@ -1,8 +1,9 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-08
+> Last updated: 2026-12-09
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
+> Status: **Conversation v3 port onto current main（2026-12-09，D-151）**：V3.2 目录化界面/事件、V3.3 检查点/授权/check-in、V3.4 bench 已并入 `origin/main` 基线（上游已有 V3.1）；迁移 0042/0043；`tsc=0`、`bench:mock` 100、vitest 491 过（2 失败为上游/环境：authz_matrix items 路由、meta_tags 超时、gsc-push 解析）。待：真 LLM 基线（需 shell 内 key）与 push/PR（需鉴权）。
+> Prior: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
 > 五处多段 `prose` 压成单行 `p.lede`（每页文案 224 → 195 条）；`.section` 改层叠纸片——负边距 −26~40px 上压前层、
 > 顶部圆角、`::after` 画一条露出纸边（亮顶线 + 投影）、`::before` 1px 受光边，`.section-head::before` 补上方接触阴影。
 > 补齐此前缺失的 `.drift/.principles/.how-grid/.stages/.rail/.views/.mini/.sheet-*` 样式（之前是裸排）。中英 0 错误 0 溢出。

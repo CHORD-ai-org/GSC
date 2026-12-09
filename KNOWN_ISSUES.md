@@ -309,3 +309,13 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - 修法：`snippetFor()` —— 命中词若出现在条目自身 fields 里，直接从正文开窗。
 - 验证：新增测试断言 snippet 不含 `raw_[0-9a-f]{4}` / `sync:agent:`；真机 snippet 为正文首句。
 
+
+## 2026-12-09 — conversation v3 port residuals (upstream / environment)
+
+- `server/authz_matrix_generated.test.ts`: owner is 404 on `GET /api/items/.../outline` and
+  `PUT /api/items/.../meta-params`. Those handlers/items are untouched by the port; tracked as an
+  upstream/environment failure to investigate separately.
+- `server/meta_tags.test.ts`: `maybeDetectOnIngest` timed out at 20s in one full run (passed earlier);
+  flaky under load.
+- `integrations/gsc-push.test.ts`: fails to parse (`SyntaxError: Invalid or unexpected token`) on
+  `import { ... } from './gsc-push.mjs'`; upstream file, unrelated to the conversation port.

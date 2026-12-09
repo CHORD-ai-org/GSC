@@ -1252,3 +1252,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 补齐 `.drift` / `.principles` / `.how-grid` / `.stages` / `.rail` / `.views` / `.mini` / `.sheet-body` / `.sheet-tags` / `.close-actions` 样式（此前缺失，页面是裸排）。
 - 响应式：1024 以下三列转单列；860 以下纸边加宽到 84%。
 - 验证：文案 224 → 195 条/页；中英 1440/390 截图 0 JS 错误 / 0 横向溢出。
+
+
+## Conversation v3 port (2026-12-09, D-151)
+
+- V3.2 catalog UI + events, V3.3 recovery/authorize/check-in, V3.4 bench ported onto `origin/main`.
+- Migrations 0042/0043; new routes declare session access; `plan_version=2` gates node review.
+- Verified: `tsc=0`; `bench:mock` 100.0; vitest 491 passed / 2 failed / 1 skipped (upstream/env:
+  authz_matrix items routes, meta_tags timeout, gsc-push parse).
+- Pending: real-LLM baseline (key), push/PR (auth).

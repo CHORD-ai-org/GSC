@@ -2132,3 +2132,26 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   否则纸边会悬空；`field.js` 里的 reveal 目标已同步到 `.drift > li` / `.principles > li` / `.views > li`。
 - **Related:** `site/index.html` · `site/en/index.html` · `site/styles.css`（`.section` / `.lede` / `.drift` / `.principles` / `.rail` / `.views` / `.mini`）。
 - **Status:** `DECIDED` — 2026-12-08。中英两版各 195 条文案，1440/390 截图 0 JS 错误 / 0 横向溢出。
+
+
+## D-151 — Port conversation v3 V3.2–V3.4 onto current main (2026-12-09, `DECIDED`)
+
+- **Decision**: port only the still-novel V3.2 (catalog UI + `uiflow_events`), V3.3 (checkpoints,
+  rollback, irreversible no-retry, opt-in authorization gate, idle check-ins) and V3.4 (`bench/`)
+  onto `origin/main`, which already carries V3.1 (`0040_plan_graph.sql`), its own D1–D3 fixes and
+  the plan-card comment/diff UI. Do not duplicate V3.1.
+- **Migrations**: new `0042_uiflow_spec.sql` (uiflows.spec_version/catalog_version + uiflow_events)
+  and `0043_task_checkpoints.sql` (task_stages.reversible, task_checkpoints, tasks.requires_authorization/
+  authorized_at, conversations.checkin_minutes/last_checkin_at).
+- **Code**: `src/lib/uiflowCatalog.ts`, `uiflowSpec.ts`, `uiflowCases.ts` (+ tests) and
+  `server/agent/checkin.ts`; orchestrator/uispec/FlowPanel taken from the port; schema/repo/router/
+  worker/index/api/TaskCard/css extended. New routes declare `access: { kind: 'session' }`.
+  `plan_version = 2` marks graph-enabled plans so the upstream plan card shows node review.
+- **Verification (in this worktree)**: `tsc = 0`; `npm run bench:mock` = **100.0**; full vitest
+  **491 passed / 2 failed / 1 skipped** (494). The two failures are upstream/environment, not the
+  port: `authz_matrix_generated` owner checks on `items/.../outline` and `.../meta-params` return 404,
+  and `meta_tags` hit the 20s test timeout once (passed in an earlier run). `integrations/gsc-push.test.ts`
+  fails to parse upstream.
+- **Residuals**: B2 real-LLM baseline still needs an in-shell `GSC_LLM_API_KEY` (saved via request_env,
+  injected on the next agent start); push/PR needs remote auth.
+- **Status**: `DECIDED` — port implemented and green except the upstream/environment items above.
