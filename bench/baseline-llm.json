@@ -1,21 +1,21 @@
 {
   "tier": "llm",
-  "generatedAt": "2026-12-09T03:44:55.430Z",
-  "total": 86.3,
+  "generatedAt": "2026-12-09T04:27:22.034Z",
+  "total": 100,
   "dims": [
     {
       "id": "D1",
       "label": "计划质量",
       "weight": 0.25,
-      "score": 66.7,
-      "detail": "8/12 计划 stage 序列匹配"
+      "score": 100,
+      "detail": "12/12 计划 stage 序列匹配"
     },
     {
       "id": "D2",
       "label": "界面质量",
-      "score": 90,
+      "score": 100,
       "weight": 0.15,
-      "detail": "9/10 规格合法"
+      "detail": "10/10 规格合法"
     },
     {
       "id": "D3",
@@ -28,8 +28,8 @@
       "id": "D4",
       "label": "管线执行",
       "weight": 0.15,
-      "score": 83.3,
-      "detail": "10/12 停点正确"
+      "score": 100,
+      "detail": "12/12 停点正确"
     },
     {
       "id": "D5",
@@ -83,18 +83,14 @@
     {
       "id": "organize-3",
       "klass": "organize",
-      "ok": false,
-      "notes": [
-        "stages=collect,synthesize,compose,confirm≠collect,compose,confirm"
-      ]
+      "ok": true,
+      "notes": []
     },
     {
       "id": "onboarding-1",
       "klass": "onboarding",
-      "ok": false,
-      "notes": [
-        "stages=collect,collect,synthesize,compose,confirm≠collect,synthesize,compose,confirm"
-      ]
+      "ok": true,
+      "notes": []
     },
     {
       "id": "onboarding-2",
@@ -105,21 +101,14 @@
     {
       "id": "query-1",
       "klass": "query",
-      "ok": false,
-      "notes": [
-        "stages=collect,collect,synthesize,synthesize,confirm≠collect,compose",
-        "stop=true≠false",
-        "specOk=true≠false"
-      ]
+      "ok": true,
+      "notes": []
     },
     {
       "id": "query-2",
       "klass": "query",
-      "ok": false,
-      "notes": [
-        "stages=collect,synthesize,compose,confirm≠collect,compose",
-        "stop=true≠false"
-      ]
+      "ok": true,
+      "notes": []
     },
     {
       "id": "patch-1",

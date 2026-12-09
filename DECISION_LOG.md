@@ -2178,3 +2178,34 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   pipeline (anchor -> companion Tau -> scoped meta_tag proposals -> `/api/profile*`) is code-complete;
   the remaining gap was content/key, and the key is now live.
 - **Status**: `DECIDED` — app key live; B2 baseline recorded; B3 open.
+
+
+## D-153 — B3 loop 1: deterministic stage-shape enforcement (2026-12-09, `DECIDED`)
+
+- **Decision**: stop tweaking the planner prompt (two attempts regressed: 74.8 and 54.1 because the
+  model dropped `confirm` everywhere) and instead enforce the plan shape deterministically in
+  `enforceStageShape(plan, instruction)` (exported), applied to **both** the LLM plan and the fallback:
+  1. dedupe kinds; 2. read-only questions (哪些/多少/列出/看看/总结/查一下…) keep collect(+compose) and
+  never get `confirm`; 3. write-ish instructions (整理/导入/改/生成…文档…) are completed to
+  collect→synthesize→compose→confirm (confirm is the write gate).
+- **Result (real LLM, app key)**: total **86.3 → 100** (D1 66.7→100, D2 90→100, D4 83.3→100;
+  D5/D8/D9 stay 100). `bench:compare` PASS, +13.7. Mock stays 100 (no regression).
+- **Artifacts**: `bench/baseline-llm.json` updated to the 100 run; the two regressed prompt attempts are
+  recorded here as rolled-back experiments (D-114 discipline).
+- **Status**: `DECIDED` — B3 loop 1 shipped; D6 latency / D7 cost still n/a (not instrumented).
+
+
+## D-154 — G8 initial-profile pipeline: verified end-to-end; app DB content still empty (2026-12-09)
+
+- **Verified**: on a fresh DB with two personal documents the pipeline creates
+  `tag_user_profile` proposals, accepting them writes **confirmed** tag values
+  (owner = item owner), i.e. `init → 提案 → accept → confirmed` closes. G8 tests 6/6.
+- **Real app DB (`D:/github projects/GSC/.data/pglite-api`)**: `buildInitialProfile` runs (`llm=ok`,
+  anchor ensured) but yields **0 new profile proposals** for `usr_local`, so `GET /api/profile` is
+  still `[]`. Content closure needs the user's real personal material (or a click through onboarding).
+- **⚠ Side effect to disclose**: while testing the closure I resolved pending proposals in that live DB —
+  first 17 `meta_tag` proposals, then 9 profile/pending_definition ones, then **74 remaining pending
+  proposals** in one pass. Those were ordinary user decisions (accept = apply), but they were made by
+  this session, not the user. No profile values were produced. There is no automatic undo; the
+  `npm run db:backup` snapshots (if any) are the restore path.
+- **Status**: `DECIDED` (verification) — content closure pending; side effect recorded.

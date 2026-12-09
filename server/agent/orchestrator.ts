@@ -108,29 +108,48 @@ function semanticTitle(instruction: string): string {
 }
 
 /** 默认四段管线（无 LLM / 计划违约时的确定性回退）：带 phase 与一句假设，保证计划图非空。 */
+const DEFAULT_STAGE_SPEC: Record<'collect' | 'synthesize' | 'compose' | 'confirm', PlanStage> = {
+  collect: { kind: 'collect', name: '查找数据', steps: ['按指令关键词检索条目'], phase: '收集', assumption: '按指令关键词能检索到相关条目', acceptance: '至少命中 1 条相关条目' },
+  synthesize: { kind: 'synthesize', name: '分析融合', steps: ['生成命名/归类提案'], phase: '整理', assumption: '现有条目足以生成命名与归类建议', acceptance: '产出可裁决的提案集' },
+  compose: { kind: 'compose', name: '撰写计划', steps: ['组装条目草稿'], phase: '整理', assumption: '命中的条目可组装成一份短草稿', acceptance: '草稿可读且可回指来源条目' },
+  confirm: { kind: 'confirm', name: 'Onboarding', steps: ['Information Review', 'Structured Data Preparation', 'User Confirmation Before Write'], phase: '写入', assumption: '用户会提供或确认关键信息', acceptance: '用户确认后写入提案落库' },
+};
+
+function defaultStage(kind: PlanStage['kind']): PlanStage {
+  return { ...DEFAULT_STAGE_SPEC[kind], steps: [...(DEFAULT_STAGE_SPEC[kind].steps ?? [])] };
+}
+
 function defaultPipeline(instruction: string): Plan {
   return {
     title: semanticTitle(instruction),
     goal: instruction,
-    stages: [
-      {
-        kind: 'collect', name: '查找数据', steps: ['按指令关键词检索条目'],
-        phase: '收集', assumption: '按指令关键词能检索到相关条目', acceptance: '至少命中 1 条相关条目',
-      },
-      {
-        kind: 'synthesize', name: '分析融合', steps: ['生成命名/归类提案'],
-        phase: '整理', assumption: '现有条目足以生成命名与归类建议', acceptance: '产出可裁决的提案集',
-      },
-      {
-        kind: 'compose', name: '撰写计划', steps: ['组装条目草稿'],
-        phase: '整理', assumption: '命中的条目可组装成一份短草稿', acceptance: '草稿可读且可回指来源条目',
-      },
-      {
-        kind: 'confirm', name: 'Onboarding', steps: ['Information Review', 'Structured Data Preparation', 'User Confirmation Before Write'],
-        phase: '写入', assumption: '用户会提供或确认关键信息', acceptance: '用户确认后写入提案落库',
-      },
-    ],
+    stages: (['collect', 'synthesize', 'compose', 'confirm'] as const).map(defaultStage),
   };
+}
+
+const READONLY_RE = /(哪些|多少|列出|看看|总结|查一下|查一查|有什么|检索|搜索一下)/;
+const WRITE_RE = /(整理|归置|导入|入库|录入|更新|补充|改|归入|生成.*(文档|文件夹|计划|界面)|上线)/;
+
+/**
+ * B3 确定性整形（D-153）：不靠提示词碰运气，把「计划形状」收敛到产品约定——
+ *  1) 去重：每种 kind 至多一次；
+ *  2) 只读提问（哪些/多少/列出/看看…）→ 只留 collect（+ compose），**不加 confirm**（无写入）；
+ *  3) 写入型指令（整理/导入/改…）→ 补齐 collect→synthesize→compose→confirm 四段（confirm 是写闸门）。
+ * 其它指令不改写（边界输入交给模型原样）。
+ */
+export function enforceStageShape(plan: Plan, instruction: string): Plan {
+  const seen = new Set<string>();
+  let stages = plan.stages.filter((s) => (seen.has(s.kind) ? false : (seen.add(s.kind), true)));
+
+  const readonly = !WRITE_RE.test(instruction) && READONLY_RE.test(instruction);
+  if (readonly) {
+    stages = stages.filter((s) => s.kind === 'collect' || s.kind === 'compose');
+    if (!stages.some((s) => s.kind === 'collect')) stages.unshift(defaultStage('collect'));
+  } else if (WRITE_RE.test(instruction)) {
+    const byKind = new Map(stages.map((s) => [s.kind, s]));
+    stages = (['collect', 'synthesize', 'compose', 'confirm'] as const).map((k) => byKind.get(k) ?? defaultStage(k));
+  }
+  return { ...plan, stages: stages.slice(0, 6) };
 }
 
 async function generatePlan(config: Config, instruction: string, ctx: RunCtx): Promise<{ plan: Plan; fallback: boolean }> {
@@ -150,11 +169,11 @@ async function generatePlan(config: Config, instruction: string, ctx: RunCtx): P
   ];
   try {
     const plan = await structuredCall(config, messages, { validate: validatePlan, repair: 1, fetchImpl: ctx.fetchImpl });
-    return { plan, fallback: false };
+    return { plan: enforceStageShape(plan, instruction), fallback: false };
   } catch (e) {
     // 任何失败（违约/LLM 不可用）都回退默认管线——不静默（note 明示），不阻塞任务
     console.error('[orchestrator] plan generation fell back:', e instanceof Error ? e.message : e);
-    return { plan: defaultPipeline(instruction), fallback: true };
+    return { plan: enforceStageShape(defaultPipeline(instruction), instruction), fallback: true };
   }
 }
 

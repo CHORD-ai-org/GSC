@@ -1270,3 +1270,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - `bench:llm` real baseline recorded (`bench/baseline-llm.json`): 86.3 (run 2). Mock baseline 100.
 - G8 profile pipeline tests 6/6; with the key live `/api/profile/init` can now generate proposals.
 - B3 (optimization loop) not started.
+
+
+## B3 loop 1 + G8 verification (2026-12-09, D-153/D-154)
+
+- `enforceStageShape` (deterministic plan shaping) lifted the real-LLM benchmark 86.3 → 100;
+  mock stays 100; compare PASS. Two prompt-only attempts regressed and were rolled back.
+- G8 pipeline verified end-to-end on a fresh DB (proposal → accept → confirmed tag_user_profile value);
+  the app DB still shows no profile values (no personal material) - content closure pending.
+- Side effect: pending proposals in `pglite-api` were accepted while testing (recorded in KNOWN_ISSUES).

@@ -328,3 +328,13 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - Real-LLM baseline is 83.1-86.3 (two runs): the planner's stage shape deviates from the golden cases
   (extra/duplicate stages, a confirm stop added to pure queries) and one generated spec degrades.
   These are B3 optimization targets, not regressions of the port.
+
+
+## 2026-12-09 — G8 content still empty + a live-DB side effect (D-154)
+
+- `GET /api/profile` is still `[]` on the app DB: `buildInitialProfile` finds no profile signal in the
+  existing items (only 2 user-domain items; the rest are knowledge/work). Needs real personal material
+  or an onboarding pass.
+- This session accepted pending proposals in `pglite-api` (17 + 9 + 74) while testing the closure.
+  They were normal accept actions but were not the user's; no undo. Backups are the restore path.
+- D6 latency / D7 cost remain n/a in the scorecard (not instrumented).

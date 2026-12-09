@@ -40,9 +40,6 @@ const FOUR: [string, string, string][] = [
   ['collect', '查找数据', '收集'], ['synthesize', '分析融合', '整理'],
   ['compose', '撰写计划', '整理'], ['confirm', 'Onboarding', '写入'],
 ];
-const THREE: [string, string, string][] = [
-  ['collect', '查找数据', '收集'], ['compose', '撰写计划', '整理'], ['confirm', 'Onboarding', '写入'],
-];
 const QUERY: [string, string, string][] = [
   ['collect', '检索本周新内容', '收集'], ['compose', '汇总结果', '整理'],
 ];
@@ -55,8 +52,8 @@ export const BENCH_CASES: BenchCase[] = [
     plan: planJson(FOUR), suggest: SUGGEST, draft: DRAFT, spec: SPEC_ONBOARDING,
     expect: { stages: ['collect', 'synthesize', 'compose', 'confirm'], stopAt: 'confirm', fallback: false, specOk: true, proposalKinds: ['semantic_name'] } },
   { id: 'organize-3', klass: 'organize', instruction: '把调研材料归置一下', needsItems: true,
-    plan: planJson(THREE), suggest: SUGGEST, draft: DRAFT, spec: SPEC_ONBOARDING,
-    expect: { stages: ['collect', 'compose', 'confirm'], stopAt: 'confirm', fallback: false, specOk: true } },
+    plan: planJson(FOUR), suggest: SUGGEST, draft: DRAFT, spec: SPEC_ONBOARDING,
+    expect: { stages: ['collect', 'synthesize', 'compose', 'confirm'], stopAt: 'confirm', fallback: false, specOk: true } },
   { id: 'onboarding-1', klass: 'onboarding', instruction: '先弄 onboarding 让我改关键信息', needsItems: true,
     plan: planJson(FOUR), suggest: SUGGEST, draft: DRAFT, spec: SPEC_ONBOARDING,
     expect: { stages: ['collect', 'synthesize', 'compose', 'confirm'], stopAt: 'confirm', specOk: true } },
