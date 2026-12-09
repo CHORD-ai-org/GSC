@@ -345,3 +345,25 @@ compose 起套后开发/模拟都不再碰 PGlite。
 `GET /api/profile` now returns 7 confirmed `tag_user_profile` values, but they read as document labels
 (旅行日记 / 日常随笔 / 工作与生活 / 工作与项目) rather than traits/preferences. Tune the profile
 suggestion prompt or review per value in the UI; the pipeline is otherwise closed.
+
+**Resolved 2026-12-09 (D-157)**: the windowed, trait-level pipeline replaces these with 11 trait-level facts
+(each with a verbatim evidence quote); the old tag values remain only as a `/api/profile` fallback and are no
+longer written. The label values are left in `tag_user_profile` (no undo); they are superseded functionally.
+
+## 2026-12-09 — G8 profile pipeline: remaining limitations (D-157)
+
+- **Calibration UX (plan P2.8) not implemented**: this batch is backend-only. The proposal list + rationale
+  (`why` + evidence) already carry what the UI needs (one-question-at-a-time, skip, why-asked), but the
+  screen is unchanged.
+- **Merged candidates keep a single evidence**: `profile_facts` stores one `evidence_item_id/quote`; when two
+  materials express the same trait, only the representative's evidence is persisted (multi-evidence is a
+  follow-up).
+- **Supersede needs an explicit signal**: a drift "update proposal" is created only when the model marks a
+  candidate with `supersedes`; deterministic bare similarity is treated as a duplicate (skip), not an update.
+- **Refresh default-off (O6)**: `freshness.stale` is computed (180-day threshold) but nothing auto-refreshes.
+- **App DB side effects**: this session accepted 11 profile proposals in `pglite-api` (7 + 4). Intended, but
+  no undo; backups are the restore path. Migration `0044` was applied there.
+- **Shared-worktree incident (D-158)**: the original `port_conversation_v3` worktree was branch-switched by a
+  concurrent orx session; work was recovered from an auto-stash into a new `port_v3_profile` worktree. Commit
+  frequently; do not leave work uncommitted in a shared checkout.
+

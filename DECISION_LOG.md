@@ -2238,3 +2238,42 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Doc**: `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` (PROPOSED) with F1-F9, P1-P9, phases, metrics,
   task card and OPEN O1-O6.
 - **Status**: `PROPOSED` - awaiting O1/O3/O5 before P0.
+
+
+## D-157 — G8 profile pipeline optimization implemented, P0-P3 (2026-12-09, `DECIDED`)
+
+- **Decision**: implement `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` (D-156) in one pass, backend-first,
+  keeping the D-042 proposal gate. O1/O2/O3/O4/O5/O6 taken at the plan's recommended defaults:
+  reuse `tag_user_profile`, add a structured `profile_facts` table for trait-level values, fixed 5 dimensions,
+  multi-window input, explicit evidence columns, a separate rejection table, refresh default-off.
+- **What shipped**:
+  - **P0** — `buildInitialProfile` now takes `ownerId` and reads only that owner's items
+    (`listItemsByOwner`); input is **windowed** (`collectProfileWindows`: ≤4 windows/item × ≤1200 chars,
+    ≤8 items, replacing `slice(0,200)`); dedupe covers **pending ∪ accepted facts ∪ rejections**; the report
+    carries metrics (`scanned_items/windows/chars/ms/merged/duplicates/supersedes`).
+  - **P1** — a trait-level prompt (`suggestProfileFacts`) emits `{dimension,statement,confidence,item,quote,why}`;
+    quotes must be **verbatim substrings** of the cited material (validator); results are merged
+    (`mergeProfileCandidates`, bigram-Jaccard ≥0.6, ≤3 per dimension). Accepting a proposal writes a row to
+    `profile_facts` (explicit columns: owner/dimension/statement/confidence/source/evidence_item_id/
+    evidence_quote/status/superseded_by/created_at) via `resolveProposalApplying`; `GET /api/profile` reads
+    facts and returns per-value `dimension/confidence/evidence` (tag values kept as fallback).
+  - **P2** — `GET /api/profile` returns `coverage{strong≥2/thin=1/absent=0}` and `freshness{last_evidence_at,stale}`.
+  - **P3** — drift produces an **update proposal** (`supersedes`, never an automatic edit); `profileFacts`
+    status CHECK (`confirmed/stale/superseded`); a new benchmark **D10 画像管线** in `bench/` (8 checks).
+- **Verified end-to-end (real LLM, app DB)**: the diary now yields **11 trait-level facts** across all 5
+  dimensions (e.g. "先头脑风暴再制定计划再动手" / "不愿向父母和油腻领导解释休学原因" / "专注AI与认知、学习、
+  人机交互交叉"), every one with a verbatim evidence quote; a fresh re-run returned **0 proposals / 0 duplicates**.
+  This resolves the D-155 "values are document labels" caveat.
+- **Migration**: `0044_profile_facts.sql` (`profile_facts`, `profile_rejections`), applied to the app DB.
+- **Status**: `DECIDED`.
+
+## D-158 — Worktree sharing incident + recovery (2026-12-09, `KNOWN`)
+
+- **What happened**: the `port_conversation_v3` worktree was concurrently switched to
+  `experiment/RD-01-003-status-transitions` by another (orx research) session, wiping the in-progress
+  working tree. Uncommitted work survived only because it had been auto-stashed (`stash@{1}`).
+- **Recovery**: recovered `stash@{1}` into a **new dedicated worktree** `port_v3_profile`
+  (`port/conversation-v3` @ `abd564c`) and continued there; the shared worktree is left untouched.
+- **Consequence**: one branch must have one worktree; session work must be committed frequently and not left
+  uncommitted in a shared checkout.
+

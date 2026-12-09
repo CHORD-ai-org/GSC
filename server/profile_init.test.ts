@@ -8,10 +8,12 @@ import { createDatabase } from './persistence/client.ts';
 import type { DatabaseHandle } from './persistence/client.ts';
 import { migrationSql } from './persistence/migrate.ts';
 import { createUser } from './repo/users.ts';
-import { createItem } from './repo/items.ts';
+import { createItem, listItemsByOwner } from './repo/items.ts';
 import { createTagDefinition, listMetaGroups } from './repo/tags.ts';
-import { listProposals } from './repo/proposals.ts';
-import { buildInitialProfile, ensureProfileAnchor, DEFAULT_COMPANION } from './agent/profile-init.ts';
+import { listProposals, resolveProposalApplying } from './repo/proposals.ts';
+import { listProfileFacts, listProfileRejections } from './repo/profile.ts';
+import { buildInitialProfile, ensureProfileAnchor, collectProfileWindows, DEFAULT_COMPANION, mergeProfileCandidates, statementSimilarity } from './agent/profile-init.ts';
+import { profileFreshness, type ProfileFactDTO } from './repo/profile.ts';
 
 async function fresh(): Promise<{ handle: DatabaseHandle; dir: string }> {
   const dir = mkdtempSync(path.join(tmpdir(), 'gsc-pinit-'));
@@ -30,120 +32,154 @@ function chat(content: string): Response {
     status: 200, headers: { 'content-type': 'application/json' },
   });
 }
+function factsFetch(facts: unknown[]): typeof fetch {
+  return (async () => chat(JSON.stringify({ facts }))) as unknown as typeof fetch;
+}
 
-describe('USER_PROFILE_INIT（U1）：初始画像构建管线', () => {
-  it('锚点幂等 + 伴灵名默认 Tau + 持久化', async () => {
+describe('USER_PROFILE_INIT（U1 + D-156）：初始画像构建管线', () => {
+  it('锚点幂等 + 伴灵名默认 Tau；窗口化输入（不再只见 200 字）', async () => {
     const { handle, dir } = await fresh();
     try {
       const user = await createUser(handle.db, 'Ceaser');
       const a1 = await ensureProfileAnchor(handle.db, user.name);
       const a2 = await ensureProfileAnchor(handle.db, user.name);
-      expect(a1).toBe(a2); // 幂等
-      const all = await (await import('./repo/items.ts')).listItems(handle.db);
+      expect(a1).toBe(a2);
+      const all = await listItemsByOwner(handle.db, 'usr_local');
       expect(all.find((i) => i.id === a1)?.source_label).toBe('user_profile');
-      await buildInitialProfile(handle.db, undefined, { userId: user.id, userName: user.name });
+      await buildInitialProfile(handle.db, undefined, { userId: user.id, userName: user.name, ownerId: 'usr_local' });
       const { getCompanionName } = await import('./repo/users.ts');
       expect(await getCompanionName(handle.db, user.id)).toBe(DEFAULT_COMPANION);
+
+      const long = '段'.repeat(5000);
+      const win = collectProfileWindows([{ id: 'i1', title: 'T', text: long }]);
+      expect(win.length).toBeGreaterThanOrEqual(3); // 多窗，覆盖远超 200 字
+      expect(win[0].text.length).toBeGreaterThan(200);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('打标提案：限定用户画像组、挂到来源 chunk；401 时锚点仍建+降级记账', async () => {
+  it('401 降级：锚点仍建、提案 0、llm=skipped', async () => {
     const { handle, dir } = await fresh();
     try {
-      const { run } = { run: true };
-      void run;
       const user = await createUser(handle.db, 'Ceaser');
-      await createItem(handle.db, {
-        type: 'raw.document', title: '我的技术偏好', domain: 'user', origin: 'user',
-        fields: { content_text: '偏好轻量工具链，常用 TypeScript 与终端工作流' },
-      });
-      const groups = await listMetaGroups(handle.db);
-      const g = groups.find((x) => x.key === '用户画像');
-      if (g) await createTagDefinition(handle.db, { name: '工具链偏好', group_ids: [g.id] });
-
-      // 401 降级：锚点+伴灵名照建，提案为 0，llm=skipped
+      await createItem(handle.db, { type: 'raw.document', title: '我', domain: 'user', origin: 'user', fields: { content_text: '偏好轻量工具链' } });
       const failFetch = (async () => { throw new Error('LLM HTTP 401'); }) as unknown as typeof fetch;
-      const r1 = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, fetchImpl: failFetch });
-      expect(r1.anchor_id).toBeTruthy();
-      expect(r1.llm).toBe('skipped');
-      expect(r1.proposals).toBe(0);
-      expect(await (await import('./repo/users.ts')).getCompanionName(handle.db, user.id)).toBe('Tau');
-
-      // 正常 LLM：建议命中 → meta_tag 提案（target=来源 chunk）
-      const items = await (await import('./repo/items.ts')).listItems(handle.db);
-      const src = items.find((i) => i.id !== r1.anchor_id)!;
-      const defId = (await import('../src/lib/tags.ts')).PROFILE_DEFINITION_ID;
-      const okFetch = (async (_u: unknown, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body ?? '{}')) as { messages?: { role: string; content: string }[] };
-        const sys = (body.messages ?? []).find((m) => m.role === 'system')?.content ?? '';
-        if (sys.includes('Assign meta tags')) {
-          return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ tags: [{ item: src.id, definition: defId, value: 'TypeScript + 终端流', why: '偏好明确' }], new_tags: [] }) } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
-        }
-        return new Response(JSON.stringify({ choices: [{ message: { content: '{"names":[]}' } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
-      }) as unknown as typeof fetch;
-      const r2 = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, fetchImpl: okFetch });
-      expect(r2.llm).toBe('ok');
-      expect(r2.proposals).toBeGreaterThanOrEqual(1);
-      const props = await listProposals(handle.db, 'pending');
-      const mt = props.find((p) => p.kind === 'meta_tag');
-      expect(mt?.target_id).toBe(src.id);
-      expect(mt?.rationale).toContain('profile-init');
-      expect(mt?.related_definition_id).toBe(defId); // E4: profile API reads this definition
+      const r = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: failFetch });
+      expect(r.anchor_id).toBeTruthy();
+      expect(r.llm).toBe('skipped');
+      expect(r.proposals).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('组边 seed 生效：无自定义定义时 preset tag_user_profile 也可产出提案（真实可用性）', async () => {
+  it('特征级候选：维度+证据回指；接受后落 profile_facts（owner=usr_local）', async () => {
     const { handle, dir } = await fresh();
     try {
       const user = await createUser(handle.db, 'Ceaser');
-      await createItem(handle.db, {
-        type: 'raw.document', title: '工作方式记录', domain: 'user', origin: 'user',
-        fields: { content_text: '习惯把决策写成文档，喜欢直接给结论' },
+      const src = await createItem(handle.db, {
+        type: 'raw.document', title: '工作方式', domain: 'user', origin: 'user',
+        fields: { content_text: '我习惯先写决策文档再动手，喜欢直接给结论。' },
       });
-      const items = await (await import('./repo/items.ts')).listItems(handle.db);
-      const src = items.find((i) => i.source_label !== 'user_profile')!;
-      const okFetch = (async (_u: unknown, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body ?? '{}')) as { messages?: { role: string; content: string }[] };
-        const sys = (body.messages ?? []).find((m) => m.role === 'system')?.content ?? '';
-        if (sys.includes('Assign meta tags')) {
-          return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ tags: [{ item: src.id, definition: 'tag_user_profile', value: '结论先行', why: '明确表达' }], new_tags: [] }) } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
-        }
-        return new Response(JSON.stringify({ choices: [{ message: { content: '{"names":[]}' } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
-      }) as unknown as typeof fetch;
-      const r = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, fetchImpl: okFetch });
+      // 他人材料（owner 不同）不进取材范围
+      const other = await createUser(handle.db, 'Other');
+      await createItem(handle.db, { type: 'raw.document', title: '别人的', domain: 'user', origin: 'user', fields: { content_text: '这是另一个用户的内容' } }, undefined, other.id);
+      const okFetch = factsFetch([
+        { dimension: 'work', statement: '先写决策文档再动手', confidence: 'high', item: src.id, quote: '习惯先写决策文档再动手', why: '明确表述' },
+      ]);
+      const r = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: okFetch });
       expect(r.llm).toBe('ok');
-      expect(r.proposals).toBeGreaterThanOrEqual(1); // 组边 seed 后不再空转
+      expect(r.scanned_items).toBe(1); // 只认 owner 的材料（含锚点？锚点被排除 → 1 条自己的）
+      expect(r.proposals).toBe(1);
+
       const props = await listProposals(handle.db, 'pending');
-      const mt = props.find((p2) => p2.kind === 'meta_tag' && p2.related_definition_id === 'tag_user_profile');
-      expect(mt).toBeTruthy();
+      const p = props.find((x) => x.kind === 'meta_tag')!;
+      const payload = JSON.parse(p.rationale ?? '{}') as { profile?: { dimension?: string; evidence?: { quote?: string } } };
+      expect(payload.profile?.dimension).toBe('work');
+      expect(payload.profile?.evidence?.quote).toContain('决策文档');
+
+      await resolveProposalApplying(handle.db, p.id, 'accepted');
+      const facts = await listProfileFacts(handle.db, 'usr_local');
+      expect(facts).toHaveLength(1);
+      expect(facts[0].statement).toBe('先写决策文档再动手');
+      expect(facts[0].evidence_quote).toContain('决策文档');
+
+      // 重跑：已接受的事实不再重复提
+      const again = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: okFetch });
+      expect(again.proposals).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('router：POST /api/profile/init → 201 + 报告', async () => {
+  it('拒绝记忆：reject 后重跑不再提同一句', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const user = await createUser(handle.db, 'Ceaser');
+      const src = await createItem(handle.db, { type: 'raw.document', title: '偏好', domain: 'user', origin: 'user', fields: { content_text: '讨厌冗长会议。' } });
+      const okFetch = factsFetch([{ dimension: 'boundary', statement: '讨厌冗长会议', confidence: 'medium', item: src.id, quote: '讨厌冗长会议', why: '原话' }]);
+      await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: okFetch });
+      const p = (await listProposals(handle.db, 'pending')).find((x) => x.kind === 'meta_tag')!;
+      await resolveProposalApplying(handle.db, p.id, 'rejected');
+      expect(await listProfileRejections(handle.db, 'usr_local')).toHaveLength(1);
+      const again = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: okFetch });
+      expect(again.proposals).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('P1.7 跨材料归并 + 每维上限；P3.11 新鲜度', () => {
+    const mk = (dimension: string, statement: string, confidence = 'medium') => ({
+      dimension: dimension as never, statement, confidence: confidence as never,
+      evidence_item_id: 'i', quote: statement, why: '',
+    });
+    expect(statementSimilarity('先写决策文档再动手', '习惯先写决策文档再动手')).toBeGreaterThan(0.5);
+    const { kept, merged, capped } = mergeProfileCandidates([
+      mk('work', '先写决策文档再动手'),
+      mk('work', '习惯先写决策文档再动手'),
+      mk('work', '第三句完全不同的工作方式描述甲乙丙'),
+      mk('work', '第四句又是另一种工作方式描述丁戊己'),
+      mk('work', '第五句另一种工作方式描述庚辛壬'),
+    ]);
+    expect(merged).toBeGreaterThanOrEqual(1);
+    expect(kept.filter((k) => k.dimension === 'work').length).toBeLessThanOrEqual(3);
+    expect(capped).toBeGreaterThanOrEqual(1);
+
+    const now = new Date('2026-12-09T00:00:00Z');
+    expect(profileFreshness([], now).stale).toBe(true);
+    const fact = {
+      id: 'f1', owner_id: 'u', dimension: 'work', statement: 's', confidence: 'high', source: 'agent',
+      evidence_item_id: 'i', evidence_quote: 'q', status: 'confirmed', superseded_by: null,
+      created_at: '2026-12-01T00:00:00Z',
+    } as ProfileFactDTO;
+    expect(profileFreshness([fact], now).stale).toBe(false);
+    const old = { ...fact, created_at: '2025-01-01T00:00:00Z' } as ProfileFactDTO;
+    expect(profileFreshness([old], now).stale).toBe(true);
+  });
+
+  it('router：POST /api/profile/init → 201 + 报告；GET /api/profile 带覆盖度', async () => {
     const { handle, dir } = await fresh();
     try {
       const { createApiRouter } = await import('./router.ts');
       const cfg = (await import('./config.ts')).readConfig({ PGLITE_DIR: path.join(dir, 'p') });
       const apiRouter = (await import('./router.ts')).createApiRouter(cfg, handle.db);
-      const res = {
-        statusCode: 200, body: '', headers: {} as Record<string, string>,
-        setHeader() {}, end(c?: string) { res.body = c ?? ''; },
+      const call = async (method: string, url: string, body?: unknown) => {
+        const res = { statusCode: 200, body: '', setHeader() {}, end(c?: string) { res.body = c ?? ''; } };
+        const req = Readable.from([body === undefined ? '' : JSON.stringify(body)]) as unknown as IncomingMessage;
+        req.method = method; req.url = url;
+        await apiRouter(req as IncomingMessage, res as unknown as import('node:http').ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
       };
-      const req = Readable.from([JSON.stringify({})]) as unknown as IncomingMessage;
-      req.method = 'POST';
-      req.url = '/api/profile/init';
-      await apiRouter(req as IncomingMessage, res as unknown as import('node:http').ServerResponse, () => {});
-      expect(res.statusCode).toBe(201);
-      const d = JSON.parse(res.body);
-      expect(d.ok).toBe(true);
-      expect(d.companion).toBe('Tau');
-      expect(d.anchor_id).toBeTruthy();
+      const init = await call('POST', '/api/profile/init', {});
+      expect(init.status).toBe(201);
+      expect(init.json.anchor_id).toBeTruthy();
+      expect(init.json.companion).toBe('Tau');
+      expect(typeof init.json.scanned_items).toBe('number');
+      const prof = await call('GET', '/api/profile');
+      expect(prof.status).toBe(200);
+      expect(Array.isArray(prof.json.profile)).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -16,6 +16,7 @@ import { parseUiflow } from '../src/lib/uiflowSpec.ts';
 import { DSL_CASES } from '../src/lib/uiflowCases.ts';
 import { startTask } from '../server/agent/orchestrator.ts';
 import { BENCH_CASES } from './cases.ts';
+import { runProfileBench } from './profile.ts';
 import type { BenchCase, BenchExpect, BenchTier, CaseResult, DimScore, Scorecard } from './types.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -174,6 +175,7 @@ export async function runBench(tier: BenchTier, opts: { write?: boolean } = {}):
   const pct = (hit: number, n: number) => (n === 0 ? null : +(hit / n * 100).toFixed(1));
   const dsl = dslSafetyRate();
   const loc = await localityCheck();
+  const profile = await runProfileBench();
 
   const dims: DimScore[] = [
     { id: 'D1', label: '计划质量', weight: 0.25, score: pct(d1Hit, d1N), detail: `${d1Hit}/${d1N} 计划 stage 序列匹配` },
@@ -185,6 +187,7 @@ export async function runBench(tier: BenchTier, opts: { write?: boolean } = {}):
     { id: 'D7', label: '成本', weight: 0.05, score: null, detail: 'mock 档不计（需真 LLM）' },
     { id: 'D8', label: '计划局部性', weight: 0.05, score: loc.score, detail: loc.detail },
     { id: 'D9', label: '界面安全', weight: 0.10, score: dsl.score, detail: dsl.detail },
+    { id: 'D10', label: '画像管线', weight: 0.05, score: profile.score, detail: profile.detail },
   ];
   const scored = dims.filter((d) => d.score !== null);
   const wsum = scored.reduce((a, d) => a + d.weight, 0);

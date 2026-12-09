@@ -181,6 +181,19 @@ export async function listItems(
   return all.filter((item) => itemTextForFilter(item).includes(needle));
 }
 
+/** G8（D-156）：按 owner 取条目（画像取材只认画像用户自己的材料）。 */
+export async function listItemsByOwner(db: Database, ownerId: string, limit = 200): Promise<ItemDTO[]> {
+  const rows = await db
+    .select()
+    .from(items)
+    .where(and(notDeleted(), eq(items.owner_id, ownerId)))
+    .orderBy(desc(items.updated_at))
+    .limit(limit);
+  const contents = await db.select().from(itemContent);
+  const contentById = new Map(contents.map((c) => [c.item_id, c]));
+  return rows.map((row) => toDTO(row, contentById.get(row.id)));
+}
+
 export async function getItem(db: Database, id: string): Promise<ItemDTO | undefined> {
   /* T203: soft-deleted items are hidden from normal access (trash only) */
   const [row] = await db.select().from(items).where(and(eq(items.id, id), notDeleted())).limit(1);

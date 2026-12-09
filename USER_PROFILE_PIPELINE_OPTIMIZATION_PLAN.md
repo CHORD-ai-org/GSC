@@ -1,6 +1,6 @@
 # USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md — 用户画像管线 优化/重构计划
 
-Status: `PROPOSED` — 2026-12-09。承接：`USER_PROFILE_INIT_PLAN.md`（`DECIDED`，U1 已执行）· `GOALS_2026-11-23.md` G8 · `DECISION_LOG.md` D-155。
+Status: `DONE` — 2026-12-09（P0–P3 已落地，见 `DECISION_LOG.md` D-157）。承接：`USER_PROFILE_INIT_PLAN.md`（`DECIDED`，U1 已执行）· `GOALS_2026-11-23.md` G8 · `DECISION_LOG.md` D-155。
 触发：用真实日记走通「入料 → 提案 → 接受 → `/api/profile` 出值」后，**值质量偏粗**（7 条全是「旅行日记/日常随笔/工作与生活/工作与项目」这类文档标签），且暴露出输入预算、owner 作用域、证据回指、重跑去重等问题。
 
 ---
@@ -172,3 +172,22 @@ owner_id=user    证据片段(多窗口)      reject→记忆         coverage/f
 
 ### Verification
 - 计划为文档改动；证据引用均指向现网代码行与 D-155 实测；未运行测试。
+
+---
+
+## 12. 执行结果（D-157, `DONE`）
+
+### Completed
+- P0: owner 作用域 + 窗口化输入（≤4×1200 字/条，`slice(0,200)` 移除）+ pending∪accepted∪rejected 去重 + 度量埋点。
+- P1: 5 维特征级候选 + 逐字证据校验 + 词面归并（Jaccard≥0.6，每维 ≤3）+ `profile_facts` 落库（迁移 0044）+ `/api/profile` 读事实。
+- P2: `coverage{strong,thin,absent}` + `freshness{last_evidence_at,stale}`；`/api/profile/init` 传 `ownerId=viewerId`。
+- P3: 漂移 `supersedes` 更新提案；基准 D10（8 项）。
+
+### Verification
+- `npx tsc --noEmit` 通过。
+- `server/profile_init.test.ts` 6/6；`bench:mock` 总 100（D10 100）。
+- 真 LLM 应用库：11 条特征级事实、覆盖 5 维、逐字证据、重跑 0 重复提案。
+- 全量 vitest：497 passed / 1 failed / 1 skipped；唯一失败为既有 `authz_matrix_generated.test.ts` C7-3（outline 404，KNOWN_ISSUES）。
+
+### Known Issues
+- 校准 UX（P2.8）未做界面；归并仅留单条证据；supersede 依赖模型显式信号；refresh 默认关（仅标记）。

@@ -296,6 +296,30 @@ export const taskCheckpoints = pgTable('task_checkpoints', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 }, (t) => [index('task_checkpoints_task_idx').on(t.task_id, t.created_at)]);
 
+/* G8（0044）：特征级画像事实（带证据回指）+ 拒绝记忆。 */
+export const profileFacts = pgTable('profile_facts', {
+  id: text('id').primaryKey(),
+  owner_id: text('owner_id').notNull(),
+  dimension: text('dimension').notNull(),
+  statement: text('statement').notNull(),
+  confidence: text('confidence').notNull().default('medium'),
+  source: text('source').notNull().default('agent'),
+  evidence_item_id: text('evidence_item_id'),
+  evidence_quote: text('evidence_quote').notNull().default(''),
+  status: text('status').notNull().default('confirmed'),
+  superseded_by: text('superseded_by'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (t) => [index('profile_facts_owner_idx').on(t.owner_id, t.dimension), index('profile_facts_evidence_idx').on(t.evidence_item_id)]);
+
+export const profileRejections = pgTable('profile_rejections', {
+  id: text('id').primaryKey(),
+  owner_id: text('owner_id').notNull(),
+  dimension: text('dimension').notNull(),
+  statement: text('statement').notNull(),
+  reason: text('reason').notNull().default(''),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (t) => [index('profile_rejections_owner_idx').on(t.owner_id, t.dimension)]);
+
 export const uiflows = pgTable('uiflows', {
   id: text('id').primaryKey(),
   task_id: text('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),

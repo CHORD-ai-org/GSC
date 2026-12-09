@@ -139,6 +139,7 @@ import { suggestForChunks } from './agent/proposer.ts';
 import { runDetection, maybeDetectOnIngest } from './agent/detector.ts';
 import { randomUUID } from 'node:crypto';
 import { buildInitialProfile } from './agent/profile-init.ts';
+import { listProfileFacts, profileCoverage, profileFreshness } from './repo/profile.ts';
 import { fishConfigured, ttsSpeak } from './integrations/fishaudio.ts';
 import { authorizeUrl, exchangeCode, newVerifier, xConfigured } from './integrations/xoauth.ts';
 import { hasOauthToken, saveOauthToken } from './repo/oauth.ts';
@@ -2506,6 +2507,7 @@ async function hProfileInit(ctx: RouteCtx): Promise<RouteResult> {
   try {
     const report = await buildInitialProfile(db, config, {
       userId: viewerId,
+      ownerId: viewerId,
       userName,
       sourceItemIds: Array.isArray(sourceItemIds) ? sourceItemIds.map(String).slice(0, 50) : undefined,
     });
@@ -2516,8 +2518,23 @@ async function hProfileInit(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 async function hProfileGet(ctx: RouteCtx): Promise<RouteResult> {
-  // Read-only User Profile output for external agents (D-066): confirmed values only.
+  // Read-only User Profile output for external agents (D-066): confirmed only.
+  // G8（D-156）：优先读 profile_facts（特征级 + 证据回指 + 覆盖/新鲜度）。
   const { db, viewerId } = ctx;
+  const facts = await listProfileFacts(db, viewerId);
+  if (facts.length > 0) {
+    return ok({
+      ok: true,
+      profile: facts.map((f) => ({
+        value: f.statement,
+        dimension: f.dimension,
+        confidence: f.confidence,
+        evidence: f.evidence_quote ? { item_id: f.evidence_item_id, quote: f.evidence_quote } : null,
+      })),
+      coverage: profileCoverage(facts),
+      freshness: profileFreshness(facts),
+    });
+  }
   const values = await listTagValues(db, {
     definitionId: PROFILE_DEFINITION_ID,
     ownerId: viewerId,

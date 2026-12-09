@@ -750,7 +750,18 @@ export type TagDefinitionListResponse = { ok: true; definitions: TagDefinitionDT
 export type TagDefinitionResponse = { ok: true; definition: TagDefinitionDTO };
 export type TagValueListResponse = { ok: true; values: TagValueDTO[] };
 export type TagValueResponse = { ok: true; value: TagValueDTO };
-export type ProfileResponse = { ok: true; profile: { value: string; scope: string }[] };
+export type ProfileResponse = {
+  ok: true;
+  profile: {
+    value: string;
+    scope?: string;
+    dimension?: string;
+    confidence?: string;
+    evidence?: { item_id: string | null; quote: string } | null;
+  }[];
+  coverage?: { strong: string[]; thin: string[]; absent: string[] };
+  freshness?: { last_evidence_at: string | null; stale: boolean };
+};
 
 export function listTagDefinitions(): Promise<TagDefinitionListResponse> {
   return request<TagDefinitionListResponse>('/api/tags/definitions');

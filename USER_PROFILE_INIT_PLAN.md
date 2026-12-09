@@ -71,3 +71,11 @@ Status: `DECIDED` — 2026-11-26（创始人脑暴定调+原型三屏；U1 已�
 ## 5. 不做
 
 自动落库 · 新 item type · X OAuth（U4 前）· Fish Audio 直接集成（U4）· 敏感信息自动脱敏（文献建议，后续迭代）· 向量检索。
+
+
+## 6. 优化重构（2026-12-09, D-156 计划 / D-157 落地）
+
+- U1 初版暴露：只见 200 字/不按 owner/无证据回指/不记得已接受值/值偏标签。
+- D-156 计划、D-157 落地：窗口化取材 + owner 作用域 + 待裁决/已接受/拒绝三方去重；profile_facts（特征级+证据，显式列）+ profile_rejections（迁移 0044）；词面归并（每维 ≤3）；/api/profile 出 dimension/confidence/evidence + coverage + freshness；漂移走 supersedes 更新提案；基准 D10。
+- 详见 `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` 与 `DECISION_LOG.md` D-157。
+

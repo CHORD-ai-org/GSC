@@ -8,6 +8,8 @@ import { createRelation } from './relations.ts';
 import { applyOutlineTitle } from './outline.ts';
 import { addClusterMember, createCluster, listClusters } from './clusters.ts';
 import { createTagValue, createTagDefinition, listTagDefinitions } from './tags.ts';
+import { PROFILE_DEFINITION_ID } from '../../src/lib/tags.ts';
+import { addProfileFact, addProfileRejection, supersedeProfileFact } from './profile.ts';
 import type {
   CreateProposalBody,
   ProposalDTO,
@@ -100,6 +102,22 @@ export async function checkProposalPending(
   return current.status === 'pending' ? 'ok' : 'conflict';
 }
 
+/** G8（D-156）: profile payload embedded in a meta_tag rationale. */
+type ProfilePayload = {
+  dimension: string; confidence?: string;
+  evidence?: { item_id?: string; quote?: string };
+  supersedes?: string; why?: string;
+};
+function parseProfilePayload(rationale: string | null | undefined): ProfilePayload | null {
+  if (!rationale) return null;
+  try {
+    const j = JSON.parse(rationale) as { profile?: ProfilePayload };
+    return j && j.profile && typeof j.profile.dimension === 'string' ? j.profile : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveProposalApplying(
   db: Database,
   id: string,
@@ -127,7 +145,20 @@ export async function resolveProposalApplying(
   return db.transaction(async (tx) => {
     const t = tx as unknown as Database;
     const resolved = await resolveProposal(t, id, status);
-    if (!resolved || status !== 'accepted') return resolved;
+    if (!resolved) return resolved;
+    /* G8（D-156）：画像提案的拒绝进入「禁止再犯」记忆（重跑不再提同一句）。 */
+    if (status === 'rejected') {
+      const payload = parseProfilePayload(existing.rationale);
+      if (payload && existing.kind === 'meta_tag') {
+        await addProfileRejection(t, {
+          owner_id: actorId ?? 'usr_local',
+          dimension: payload.dimension,
+          statement: existing.proposed_value,
+          reason: 'rejected by user',
+        });
+      }
+      return resolved;
+    }
     if (existing.kind === 'semantic_name') {
       if (existing.target_path) {
         /* SEMANTIC_TITLE_PLAN: node-scoped title — lands on the outline node;
@@ -167,7 +198,21 @@ export async function resolveProposalApplying(
           value: existing.proposed_value,
           scope: 'global',
           confirmed: true,
-        }, 'usr_local');
+        }, actorId ?? 'usr_local');
+        /* G8（D-156）：画像提案落地时同时写入 profile_facts（维度+证据+置信度）。 */
+        const payload = parseProfilePayload(existing.rationale);
+        if (payload && existing.related_definition_id === PROFILE_DEFINITION_ID) {
+          const fact = await addProfileFact(t, {
+            owner_id: actorId ?? 'usr_local',
+            dimension: payload.dimension,
+            statement: existing.proposed_value,
+            confidence: payload.confidence ?? 'medium',
+            source: 'agent',
+            evidence_item_id: payload.evidence?.item_id ?? existing.target_id,
+            evidence_quote: payload.evidence?.quote ?? '',
+          });
+          if (payload.supersedes) await supersedeProfileFact(t, payload.supersedes, fact.id);
+        }
         await appendEvent(t, {
           item_id: existing.target_id,
           actor: 'agent',

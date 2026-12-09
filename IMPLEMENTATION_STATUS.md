@@ -1294,3 +1294,22 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - Plan only (`USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md`): P0 windowed input + owner scope + accepted-value
   dedupe + metrics; P1 trait values with evidence; P2 calibration UX + coverage; P3 drift + D10 benchmark.
 - No code changed; D-155's seven values remain document-level labels.
+
+
+## 用户画像管线优化实现（2026-12-09, D-157, DONE）
+
+- **P0**: `buildInitialProfile` owner-scoped (`listItemsByOwner`), windowed input
+  (`collectProfileWindows` ≤4×1200 chars/item, ≤8 items; the `slice(0,200)` is gone), dedupe over
+  **pending ∪ accepted facts ∪ rejections**, and metrics (`scanned_items/windows/chars/ms/merged/duplicates/supersedes`).
+- **P1**: trait-level `suggestProfileFacts` prompt (5 dimensions, verbatim evidence quotes, validator);
+  `mergeProfileCandidates` (bigram-Jaccard, ≤3/dim); accept writes `profile_facts` (migration `0044`);
+  `GET /api/profile` reads facts with `dimension/confidence/evidence`.
+- **P2**: `GET /api/profile` now returns `coverage{strong,thin,absent}` + `freshness{last_evidence_at,stale}`;
+  `/api/profile/init` passes `ownerId=viewerId`.
+- **P3**: drift → `supersedes` **update proposal** (no auto-edit); new `bench/` case **D10 画像管线** (8 checks).
+- **Verified**: real-LLM run on the app DB produced **11 trait-level facts** across all 5 dimensions, each with a
+  verbatim evidence quote; a fresh re-run gave **0 proposals / 0 duplicates** (D-155 label caveat resolved).
+- **Tests**: `server/profile_init.test.ts` 6/6; `bench:mock` total **100** (D10 100); full suite
+  497 passed / 1 failed / 1 skipped — the single failure is the pre-existing
+  `authz_matrix_generated.test.ts` C7-3 outline 404 (KNOWN_ISSUES), unchanged by this work.
+
