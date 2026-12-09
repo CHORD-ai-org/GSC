@@ -309,3 +309,11 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - 修法：`snippetFor()` —— 命中词若出现在条目自身 fields 里，直接从正文开窗。
 - 验证：新增测试断言 snippet 不含 `raw_[0-9a-f]{4}` / `sync:agent:`；真机 snippet 为正文首句。
 
+
+## 官网待定项（2026-12-09）
+
+- **首屏主标题未定稿。** 创始人给了四个方向（`Intelligence should build on itself.` / `Beyond isolated intelligence.` /
+  `A foundation for cumulative intelligence.` / `Make intelligence cumulative.`），并说「更倾向」，但没有拍板。
+  当前仍是 `Make Context Infrastructure.`（中：让 Context，成为一种基础设施。）。**状态：OPEN**，等明确选择后再改。
+- **英文页产品截屏仍是中文界面**（`assets/product/*`）。需等英文构建出图后再替换。
+- **「为什么重要」段的五级阶梯是叙事，不是已实现特性清单。** 若团队要求标注具体能力边界，需要逐条对齐产品现状。
