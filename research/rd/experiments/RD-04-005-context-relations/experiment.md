@@ -1,6 +1,6 @@
 # RD-04-005 — Context relations
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `design + typed edges`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-10`
 Branch: `experiment/RD-04-005-context-relations`
-Commit: `<pre-run sha>`
+Commit: `f531af3` (pre-run commit; result recorded in `result.md`)
 Run command: `npm test -- server/persistence/context-relations.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite (Postgres 16)`
 
@@ -86,29 +86,32 @@ No graph DB, no transitive traversal, no inference from titles.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-005-context-relations/result.md` | pending |
+| `local-2026-12-10-RD-04-005-01` | `f531af3` | `research/rd/experiments/RD-04-005-context-relations/result.md` | measured |
 
 Observed:
 
-- pending.
+- `derived_from A→B` created; B lists it as incoming, A as outgoing.
+- Members independent (B `[]`, A `[item]`); self-link / duplicate / unknown-kind / missing-endpoint
+  all rejected with explicit reasons; a second kind on the same pair is allowed. 1/1 pass.
 
 Inference:
 
-- pending.
+- Typed Context edges work without a graph DB and without copying members (invariant C9) at **L3**.
+- Edges are declarations only: no lifecycle effect, no traversal (domain 10).
 
 ## 11. Decision
 
-Pending: if the edge test passes, mark Relations implemented for the MVP (typed edges, no graph DB)
-and update `CONTEXT_CONTRACT.md`; else defer.
+Promote: Context relations = typed edges in a dedicated table (MVP, no graph DB).
+`CONTEXT_CONTRACT.md` Relations row marked implemented; lifecycle linkage left to domain 10.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Context relation contract | design | `CONTEXT_CONTRACT.md` update | pending |
-| Relation schema + repo | code | `server/persistence/migrations/0040_context_relations.sql`, `server/repo/contextRelations.ts` | ready |
-| Edge test | test | `server/persistence/context-relations.test.ts` | ready |
-| Relation result | result | `research/rd/experiments/RD-04-005-context-relations/result.md` | pending |
+| Context relation contract | design | `CONTEXT_CONTRACT.md` update | done |
+| Relation schema + repo | code | `server/persistence/migrations/0040_context_relations.sql`, `server/repo/contextRelations.ts` | done |
+| Edge test | test | `server/persistence/context-relations.test.ts` | done |
+| Relation result | result | `research/rd/experiments/RD-04-005-context-relations/result.md` | done |
 
 ## 13. Paper contribution
 

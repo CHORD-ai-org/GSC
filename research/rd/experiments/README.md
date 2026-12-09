@@ -1,6 +1,6 @@
 # Experiments
 
-当前实验数：**10**（9 `ANSWERED` / 1 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**10**（10 `ANSWERED` / 0 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
@@ -15,7 +15,7 @@
 | `RD-04-002` | Boundary declaration | 04 | `ANSWERED` | `experiment/RD-04-002-boundary` | C2 | 1 test pass; L3; declared/missing, no member change |
 | `RD-04-003` | Context freshness | 04 | `ANSWERED` | `experiment/RD-04-003-context-freshness` | C2 | 7/7 pass; L2; pure classifier |
 | `RD-04-004` | Context access boundary | 04 | `ANSWERED` | `experiment/RD-04-004-context-access` | C2 | 1 test pass; L3; explicit grant, cluster share no leak |
-| `RD-04-005` | Context relations | 04 | `PLANNED` | `experiment/RD-04-005-context-relations` | C2 | planned |
+| `RD-04-005` | Context relations | 04 | `ANSWERED` | `experiment/RD-04-005-context-relations` | C2 | 1 test pass; L3; typed edges, no member copy |
 
 ## 新建一个实验
 
