@@ -295,3 +295,17 @@ compose 起套后开发/模拟都不再碰 PGlite。
    只能支撑定性结论，不能当 benchmark。token 估计是 `ceil(chars/4)` 代理，不是模型分词器。
 4. **`npm run rd:retrieval-baseline` 需要 `--experimental-transform-types`**：脚本导入的
    `server/repo/items.ts` 用了 TS 参数属性，Node 的 strip-only 模式不支持；命令里已带该 flag。
+
+## 2026-12-09 · FTS 对照暴露的边界（RD-06-002）
+
+1. **Postgres 默认 FTS 把中文整块当一个 token**：`to_tsvector('english', …)` 对无空格的中文串
+   （如 `多归属不复制`）只产生一个 token，查询 `多归属` 无法命中，而子串检索能命中。这是
+   RD-06-002 中 FTS 唯一相对子串**回退**的查询（Q10）。要用 FTS 处理中文需要 CJK 分词器
+   （zhparser / pg_jieba），PGlite 不带，属未做项。
+2. **FTS 仍只有 0.45**：20 条查询里 11 条两种方法都失败，包括同义词（`向量库` vs `向量检索`）、
+   改写、跨语言。FTS 只解决 token/词干匹配，不解决语义。是否引入语义/混合检索仍是 `OPEN`。
+3. **FTS 候选只在实验分支**：`server/repo/searchFts.ts` 目前不接入 `searchAll`/router，
+   只在 `npm run rd:retrieval-fts` 里被调用；生产检索仍是子串，未做迁移决策。
+4. **没有建 GIN 索引**：对照只测检索正确性与排序，不代表带索引的吞吐/延迟；`ts_rank` 排序在
+   无索引时对每行现算 `to_tsvector`，大库上不可接受。
+5. **fixture 没有 clusters / contexts / tag**：FTS 只覆盖 items，三种对象组未进对照。

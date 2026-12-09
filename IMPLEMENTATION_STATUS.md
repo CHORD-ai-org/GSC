@@ -1170,3 +1170,16 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 边界：`searchAll` 只检索 `item_content.content_text`，不检索 `object.*` 的类型专属列，故 fixture 用
   `raw.document`；对象字段检索缺口见 `KNOWN_ISSUES.md`（2026-12-09 段）。
 - 验证：`npm run rd:check`（11 实验 / 0 error）；结果确定性，两次复跑指标一致。
+
+## 2026-12-09 · FTS 与子串对照（RD-06-002，C4 → SUPPORTED）
+
+- 新增 `server/repo/searchFts.ts`（`searchItemsFts`：`to_tsvector('english')` + `plainto_tsquery`
+  + `ts_rank`）与 `scripts/rd-retrieval-fts.ts`（`npm run rd:retrieval-fts`）：同一 fixture、同一次
+  播种，先跑子串 `searchAll` 再跑 FTS，输出两套指标与 delta。
+- 结果（`local-2026-12-09-RD-06-002-01`，commit `3387b98`）：子串 recall@5 / precision@5 / MRR =
+  0.30（复现 RD-06-001）；**FTS = 0.45，+0.15**；延迟 FTS ≈1.4ms < 子串 2.15ms；token 5.9 → 11.55。
+- 逐条：FTS 修好 Q09 `Raw content update`、Q12 `backup restore`、Q17 `boundary missing`、
+  Q18 `时效性 stale`；丢掉 Q10 `多归属`（中文整块 token）。9/20 vs 6/20。
+- **C4 升 `SUPPORTED`（L4）**：同任务、同 fixture、只变检索方法，护栏（precision ≥ 基线）通过。
+  「FTS 仍不足 → 语义/混合检索」部分保持 `OPEN`。
+- 验证：`npm run rd:check`（12 实验 / 0 error）、`npm run check`；两次复跑指标一致。

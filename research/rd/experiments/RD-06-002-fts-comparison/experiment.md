@@ -1,6 +1,6 @@
 # RD-06-002 — FTS vs Substring Retrieval
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `06 — Context Retrieval`
 Phase: `P02`
 Track: `research experiment + measurement`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-09`
 Last updated: `2026-12-09`
 Branch: `experiment/RD-06-002-fts-comparison`
-Commit: `<pre-run sha>`
+Commit: `3387b98` (pre-run commit; result recorded in `result.md`)
 Run command: `npm run rd:retrieval-fts`
 Environment: `Node v24.13.0; PGlite (Postgres 16); default text search config english; k=5`
 
@@ -97,28 +97,33 @@ items only; the other groups are absent and cannot affect the comparison.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-06-002-fts-comparison/result.md` | pending |
+| `local-2026-12-09-RD-06-002-01` | `3387b98` | `research/rd/experiments/RD-06-002-fts-comparison/result.md` | measured |
 
 Observed:
 
-- pending.
+- Substring reproduces RD-06-001: recall@5 = precision@5 = MRR = 0.30, tokens 5.9.
+- FTS: recall@5 = precision@5 = MRR = **0.45**, tokens 11.55, latency ≈1.4 ms. Delta = **+0.15**.
+- FTS gains Q09/Q12/Q17/Q18; loses Q10 (`多归属`, CJK run → single token). 9/20 FTS vs 6/20 substring.
+- Deterministic across re-runs; full JSON at `raw-output.json`.
 
 Inference:
 
-- pending.
+- FTS dominates substring on this fixture on quality (recall/precision/MRR all +0.15) and speed.
+- L4: same task, same fixture, only the retrieval method changed. Guardrail (precision ≥ baseline) holds.
 
 ## 11. Decision
 
-Pending: compare FTS vs substring; if FTS wins on recall without losing precision, promote FTS as the
-retrieval default and record C4; if not, record the negative result and keep substring.
+**Promote FTS over substring**; record C4 at L4 (`SUPPORTED`). Keep "semantic retrieval only if FTS
+is still insufficient" `OPEN`: FTS = 0.45 is still weak. A CJK-aware tokenizer is the next candidate.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| FTS candidate | code | `server/repo/searchFts.ts` | ready |
-| Comparison runner | code | `scripts/rd-retrieval-fts.ts` | ready |
-| Comparison result | result | `research/rd/experiments/RD-06-002-fts-comparison/result.md` | pending |
+| FTS candidate | code | `server/repo/searchFts.ts` | done |
+| Comparison runner | code | `scripts/rd-retrieval-fts.ts` | done |
+| Comparison result | result | `research/rd/experiments/RD-06-002-fts-comparison/result.md` | done |
+| Machine-readable run output | result | `research/rd/experiments/RD-06-002-fts-comparison/raw-output.json` | done |
 
 ## 13. Paper contribution
 

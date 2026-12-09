@@ -35,7 +35,7 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 | 03 | [Information Ingestion](../../docs/rd-map/01-information-foundation.md) | P01 | 工程 | Ingestion Envelope | 同一来源重复采集幂等测试 | 02 | 部分落地 |
 | 04 | [Context Organization](../../docs/rd-map/02-context-engineering.md) | P01 | 设计 | Context Contract | 同一 Context 服务两个任务 | 01 / 03 | 部分落地 |
 | 05 | [Context Construction & Assembly](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Context Pack v0 | 无 Context / 朴素检索 / 组装 三条件 | 04 / 06 / 11 | 早期 |
-| 06 | [Context Retrieval](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Retrieval Baseline | 20 条查询，子串 vs FTS | 04 / 11 | 基线已做（recall@5 = 0.30） |
+| 06 | [Context Retrieval](../../docs/rd-map/02-context-engineering.md) | P02 | 研究 | Retrieval Baseline | 20 条查询，子串 vs FTS | 04 / 11 | 子串 0.30 → FTS 0.45（C4 SUPPORTED） |
 | 07 | [Agent Integration Layer](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 真机 | Context Interface v1 | 一家宿主真实任务，退出前三家 | 05 / 06 | 部分落地 |
 | 08 | [Agent-side Context Runtime](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 对照 | Local Artifact Contract | 只读 context.md vs 读包 + MCP | 07 | 早期 |
 | 09 | [Context Governance](../../docs/rd-map/04-governance-evolution.md) | P04 | 设计 + 拒绝测试 | Permission Matrix | 未授权 / 越权 / 撤销后访问 = 0 | 01–03（扩展点） | 部分落地 |
@@ -79,7 +79,7 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 | 01–03 | 3 Design / 6.1 | C1 |
 | 04 | 3.3 / 6.1 | C2 |
 | 05 / 11 | 5 / 6.2 | C3 |
-| 06 | 5.4 / 6.3 | C11（基线）/ C4（FTS 对比） |
+| 06 | 5.4 / 6.3 | C11（基线）/ C4（FTS，已 SUPPORTED） |
 | 07 / 08 | 3.6 / 6.3 | C5 |
 | 09 / 10 | 3.7 / 6.4 | C6 |
 | 12 | 5.7 / 6.5 | C7 |
@@ -100,9 +100,13 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 - **已完成**：`RD-06-001` 检索基线——32 条 `raw.document` + 20 条查询，真实跑 `searchAll`，
   recall@5 = precision@5 = MRR = 0.30，token 估计 5.9，延迟 ≈2.2ms（L3；C11 `IN_PROGRESS`）。
   结论：子串检索只在查询词是原文逐字子串时命中。
-- **可以开始设计**：`RD-06-002` 用同一 fixture 做 PostgreSQL FTS 对比（C4）；领域 04 的
-  Boundary / Access / Relations；或 05 Context Pack v0。
-- **可以并行准备**：11 的 5 个任务与 rubric（06 的 20 条查询集已完成）。
+- **已完成**：`RD-06-002` FTS 对比——同一 fixture，PostgreSQL `to_tsvector('english')` +
+  `ts_rank` 把 recall@5 / precision@5 / MRR 从 0.30 提到 **0.45**（+0.15，L4）。FTS 修好 4 条、
+  丢掉 Q10「多归属」（中文整块 token），9/20 vs 6/20。**C4 升 `SUPPORTED`**。边界：0.45 仍弱，
+  CJK 分词是限制。
+- **可以开始设计**：`RD-06-003`（CJK-aware 分词 zhparser/pg_jieba，或语义/混合检索，仅在 FTS
+  仍不足时）；领域 04 的 Boundary / Access / Relations；或 05 Context Pack v0。
+- **可以并行准备**：11 的 5 个任务与 rubric（06 的 20 条查询集与两种检索方法已完成）。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
 - **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。
 

@@ -1,6 +1,6 @@
 # Claim Ledger
 
-Status: `PROPOSED` · 当前 `SUPPORTED`: **0** · Last updated: 2026-12-09
+Status: `PROPOSED` · 当前 `SUPPORTED`: **1** · Last updated: 2026-12-09
 Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 
 这张表是实验与论文之间唯一的桥。**没有 claim 的实验是 orphan；没有实验的实证 claim 是空话。**
@@ -27,7 +27,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 | C1 | 统一的信息模型可以在不复制原文的前提下表示 Raw / Structured Object / Context / Cluster / Relation，并支持同一对象多 Cluster 归属。 | 3 Design / 6.1 | `RD-01-001` / `RD-01-002` / `RD-01-003`（已完成）；`RD-02-*` / `RD-03-*`（计划） | L3 | `IN_PROGRESS` | Fig 1 | 组合 + 全类型/Raw 不可变 + 生命周期守卫通过；仍 PGlite/L3，未到 L4 |
 | C2 | 带 Subject / Scope / Purpose / Boundary / Freshness / Access 的 Context Contract，能让一个 Context 服务至少两类任务而不复制成员。 | 3.3 / 6.1 | `RD-04-001` / `RD-04-003`（Freshness L2） | L3 | `IN_PROGRESS` | Fig 1 | 5/9 字段 + freshness 分类器；Boundary/Access/Relations 仍缺 |
 | C3 | 在 5 个真实任务上，task-aware assembled Context 相对 naive retrieval 提高任务完成质量，且 token 成本在预设预算内。 | 5 / 6.2 | `RD-05-*` / `RD-11-*` | L0 | `PLANNED` | Fig 3 / Table 1 | 主 claim；阈值在实验卡写死 |
-| C4 | 在 20 条真实查询基线上，PostgreSQL FTS 相对子串检索有明确提升；只有 FTS 仍不足时，语义/混合检索才值得引入。 | 5.4 / 6.3 | `RD-06-002`（FTS 对比） | L0 | `PLANNED` | Table 2 | 基线已由 C11 给出（recall@5 = 0.30）；FTS 对比未做 |
+| C4 | 在 20 条真实查询基线上，PostgreSQL FTS 相对子串检索有明确提升；只有 FTS 仍不足时，语义/混合检索才值得引入。 | 5.4 / 6.3 | `RD-06-001`（基线 C11）/ `RD-06-002`（FTS 对比） | L4 | `SUPPORTED` | Table 2 | FTS recall@5 0.30→0.45、precision 同增、护栏通过；「FTS 仍不足→向量」部分仍 `OPEN` |
 | C5 | 六能力 Context Interface（Discover / Read / Search / Write(proposal) / Reference / Freshness）能让至少 3 个宿主完成真实任务，且写操作 100% 走 proposal。 | 3.6 / 6.3 | `RD-07-*` / `RD-08-*` | L0 | `PLANNED` | Table 3 | 宿主差异需记录；越权 = 0 |
 | C6 | Permission Matrix + 拒绝优先测试能把未授权访问降到 0；四种变更语义（Append / Correct / Supersede / Conflict）能保留历史并让冲突可见。 | 3.7 / 6.4 | `RD-09-*` / `RD-10-*` | L0 | `PLANNED` | Table 4 | 治理与演化可分开报告 |
 | C7 | 两个不同模型/宿主的 Agent 能围绕同一 Cluster 继续工作，不共享内部状态，重复劳动/交接成本有可测量变化，越权 = 0。 | 5.7 / 6.5 | `RD-12-*` | L0 | `PLANNED` | Table 5 | 需要「只共享原文」vs「投影+边界+引用」对照 |
@@ -83,10 +83,10 @@ Figure/Table: Table 1, Fig 3
 
 ## 6. 当前状态
 
-- 11 个实验目录：8 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、
-  `RD-04-001`、`RD-04-003`、`RD-06-001`），3 个 `PLANNED`；0 个 `SUPPORTED`。
-- C1 / C2 / C9 / C10 / C11 为 `IN_PROGRESS` / L3；RD-04-003 freshness 为 L2；其余实证 claim 为
-  `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
-- 检索基线 `RD-06-001`：recall@5 = precision@5 = MRR = 0.30（20 查询 / 32 raw.document）。
-- 下一个动作：`RD-06-002` 用同一 fixture 做 PostgreSQL FTS 对比；或集成 freshness 到
-  DTO/projection；或 Boundary/Access/Relations。
+- 12 个实验目录：9 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、
+  `RD-04-001`、`RD-04-003`、`RD-06-001`、`RD-06-002`），3 个 `PLANNED`；**1 个 `SUPPORTED`（C4）**。
+- C1 / C2 / C9 / C10 / C11 为 `IN_PROGRESS` / L3；RD-04-003 freshness 为 L2；C4 升 `SUPPORTED` / L4；
+  其余实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
+- 检索：`RD-06-001` 子串基线 recall@5 = 0.30；`RD-06-002` FTS 0.45（+0.15，L4）。
+- 下一个动作：`RD-06-003` 试 CJK-aware 分词（zhparser/pg_jieba）或语义检索，仅在 FTS 仍不足时；
+  或领域 04 的 Boundary/Access/Relations；或 11 Evaluation Harness v0。
