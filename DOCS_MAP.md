@@ -195,6 +195,7 @@
 
 | 文档 | 一句话 | 状态 |
 |---|---|---|
-| `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` | G8 用户画像管线优化/重构：F1–F9 证据 + P0–P3 分期 + 度量 + O1–O6 | ✅ P0–P3 落地（D-157） |
-| `bench/` | 对话 Flow 基准（mock/llm/compare + baseline-llm） | ✅ D1–D10；llm 基线 100（D-153），D10 画像管线（D-157） |
+| `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` | G8 用户画像管线优化/重构：F1–F9 证据 + P0–P3 分期 + 度量 + O1–O6 | ✅ P0–P3 + Next Steps（D-157/159/160/161） |
+| `bench/` | 对话 Flow 基准（mock/llm/compare + baseline-llm） | ✅ D1–D10；llm 基线 100（D-153），D10 画像管线 9 项（D-157/161） |
 | `migrations 0042/0043` | 目录化界面（spec/events）+ 恢复与主动（checkpoints/授权/check-in） | ✅ D-151 |
+| `migrations 0044/0045` | 画像事实+拒绝记忆（0044）+ 画像多证据子表（0045） | ✅ D-157/D-159 |

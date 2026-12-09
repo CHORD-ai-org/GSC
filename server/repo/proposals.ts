@@ -106,6 +106,8 @@ export async function checkProposalPending(
 type ProfilePayload = {
   dimension: string; confidence?: string;
   evidence?: { item_id?: string; quote?: string };
+  /** D-159: all evidence back-references (first == `evidence`). */
+  evidences?: { item_id?: string; quote?: string }[];
   supersedes?: string; why?: string;
 };
 function parseProfilePayload(rationale: string | null | undefined): ProfilePayload | null {
@@ -202,14 +204,16 @@ export async function resolveProposalApplying(
         /* G8（D-156）：画像提案落地时同时写入 profile_facts（维度+证据+置信度）。 */
         const payload = parseProfilePayload(existing.rationale);
         if (payload && existing.related_definition_id === PROFILE_DEFINITION_ID) {
+          const evs = (payload.evidences && payload.evidences.length)
+            ? payload.evidences.map((e) => ({ item_id: e.item_id ?? null, quote: e.quote ?? '' }))
+            : [{ item_id: payload.evidence?.item_id ?? existing.target_id ?? null, quote: payload.evidence?.quote ?? '' }];
           const fact = await addProfileFact(t, {
             owner_id: actorId ?? 'usr_local',
             dimension: payload.dimension,
             statement: existing.proposed_value,
             confidence: payload.confidence ?? 'medium',
             source: 'agent',
-            evidence_item_id: payload.evidence?.item_id ?? existing.target_id,
-            evidence_quote: payload.evidence?.quote ?? '',
+            evidence: evs,
           });
           if (payload.supersedes) await supersedeProfileFact(t, payload.supersedes, fact.id);
         }

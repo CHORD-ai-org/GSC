@@ -1313,3 +1313,18 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   497 passed / 1 failed / 1 skipped — the single failure is the pre-existing
   `authz_matrix_generated.test.ts` C7-3 outline 404 (KNOWN_ISSUES), unchanged by this work.
 
+
+## 用户画像管线优化 · Next Steps（2026-12-09, D-159/D-160/D-161, DONE）
+
+- **D-159 多证据回指**：`profile_fact_evidence` 子表（迁移 0045，显式列）；归并累积多证据
+  （按 item+quote 去重）；提案 rationale 带 `profile.evidences[]`；accept 写全部证据；
+  `listProfileFacts`/`GET /api/profile` 返回 `evidence[]`。
+- **D-160 校准 UX（P2.8）**：G8 引导流新增「校准」屏（合成 → 校准 → 引导）——**逐条一问**（维度+置信度+
+  陈述+「为什么问」+ 证据引文 + 采纳/拒绝/跳过）与**批量**两态，批量支持「全部拒绝」；采纳逐条（保持
+  D-042/E2 语义）；裁决走既有 `resolveProposal`（事件/拒绝记忆/facts 全在服务端）。
+- **D-161 自动漂移检测（可选）**：`profileDrift`（同维 Jaccard≥0.5 且否定极性相反）纯函数；
+  `buildInitialProfile({drift:true})` 把疑似冲突转成 `supersedes` 更新提案（仍不自动改）；**默认关**。
+- **Verification**：`tsc=0`；`vite build` 通过；`profile_init.test.ts` **8/8**；`bench:mock` 总 100，
+  **D10 9/9**；全量 vitest **499 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
+
+

@@ -11,8 +11,8 @@ import { createUser } from './repo/users.ts';
 import { createItem, listItemsByOwner } from './repo/items.ts';
 import { createTagDefinition, listMetaGroups } from './repo/tags.ts';
 import { listProposals, resolveProposalApplying } from './repo/proposals.ts';
-import { listProfileFacts, listProfileRejections } from './repo/profile.ts';
-import { buildInitialProfile, ensureProfileAnchor, collectProfileWindows, DEFAULT_COMPANION, mergeProfileCandidates, statementSimilarity } from './agent/profile-init.ts';
+import { listProfileFacts, listProfileRejections, addProfileFact } from './repo/profile.ts';
+import { buildInitialProfile, ensureProfileAnchor, collectProfileWindows, DEFAULT_COMPANION, mergeProfileCandidates, statementSimilarity, profileDrift } from './agent/profile-init.ts';
 import { profileFreshness, type ProfileFactDTO } from './repo/profile.ts';
 
 async function fresh(): Promise<{ handle: DatabaseHandle; dir: string }> {
@@ -130,10 +130,34 @@ describe('USER_PROFILE_INIT（U1 + D-156）：初始画像构建管线', () => {
     }
   });
 
+  it('D-159 多证据回指：同一特征来自两条材料 → 一条事实绑多条证据', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const user = await createUser(handle.db, 'Ceaser');
+      const s1 = await createItem(handle.db, { type: 'raw.document', title: 'a', domain: 'user', origin: 'user', fields: { content_text: '我习惯先写决策文档再动手。' } });
+      const s2 = await createItem(handle.db, { type: 'raw.document', title: 'b', domain: 'user', origin: 'user', fields: { content_text: '做事之前我会先写好决策文档。' } });
+      const f = factsFetch([
+        { dimension: 'work', statement: '先写决策文档再动手', confidence: 'high', item: s1.id, quote: '先写决策文档再动手', why: '' },
+        { dimension: 'work', statement: '先写决策文档再动手', confidence: 'high', item: s2.id, quote: '先写好决策文档', why: '' },
+      ]);
+      const r = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: f });
+      expect(r.proposals).toBe(1);
+      const p = (await listProposals(handle.db, 'pending')).find((x) => x.kind === 'meta_tag')!;
+      const payload = JSON.parse(p.rationale ?? '{}') as { profile?: { evidences?: unknown[] } };
+      expect(payload.profile?.evidences?.length).toBe(2);
+      await resolveProposalApplying(handle.db, p.id, 'accepted');
+      const facts = await listProfileFacts(handle.db, 'usr_local');
+      expect(facts).toHaveLength(1);
+      expect(facts[0].evidence.length).toBe(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('P1.7 跨材料归并 + 每维上限；P3.11 新鲜度', () => {
     const mk = (dimension: string, statement: string, confidence = 'medium') => ({
       dimension: dimension as never, statement, confidence: confidence as never,
-      evidence_item_id: 'i', quote: statement, why: '',
+      evidence_item_id: 'i', quote: statement, why: '', evidences: [{ item_id: 'i', quote: statement }],
     });
     expect(statementSimilarity('先写决策文档再动手', '习惯先写决策文档再动手')).toBeGreaterThan(0.5);
     const { kept, merged, capped } = mergeProfileCandidates([
@@ -151,12 +175,47 @@ describe('USER_PROFILE_INIT（U1 + D-156）：初始画像构建管线', () => {
     expect(profileFreshness([], now).stale).toBe(true);
     const fact = {
       id: 'f1', owner_id: 'u', dimension: 'work', statement: 's', confidence: 'high', source: 'agent',
-      evidence_item_id: 'i', evidence_quote: 'q', status: 'confirmed', superseded_by: null,
+      evidence_item_id: 'i', evidence_quote: 'q', evidence: [{ item_id: 'i', quote: 'q' }],
+      status: 'confirmed', superseded_by: null,
       created_at: '2026-12-01T00:00:00Z',
     } as ProfileFactDTO;
     expect(profileFreshness([fact], now).stale).toBe(false);
     const old = { ...fact, created_at: '2025-01-01T00:00:00Z' } as ProfileFactDTO;
     expect(profileFreshness([old], now).stale).toBe(true);
+  });
+
+  it('D-161 自动漂移检测（可选）：同维高相似+极性相反 → 更新提案；关闭时视为重复', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const user = await createUser(handle.db, 'Ceaser');
+      const src = await createItem(handle.db, { type: 'raw.document', title: '边界', domain: 'user', origin: 'user', fields: { content_text: '愿意参加冗长会议，不愿参加冗长会议。' } });
+      // 纯函数：同维 + 高相似 + 极性相反 → 1 对；跨维不算
+      expect(profileDrift([
+        { dimension: 'boundary', statement: '愿意参加冗长会议' },
+        { dimension: 'boundary', statement: '不愿参加冗长会议' },
+        { dimension: 'work', statement: '不愿参加冗长会议' },
+      ])).toHaveLength(1);
+
+      await addProfileFact(handle.db, {
+        owner_id: 'usr_local', dimension: 'boundary', statement: '愿意参加冗长会议', confidence: 'medium', source: 'agent',
+        evidence_item_id: src.id, evidence_quote: '愿意参加冗长会议',
+      });
+      const f = factsFetch([{ dimension: 'boundary', statement: '不愿参加冗长会议', confidence: 'high', item: src.id, quote: '不愿参加冗长会议', why: '' }]);
+      const r = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: f, drift: true });
+      expect(r.drift).toBe(1);
+      expect(r.proposals).toBe(1);
+      const p = (await listProposals(handle.db, 'pending')).find((x) => x.kind === 'meta_tag')!;
+      const payload = JSON.parse(p.rationale ?? '{}') as { profile?: { supersedes?: string } };
+      expect(payload.profile?.supersedes).toBeTruthy();
+
+      // 关闭 drift：同输入被当作重复，不再提
+      await resolveProposalApplying(handle.db, p.id, 'rejected');
+      const r2 = await buildInitialProfile(handle.db, config, { userId: user.id, userName: user.name, ownerId: 'usr_local', fetchImpl: f });
+      expect(r2.drift).toBe(0);
+      expect(r2.proposals).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('router：POST /api/profile/init → 201 + 报告；GET /api/profile 带覆盖度', async () => {

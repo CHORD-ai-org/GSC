@@ -6,7 +6,7 @@ import { createDatabase } from '../server/persistence/client.ts';
 import { migrationSql } from '../server/persistence/migrate.ts';
 import { createUser } from '../server/repo/users.ts';
 import { createItem } from '../server/repo/items.ts';
-import { buildInitialProfile, mergeProfileCandidates } from '../server/agent/profile-init.ts';
+import { buildInitialProfile, mergeProfileCandidates, profileDrift } from '../server/agent/profile-init.ts';
 import { listProposals, resolveProposalApplying } from '../server/repo/proposals.ts';
 import { listProfileFacts, listProfileRejections, profileCoverage, profileFreshness, PROFILE_DIMENSIONS } from '../server/repo/profile.ts';
 import { readConfig } from '../server/config.ts';
@@ -55,15 +55,24 @@ export async function runProfileBench(): Promise<{ score: number; detail: string
     });
 
     const merge = mergeProfileCandidates([
-      { dimension: 'work', statement: '先写决策文档再动手', confidence: 'high', evidence_item_id: 'x', quote: 'q', why: '' },
-      { dimension: 'work', statement: '习惯先写决策文档再动手', confidence: 'medium', evidence_item_id: 'x', quote: 'q', why: '' },
-      { dimension: 'work', statement: '第三条另一种工作方式描述甲乙丙', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '' },
-      { dimension: 'work', statement: '第四条另一种工作方式描述丁戊己', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '' },
-      { dimension: 'work', statement: '第五条另一种工作方式描述庚辛壬', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '' },
+      { dimension: 'work', statement: '先写决策文档再动手', confidence: 'high', evidence_item_id: 'x', quote: 'q', why: '', evidences: [{ item_id: 'x', quote: 'q' }] },
+      { dimension: 'work', statement: '习惯先写决策文档再动手', confidence: 'medium', evidence_item_id: 'y', quote: 'q2', why: '', evidences: [{ item_id: 'y', quote: 'q2' }] },
+      { dimension: 'work', statement: '第三条另一种工作方式描述甲乙丙', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '', evidences: [{ item_id: 'x', quote: 'q' }] },
+      { dimension: 'work', statement: '第四条另一种工作方式描述丁戊己', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '', evidences: [{ item_id: 'x', quote: 'q' }] },
+      { dimension: 'work', statement: '第五条另一种工作方式描述庚辛壬', confidence: 'low', evidence_item_id: 'x', quote: 'q', why: '', evidences: [{ item_id: 'x', quote: 'q' }] },
     ]);
     checks.push({
       id: 'merge-and-cap',
-      ok: merge.merged >= 1 && merge.kept.filter((k) => k.dimension === 'work').length <= 3 && merge.capped >= 1,
+      ok: merge.merged >= 1 && merge.kept.filter((k) => k.dimension === 'work').length <= 3 && merge.capped >= 1
+        && merge.kept.find((k) => k.statement === '先写决策文档再动手')!.evidences.length >= 2,
+    });
+
+    checks.push({
+      id: 'drift-detect',
+      ok: profileDrift([
+        { dimension: 'boundary', statement: '愿意参加冗长会议' },
+        { dimension: 'boundary', statement: '不愿参加冗长会议' },
+      ]).length === 1,
     });
 
     const r2 = await buildInitialProfile(h.db, cfg, { userId: u.id, userName: u.name, ownerId: 'usr_local', fetchImpl: scriptedFetch(factsPayload) });

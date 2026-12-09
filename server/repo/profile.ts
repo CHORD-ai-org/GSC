@@ -3,49 +3,79 @@
  * 提案仍是写入闸门——事实只在提案 accept 时落）。
  */
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
-import { profileFacts, profileRejections } from '../persistence/schema.ts';
+import { profileFacts, profileRejections, profileFactEvidence } from '../persistence/schema.ts';
 
 /** 固定 5 维（O2 默认）：工作方式 / 偏好 / 边界 / 动机 / 领域。 */
 export const PROFILE_DIMENSIONS = ['work', 'preference', 'boundary', 'motivation', 'domain'] as const;
 export type ProfileDimension = typeof PROFILE_DIMENSIONS[number];
 
+export type ProfileEvidence = { item_id: string | null; quote: string };
+
 export type ProfileFactDTO = {
   id: string; owner_id: string; dimension: string; statement: string;
   confidence: string; source: string;
   evidence_item_id: string | null; evidence_quote: string;
+  /** D-159：全部证据回指（含主证据）；`evidence_item_id/quote` 是第 1 条。 */
+  evidence: ProfileEvidence[];
   status: string; superseded_by: string | null; created_at: string;
 };
 
-export function addProfileFact(
+export async function addProfileFact(
   db: Database,
   f: {
     owner_id: string; dimension: string; statement: string; confidence?: string; source?: string;
     evidence_item_id?: string | null; evidence_quote?: string;
+    /** D-159：多证据；缺省时用单品证据构造 1 条。 */
+    evidence?: ProfileEvidence[];
   },
 ): Promise<ProfileFactDTO> {
   const id = `pf_${randomUUID()}`;
   const now = new Date();
+  const evs: ProfileEvidence[] = (f.evidence && f.evidence.length)
+    ? f.evidence.map((e) => ({ item_id: e.item_id ?? null, quote: (e.quote ?? '').slice(0, 500) }))
+    : [{ item_id: f.evidence_item_id ?? null, quote: (f.evidence_quote ?? '').slice(0, 500) }];
+  const primary = evs[0];
   const row = {
     id, owner_id: f.owner_id, dimension: f.dimension.slice(0, 40), statement: f.statement.slice(0, 200),
     confidence: (f.confidence ?? 'medium').slice(0, 16), source: (f.source ?? 'agent').slice(0, 16),
-    evidence_item_id: f.evidence_item_id ?? null, evidence_quote: (f.evidence_quote ?? '').slice(0, 500),
+    evidence_item_id: primary.item_id, evidence_quote: primary.quote,
     status: 'confirmed', superseded_by: null, created_at: now,
   };
-  return db.insert(profileFacts).values(row).then(() => ({ ...row, created_at: now.toISOString() }));
+  await db.insert(profileFacts).values(row);
+  if (evs.length) {
+    await db.insert(profileFactEvidence).values(evs.map((e) => ({
+      id: `pfe_${randomUUID()}`, fact_id: id, item_id: e.item_id, quote: e.quote, created_at: now,
+    })));
+  }
+  return { ...row, created_at: now.toISOString(), evidence: evs };
 }
 
 export async function listProfileFacts(db: Database, ownerId: string, status = 'confirmed'): Promise<ProfileFactDTO[]> {
   const rows = await db.select().from(profileFacts)
     .where(and(eq(profileFacts.owner_id, ownerId), eq(profileFacts.status, status)))
     .orderBy(desc(profileFacts.created_at));
-  return rows.map((r) => ({
-    id: r.id, owner_id: r.owner_id, dimension: r.dimension, statement: r.statement,
-    confidence: r.confidence, source: r.source, evidence_item_id: r.evidence_item_id,
-    evidence_quote: r.evidence_quote, status: r.status, superseded_by: r.superseded_by,
-    created_at: r.created_at.toISOString(),
-  }));
+  const ids = rows.map((r) => r.id);
+  const evRows = ids.length
+    ? await db.select().from(profileFactEvidence).where(inArray(profileFactEvidence.fact_id, ids))
+    : [];
+  const byFact = new Map<string, ProfileEvidence[]>();
+  for (const e of evRows) {
+    const list = byFact.get(e.fact_id) ?? [];
+    list.push({ item_id: e.item_id, quote: e.quote });
+    byFact.set(e.fact_id, list);
+  }
+  return rows.map((r) => {
+    const evidence = byFact.get(r.id) ?? (r.evidence_quote || r.evidence_item_id
+      ? [{ item_id: r.evidence_item_id, quote: r.evidence_quote }] : []);
+    return {
+      id: r.id, owner_id: r.owner_id, dimension: r.dimension, statement: r.statement,
+      confidence: r.confidence, source: r.source, evidence_item_id: r.evidence_item_id,
+      evidence_quote: r.evidence_quote, evidence, status: r.status, superseded_by: r.superseded_by,
+      created_at: r.created_at.toISOString(),
+    };
+  });
 }
 
 export async function supersedeProfileFact(db: Database, factId: string, byId: string): Promise<void> {

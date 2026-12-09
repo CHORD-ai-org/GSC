@@ -350,19 +350,21 @@ suggestion prompt or review per value in the UI; the pipeline is otherwise close
 (each with a verbatim evidence quote); the old tag values remain only as a `/api/profile` fallback and are no
 longer written. The label values are left in `tag_user_profile` (no undo); they are superseded functionally.
 
-## 2026-12-09 — G8 profile pipeline: remaining limitations (D-157)
+## 2026-12-09 — G8 profile pipeline: remaining limitations (D-157, updated D-159/160/161)
 
-- **Calibration UX (plan P2.8) not implemented**: this batch is backend-only. The proposal list + rationale
-  (`why` + evidence) already carry what the UI needs (one-question-at-a-time, skip, why-asked), but the
-  screen is unchanged.
-- **Merged candidates keep a single evidence**: `profile_facts` stores one `evidence_item_id/quote`; when two
-  materials express the same trait, only the representative's evidence is persisted (multi-evidence is a
-  follow-up).
-- **Supersede needs an explicit signal**: a drift "update proposal" is created only when the model marks a
-  candidate with `supersedes`; deterministic bare similarity is treated as a duplicate (skip), not an update.
+- **Calibration UX (P2.8)**: implemented in the **onboarding flow** only (D-160). There is still no calibration
+  entry from the profile page after onboarding; re-calibrating later facts means using the generic proposal
+  queue (`OverviewPage` / `LightUpStudio`). The one-question UI is not yet extracted as a reusable component.
+- **Multi-evidence**: **done** (D-159) — `profile_fact_evidence` holds all evidence; `evidence_item_id/quote`
+  remain the primary. Note the app DB had facts written before 0045, so older rows may have a single evidence
+  row only.
+- **Supersede signal**: explicit model signal by default; an **optional** deterministic drift pass
+  (`{drift:true}`, D-161) covers same-dimension polarity conflicts. Default remains off; the heuristic is
+  deliberately narrow and not exposed via the API yet.
 - **Refresh default-off (O6)**: `freshness.stale` is computed (180-day threshold) but nothing auto-refreshes.
 - **App DB side effects**: this session accepted 11 profile proposals in `pglite-api` (7 + 4). Intended, but
-  no undo; backups are the restore path. Migration `0044` was applied there.
+  no undo; backups are the restore path. Migrations `0044`/`0045` were applied there. Migration `0045` does
+  not backfill evidence rows for the pre-existing 11 facts (they keep their single primary evidence).
 - **Shared-worktree incident (D-158)**: the original `port_conversation_v3` worktree was branch-switched by a
   concurrent orx session; work was recovered from an auto-stash into a new `port_v3_profile` worktree. Commit
   frequently; do not leave work uncommitted in a shared checkout.

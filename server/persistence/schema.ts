@@ -320,6 +320,14 @@ export const profileRejections = pgTable('profile_rejections', {
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 }, (t) => [index('profile_rejections_owner_idx').on(t.owner_id, t.dimension)]);
 
+export const profileFactEvidence = pgTable('profile_fact_evidence', {
+  id: text('id').primaryKey(),
+  fact_id: text('fact_id').notNull(),
+  item_id: text('item_id'),
+  quote: text('quote').notNull().default(''),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+}, (t) => [index('profile_fact_evidence_fact_idx').on(t.fact_id), index('profile_fact_evidence_item_idx').on(t.item_id)]);
+
 export const uiflows = pgTable('uiflows', {
   id: text('id').primaryKey(),
   task_id: text('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),

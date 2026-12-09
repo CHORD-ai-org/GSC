@@ -85,6 +85,8 @@ export type ProfileCandidate = {
   evidence_item_id: string;
   quote: string;
   why: string;
+  /** D-159：该候选的全部证据（第 1 条 == evidence_item_id/quote）；归并时累积。 */
+  evidences: { item_id: string; quote: string }[];
   /** 模型显式声明与哪条既有事实冲突/要被替换（原文陈述）；由调用方解析成 fact id。 */
   supersedes_statement?: string;
 };
@@ -132,9 +134,11 @@ async function suggestProfileFacts(
     if (!w || !quote || !norm(w.text).includes(norm(quote))) continue; // 证据必须逐字可回指
     const conf = String(o.confidence ?? 'medium');
     const supersedes = String(o.supersedes ?? '').trim();
+    const q = quote.slice(0, 120);
     out.push({
       dimension, statement, confidence: (['high', 'medium', 'low'].includes(conf) ? conf : 'medium') as ProfileCandidate['confidence'],
-      evidence_item_id: item, quote: quote.slice(0, 120), why: String(o.why ?? '').slice(0, 60),
+      evidence_item_id: item, quote: q, why: String(o.why ?? '').slice(0, 60),
+      evidences: [{ item_id: item, quote: q }],
       ...(supersedes ? { supersedes_statement: supersedes } : {}),
     });
   }
@@ -164,8 +168,37 @@ export function statementSimilarity(a: string, b: string): number {
   return inter / (A.size + B.size - inter);
 }
 
+/** 否定/极性标记（保守：只用于「疑似冲突」判定，不单独下结论）。 */
+const NEGATION = /(不|没|无|别|拒|讨厌|避免|从不|很少)/;
+function negated(s: string): boolean { return NEGATION.test(s); }
+
+/** 漂移/冲突判定阈值（同维「疑似同一特征」的词面下限；比去重更强调极性这一强信号）。 */
+export const DRIFT_SIMILARITY = 0.5;
+
 /**
- * P1.7 跨材料归并：同维内相似陈述合并为一条（保留首条的置信度/证据），
+ * D-161 自动漂移检测（同维语义冲突判定，纯函数、保守）：
+ * 同维度内**高相似但陈述不同**且**否定极性相反**的两条事实 → 视为疑似冲突对。
+ * 只报告，不改库；是否据此出「更新提案」由调用方（`buildInitialProfile({drift:true})`）决定。
+ */
+export function profileDrift(
+  facts: { dimension: string; statement: string }[],
+): { dimension: string; a: string; b: string }[] {
+  const out: { dimension: string; a: string; b: string }[] = [];
+  for (let i = 0; i < facts.length; i += 1) {
+    for (let j = i + 1; j < facts.length; j += 1) {
+      const a = facts[i]; const b = facts[j];
+      if (a.dimension !== b.dimension) continue;
+      if (a.statement.trim() === b.statement.trim()) continue;
+      if (statementSimilarity(a.statement, b.statement) >= DRIFT_SIMILARITY && negated(a.statement) !== negated(b.statement)) {
+        out.push({ dimension: a.dimension, a: a.statement, b: b.statement });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * P1.7 跨材料归并：同维内相似陈述合并为一条（累积多证据），
  * 并把每维裁到 `MAX_PER_DIMENSION`。返回 { merged, capped } 计数。
  */
 export function mergeProfileCandidates(
@@ -175,9 +208,16 @@ export function mergeProfileCandidates(
 ): { kept: ProfileCandidate[]; merged: number; capped: number } {
   const kept: ProfileCandidate[] = [];
   let merged = 0; let capped = 0;
+  const seen = (e: { item_id: string; quote: string }) => `${e.item_id}\u0000${e.quote}`;
   for (const c of candidates) {
     const dup = kept.find((k) => k.dimension === c.dimension && statementSimilarity(k.statement, c.statement) >= threshold);
-    if (dup) { merged += 1; continue; }
+    if (dup) {
+      // D-159：同义合并时保留全部证据（去重按 item+quote）
+      const have = new Set(dup.evidences.map(seen));
+      for (const e of c.evidences) if (!have.has(seen(e))) { dup.evidences.push(e); have.add(seen(e)); }
+      merged += 1;
+      continue;
+    }
     if (kept.filter((k) => k.dimension === c.dimension).length >= perDim) { capped += 1; continue; }
     kept.push(c);
   }
@@ -197,12 +237,14 @@ export type ProfileInitReport = {
   supersedes: number;
   merged: number;
   duplicates: number;
+  /** D-161：由「同维疑似冲突」自动生成的更新提案数（drift 开启时）。 */
+  drift: number;
 };
 
 export async function buildInitialProfile(
   db: Database,
   config: Config | undefined,
-  opts: { userId: string; userName: string; ownerId?: string; sourceItemIds?: string[]; fetchImpl?: FetchLike },
+  opts: { userId: string; userName: string; ownerId?: string; sourceItemIds?: string[]; fetchImpl?: FetchLike; drift?: boolean },
 ): Promise<ProfileInitReport> {
   const t0 = Date.now();
   const ownerId = opts.ownerId ?? opts.userId;
@@ -211,7 +253,7 @@ export async function buildInitialProfile(
 
   const report: ProfileInitReport = {
     anchor_id: anchorId, proposals: 0, companion: DEFAULT_COMPANION, llm: 'absent',
-    scanned_items: 0, windows: 0, chars: 0, ms: 0, supersedes: 0, merged: 0, duplicates: 0,
+    scanned_items: 0, windows: 0, chars: 0, ms: 0, supersedes: 0, merged: 0, duplicates: 0, drift: 0,
   };
   const sources = (await listItemsByOwner(db, ownerId)).filter((i) => i.id !== anchorId && i.source_label !== PROFILE_MARKER);
   const scoped = opts.sourceItemIds?.length ? sources.filter((i) => opts.sourceItemIds!.includes(i.id)) : sources;
@@ -258,6 +300,20 @@ export async function buildInitialProfile(
         if (pendingSupersedes.has(reason)) { report.duplicates += 1; continue; } // 同一冲突已有一条待裁决
         supersedes = target.id;
         report.supersedes += 1;
+      } else if (opts.drift) {
+        // D-161 可选：模型未显式声明，但同维高相似且极性相反 → 视为漂移，出更新提案（仍不自动改）
+        const dt = facts.find((f) => f.dimension === c.dimension
+          && statementSimilarity(f.statement, stmt) >= DRIFT_SIMILARITY && negated(f.statement) !== negated(stmt));
+        if (dt) {
+          const reason = `{"profile":{"supersedes":"${dt.id}"}}`;
+          if (pendingSupersedes.has(reason)) { report.duplicates += 1; continue; }
+          supersedes = dt.id;
+          report.drift += 1;
+          report.supersedes += 1;
+        } else if (existing.some((e) => e.dimension === c.dimension && statementSimilarity(e.statement, stmt) >= SIMILARITY_DUP)) {
+          report.duplicates += 1;
+          continue;
+        }
       } else if (existing.some((e) => e.dimension === c.dimension && statementSimilarity(e.statement, stmt) >= SIMILARITY_DUP)) {
         report.duplicates += 1; // 同义（含重跑改写）：不再重复提
         continue;
@@ -265,6 +321,7 @@ export async function buildInitialProfile(
       const profile = {
         dimension: c.dimension, confidence: c.confidence,
         evidence: { item_id: c.evidence_item_id, quote: c.quote },
+        evidences: c.evidences,
         ...(supersedes ? { supersedes } : {}),
         why: c.why,
       };

@@ -191,3 +191,15 @@ owner_id=user    证据片段(多窗口)      reject→记忆         coverage/f
 
 ### Known Issues
 - 校准 UX（P2.8）未做界面；归并仅留单条证据；supersede 依赖模型显式信号；refresh 默认关（仅标记）。
+
+---
+
+## 13. Next Steps 执行结果（D-159/D-160/D-161, `DONE`）
+
+### Completed
+- **D-159 多证据回指**：`profile_fact_evidence`（迁移 0045）；归并累积证据；`/api/profile` 出 `evidence[]`。
+- **D-160 校准 UX（P2.8）**：G8 引导流新增校准屏（逐条一问 + 为什么问 + 证据预览 + 跳过 / 批量两态 + 全部拒绝）。
+- **D-161 自动漂移检测（可选）**：`profileDrift` 纯函数 + `{drift:true}` 开关（默认关）。
+
+### Verification
+- `tsc=0`；`vite build` 通过；`profile_init.test.ts` 8/8；`bench:mock` 总 100（D10 9/9）；全量 vitest 499 passed / 1 failed / 1 skipped。

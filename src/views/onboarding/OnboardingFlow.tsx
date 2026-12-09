@@ -1,7 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './onboarding.module.css';
+import { listProposals, resolveProposal, rejectProposalsBulk } from '../../services/api.ts';
+import { PROFILE_DEFINITION_ID } from '../../lib/tags.ts';
+import type { ProposalDTO } from '../../lib/proposals.ts';
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4;
+
+/** D-160：画像维度 → 中文标签（校准一问里显示）。 */
+const DIM_LABEL: Record<string, string> = {
+  work: '工作方式', preference: '偏好', boundary: '边界', motivation: '动机', domain: '领域',
+};
+
+/** 从提案 rationale 里取出画像元信息（维度 / 置信度 / 为什么问 / 证据引文）。 */
+function profileMeta(p: ProposalDTO): { dimension: string; confidence: string; why: string; quotes: string[] } {
+  try {
+    const j = JSON.parse(p.rationale || '{}') as {
+      profile?: { dimension?: string; confidence?: string; why?: string; evidence?: { quote?: string }; evidences?: { quote?: string }[] };
+      why?: string;
+    };
+    const pr = j.profile ?? {};
+    const quotes = (pr.evidences ?? []).map((e) => e.quote ?? '').filter(Boolean);
+    if (quotes.length === 0 && pr.evidence?.quote) quotes.push(pr.evidence.quote);
+    return { dimension: pr.dimension ?? '', confidence: pr.confidence ?? '', why: pr.why || j.why || '', quotes };
+  } catch {
+    return { dimension: '', confidence: '', why: '', quotes: [] };
+  }
+}
 
 
 const SOURCE_LOGOS = [
@@ -27,7 +51,7 @@ const NOTE_STEPS = [
 export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>(() => {
     const s = Number(new URLSearchParams(window.location.search).get('step'));
-    return s === 2 || s === 3 ? (s as Step) : 1;
+    return s === 2 || s === 3 || s === 4 ? (s as Step) : 1;
   });
   const [, setUserName] = useState('');
   const [connected, setConnected] = useState<Set<string>>(new Set());
@@ -44,6 +68,11 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   const [nameDraft, setNameDraft] = useState('');
   const [initDone, setInitDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  // D-160 校准（P2.8）：待裁决画像提案的逐条/批量两态
+  const [calList, setCalList] = useState<ProposalDTO[]>([]);
+  const [calMode, setCalMode] = useState<'single' | 'batch'>('single');
+  const [calBusy, setCalBusy] = useState(false);
+  const [calLoaded, setCalLoaded] = useState(false);
   const [xState, setXState] = useState<{ configured: boolean; connected: boolean }>({ configured: false, connected: false });
   const [, setTtsState] = useState<{ configured: boolean }>({ configured: false });
   const [speaking, setSpeaking] = useState(false);
@@ -63,23 +92,69 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     void fetch('/api/auth/x/status').then((r) => r.json()).then((d) => { if (d.ok) setXState({ configured: d.configured, connected: d.connected }); }).catch(() => undefined);
     void fetch('/api/tts/status').then((r) => r.json()).then((d) => { if (d.ok) setTtsState({ configured: d.configured }); }).catch(() => undefined);
     if (step === 2) runInit(); // 深链续跑（刷新/直接进入屏 2）
+    if (step === 3) void loadCalibration(); // 深链直达校准
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); };
   }, []);
 
   useEffect(() => { collectedRef.current = collected; }, [collected]);
+
+  /** 拉取待裁决的画像提案（kind=meta_tag + tag_user_profile）。 */
+  const loadCalibration = useCallback(async () => {
+    try {
+      const r = await listProposals('pending');
+      setCalList(r.proposals.filter((p) => p.kind === 'meta_tag' && p.related_definition_id === PROFILE_DEFINITION_ID));
+    } catch {
+      setCalList([]);
+    } finally {
+      setCalLoaded(true);
+    }
+  }, []);
+
   const runInit = useCallback(() => {
     setStep(2);
     setNotes(0);
     timers.current.forEach((t) => window.clearTimeout(t));
     const ids = collectedRef.current.map((c) => c.id);
     void fetch('/api/profile/init', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ids.length ? { source_item_ids: ids } : {}) })
-      .then(() => setInitDone(true))
-      .catch(() => setInitDone(true));
+      .then(() => { setInitDone(true); void loadCalibration(); })
+      .catch(() => { setInitDone(true); void loadCalibration(); });
     NOTE_STEPS.forEach((n, i) => {
       if (i === 0) return;
       timers.current.push(window.setTimeout(() => setNotes(i), n.at));
     });
-  }, []);
+  }, [loadCalibration]);
+
+  /** 裁决一条画像提案（留痕在服务端）；采纳/拒绝后从队列移除。 */
+  async function resolveCal(p: ProposalDTO, status: 'accepted' | 'rejected') {
+    setCalBusy(true);
+    try {
+      await resolveProposal(p.id, status);
+      setCalList((l) => l.filter((x) => x.id !== p.id));
+    } catch {
+      /* 失败保留在队列继续 */
+    } finally {
+      setCalBusy(false);
+    }
+  }
+
+  /** 跳过：不出裁决，移到队尾，稍后再问。 */
+  function skipCal() {
+    setCalList((l) => (l.length <= 1 ? l : [...l.slice(1), l[0]]));
+  }
+
+  /** 批量拒绝全部剩余画像提案（接受保持逐条，D-042/E2 语义）。 */
+  async function rejectAllCal() {
+    if (calList.length === 0) return;
+    setCalBusy(true);
+    try {
+      await rejectProposalsBulk({ ids: calList.map((p) => p.id) });
+      setCalList([]);
+    } catch {
+      /* ignore */
+    } finally {
+      setCalBusy(false);
+    }
+  }
 
   async function submitUrl() {
     const u = url.trim();
@@ -256,13 +331,89 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
             </div>
           ) : null}
           {notes >= 2 ? (
-            <button type="button" className={styles.greyPill} onClick={() => saveCompanion(3)}>继续画像的初始化:3</button>
+            <button type="button" className={styles.greyPill} onClick={() => saveCompanion(3)}>继续画像的初始化：校准 →</button>
           ) : null}
         </div>
       </div>
     );
   }
 
+  // D-160 屏 3 · 校准（P2.8）：一次一问（问题+为什么问+证据预览+跳过）/ 批量两态；裁决留痕在服务端。
+  if (step === 3) {
+    const cur = calList[0];
+    const meta = cur ? profileMeta(cur) : null;
+    const remaining = calList.length;
+    const confLabel = (c: string) => (c === 'high' ? '高置信' : c === 'low' ? '低置信' : '中等置信');
+    return (
+      <div className={styles.screen}>
+        <div className={styles.logoRow}><img src="/brand/gsc-logo.png" alt="GSC" style={{ width: 44, height: 28, objectFit: 'contain' }} /></div>
+        <div className={styles.center}>
+          <div className={styles.calHead}>
+            <span className={styles.calTitle}>校准你的初始画像</span>
+            <span className={styles.calSub}>
+              {!calLoaded ? '正在读取…' : remaining > 0 ? `还有 ${remaining} 条待你裁决` : '已完成 ✓'}
+            </span>
+          </div>
+
+          <div className={styles.calModes}>
+            <button type="button" className={`${styles.calModeBtn} ${calMode === 'single' ? styles.calModeOn : ''}`} onClick={() => setCalMode('single')}>逐条</button>
+            <button type="button" className={`${styles.calModeBtn} ${calMode === 'batch' ? styles.calModeOn : ''}`} onClick={() => setCalMode('batch')}>全部</button>
+          </div>
+
+          {remaining === 0 ? (
+            <div className={styles.calEmpty}>画像已校准完成，{companion} 会记住你确认过的每一条。</div>
+          ) : calMode === 'single' && cur && meta ? (
+            <div className={styles.calCard}>
+              <div className={styles.calDim}>
+                {DIM_LABEL[meta.dimension] || meta.dimension || '画像'} · {confLabel(meta.confidence)}
+              </div>
+              <div className={styles.calStatement}>{cur.proposed_value}</div>
+              {meta.why ? <div className={styles.calWhy}><b>为什么问你</b>{meta.why}</div> : null}
+              {meta.quotes.length ? (
+                <div className={styles.calEvidence}>
+                  <b>证据 · 原文</b>
+                  {meta.quotes.map((q, i) => <blockquote key={i} className={styles.calQuote}>{q}</blockquote>)}
+                </div>
+              ) : null}
+              <div className={styles.calActions}>
+                <button type="button" className={styles.primaryBtn} disabled={calBusy} onClick={() => void resolveCal(cur, 'accepted')}>采纳</button>
+                <button type="button" className={styles.greyPill} disabled={calBusy} onClick={() => void resolveCal(cur, 'rejected')}>拒绝</button>
+                <button type="button" className={styles.calSkip} disabled={calBusy} onClick={skipCal}>跳过</button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.calBatch}>
+              {calList.map((p) => {
+                const m = profileMeta(p);
+                return (
+                  <div key={p.id} className={styles.calRow}>
+                    <span className={styles.calRowDim}>{DIM_LABEL[m.dimension] || m.dimension}</span>
+                    <span className={styles.calRowBody}>
+                      <b>{p.proposed_value}</b>
+                      {m.quotes[0] ? <em className={styles.calRowQuote}>“{m.quotes[0]}”</em> : null}
+                    </span>
+                    <button type="button" className={styles.calRowBtn} disabled={calBusy} onClick={() => void resolveCal(p, 'accepted')}>采纳</button>
+                    <button type="button" className={styles.calRowBtn} disabled={calBusy} onClick={() => void resolveCal(p, 'rejected')}>拒绝</button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className={styles.calFooter}>
+            {calMode === 'batch' && remaining > 0 ? (
+              <button type="button" className={styles.calSkip} disabled={calBusy} onClick={() => void rejectAllCal()}>全部拒绝</button>
+            ) : null}
+            <button type="button" className={styles.greyPill} onClick={() => setStep(4)}>
+              {remaining > 0 ? '稍后再说，进入 GSC' : '继续'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 屏 4 · 引导
   return (
     <div className={styles.screen}>
       <div className={styles.logoRow}><img src="/brand/gsc-logo.png" alt="GSC" style={{ width: 44, height: 28, objectFit: 'contain' }} /></div>
@@ -274,7 +425,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
         <img src="/brand/gamma.jpg" alt="Gamma" style={{ position: 'absolute', right: '10%', bottom: '18%', width: 84, height: 84, objectFit: 'contain' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <div className={styles.step3Hint} style={{ textAlign: 'left' }}>
-            <div>太令人激动了… 等等 —— 初始画像已在提案面待你校准</div>
+            <div>画像已就绪 —— 你确认过的每一条都带着证据</div>
             <div>scroll down 查看你的工作区</div>
           </div>
           <button

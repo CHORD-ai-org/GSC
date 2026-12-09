@@ -45,3 +45,29 @@
 .soonTag { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 9px; color: #9c9a90; }
 .ghForm { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; margin-top: 4px; }
 .ghForm .composerInput { background: #fff; }
+
+/* D-160 校准（P2.8）：一次一问 / 批量两态 */
+.calHead { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.calTitle { font-size: 24px; font-weight: 600; }
+.calSub { font-size: 12px; color: #888780; }
+.calModes { display: flex; gap: 8px; }
+.calModeBtn { border: 1px solid #d8d5ca; background: #fff; color: #55534e; border-radius: 999px; padding: 5px 16px; font: 400 12px "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; }
+.calModeOn { background: #1a6bff; border-color: #1a6bff; color: #fff; }
+.calEmpty { font-size: 14px; color: #55534e; padding: 40px 0; }
+.calCard { width: min(560px, 92vw); border: 1px solid #d8d5ca; border-radius: 18px; background: #fff; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); animation: rise .35s ease both; }
+.calDim { font-size: 12px; color: #1a6bff; letter-spacing: .04em; }
+.calStatement { font-size: 20px; font-weight: 600; line-height: 1.5; }
+.calWhy { font-size: 12px; color: #55534e; line-height: 1.7; display: flex; flex-direction: column; gap: 2px; }
+.calEvidence { font-size: 12px; color: #55534e; display: flex; flex-direction: column; gap: 6px; }
+.calQuote { margin: 0; padding: 8px 12px; border-left: 3px solid #eceae3; background: #faf9f5; border-radius: 0 8px 8px 0; color: #6b6960; line-height: 1.7; }
+.calActions { display: flex; gap: 10px; margin-top: 4px; }
+.calSkip { border: 0; background: transparent; color: #888780; font: 400 13px "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; padding: 9px 10px; }
+.calFooter { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.calBatch { width: min(620px, 94vw); display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.calRow { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #f0eee7; padding: 8px 4px; }
+.calRowDim { flex: 0 0 56px; font-size: 11px; color: #1a6bff; }
+.calRowBody { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.calRowBody b { font-weight: 600; }
+.calRowQuote { font-style: normal; font-size: 11px; color: #9c9a90; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calRowBtn { border: 1px solid #d8d5ca; background: #fff; border-radius: 999px; padding: 4px 14px; font: 400 12px "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; color: #55534e; }
+.calRowBtn:hover { border-color: #1a6bff; color: #1a6bff; }

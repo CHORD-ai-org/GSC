@@ -757,7 +757,7 @@ export type ProfileResponse = {
     scope?: string;
     dimension?: string;
     confidence?: string;
-    evidence?: { item_id: string | null; quote: string } | null;
+    evidence?: { item_id: string | null; quote: string }[];
   }[];
   coverage?: { strong: string[]; thin: string[]; absent: string[] };
   freshness?: { last_evidence_at: string | null; stale: boolean };

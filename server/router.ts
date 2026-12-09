@@ -2529,7 +2529,7 @@ async function hProfileGet(ctx: RouteCtx): Promise<RouteResult> {
         value: f.statement,
         dimension: f.dimension,
         confidence: f.confidence,
-        evidence: f.evidence_quote ? { item_id: f.evidence_item_id, quote: f.evidence_quote } : null,
+        evidence: f.evidence,
       })),
       coverage: profileCoverage(facts),
       freshness: profileFreshness(facts),

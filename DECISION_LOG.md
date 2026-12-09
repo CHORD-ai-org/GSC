@@ -2277,3 +2277,39 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequence**: one branch must have one worktree; session work must be committed frequently and not left
   uncommitted in a shared checkout.
 
+
+## D-159 — Multi-evidence back-references per profile fact (2026-12-09, `DECIDED`)
+
+- **Decision**: a trait can be witnessed by several materials; persist **all** evidence instead of only the
+  first. Migration `0045_profile_fact_evidence.sql` adds an explicit child table
+  `profile_fact_evidence(id, fact_id, item_id, quote, created_at)`. `profile_facts.evidence_item_id/quote`
+  stay as the primary (first) evidence for compatibility.
+- **Wiring**: `mergeProfileCandidates` now accumulates evidence from merged synonymous candidates (dedupe by
+  `item+quote`); the proposal rationale carries `profile.evidences[]`; accepting writes all evidence rows;
+  `listProfileFacts` returns `evidence[]`; `GET /api/profile` returns an `evidence[]` array per value.
+- **Status**: `DECIDED`.
+
+## D-160 — Profile calibration UX (P2.8) in onboarding (2026-12-09, `DECIDED`)
+
+- **Decision**: add a calibration step between synthesis (screen 2) and the guide (now screen 4) of the G8
+  onboarding flow. One-question-at-a-time shows dimension + confidence, the statement, **why we ask**
+  (`profile.why`) and an **evidence preview** (verbatim quotes), with 采纳/拒绝/跳过; a batch ("全部") mode
+  lists all with per-row accept/reject and a "全部拒绝" bulk action. Accept/reject call the existing
+  `resolveProposal` (so traces / rejection memory / `profile_facts` all fire server-side); **accept stays
+  per-item** by design (batch-reject only).
+- **Files**: `src/views/onboarding/OnboardingFlow.tsx` (+ `onboarding.module.css`). `runInit` now consumes
+  the init result and loads pending `tag_user_profile` proposals.
+- **Status**: `DECIDED`.
+
+## D-161 — Optional automatic drift detection (2026-12-09, `DECIDED`)
+
+- **Decision**: add a **conservative, deterministic** same-dimension conflict detector
+  (`profileDrift`, bigram-Jaccard ≥ 0.5 **and** opposite negation polarity) exposed as a pure function, plus
+  an opt-in `buildInitialProfile({ drift: true })` path that turns such conflicts into `supersedes`
+  **update proposals** (still never an automatic edit). Default is **off** (consistent with O6).
+- **Rationale**: the LLM's explicit `supersedes` signal already covers most drift; the deterministic pass is
+  a safety net for cases the model does not flag. It is deliberately narrow (polarity is the strong signal)
+  to avoid superseding genuinely distinct same-dimension traits.
+- **Status**: `DECIDED`.
+
+
