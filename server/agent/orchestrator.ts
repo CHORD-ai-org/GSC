@@ -36,6 +36,8 @@ export type RunCtx = {
   sleep?: (ms: number) => Promise<void>;
   backoffMs?: number[];
   executor?: StageExecutor;
+  /** V3.3 授权闸门（opt-in）：true = 建计划后停住，等 POST /authorize 才跑。 */
+  requireAuthorization?: boolean;
 };
 
 export type ExecCtx = RunCtx & { config: Config };
@@ -44,21 +46,56 @@ const DEFAULT_BACKOFF = [1000, 4000, 10000];
 
 /* ── 计划生成（§1.3 契约 + 默认管线回退）── */
 
-type PlanStage = { kind: 'collect' | 'synthesize' | 'compose' | 'confirm'; name: string; steps?: string[] };
+/** V3.1 计划图：stage 增 phase/assumption/acceptance（全部可选，长度受控）。 */
+type PlanStage = {
+  kind: 'collect' | 'synthesize' | 'compose' | 'confirm'; name: string; steps?: string[];
+  phase?: string; assumption?: string; acceptance?: string;
+  /** V3.3：false = 不可逆段（失败不自动重试，需人工确认）。 */
+  reversible?: boolean;
+};
 type Plan = { title: string; goal: string; stages: PlanStage[] };
 
-function validatePlan(v: unknown): Plan | null {
+const STAGE_KINDS = ['collect', 'synthesize', 'compose', 'confirm'] as const;
+export const PLAN_PHASE_MAX = 40;
+export const PLAN_TEXT_MAX = 200;
+export const PLAN_MAX_PHASES = 3;
+
+function optStr(v: unknown, max: number): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim();
+  return t ? t.slice(0, max) : undefined;
+}
+
+/**
+ * 计划契约校验（导出以便单测）：title≤200 · 1..12 段 · kind 白名单 · name≤80 ·
+ * steps≤8 各≤120 · phase≤40（不同值 ≤3）· assumption/acceptance≤200。
+ * 任一违约返回 null → structuredCall 修复重试一次 → 仍失败走 defaultPipeline（不静默）。
+ */
+export function validatePlan(v: unknown): Plan | null {
   const p = v as { title?: unknown; goal?: unknown; stages?: unknown } | null;
   if (!p || typeof p.title !== 'string' || typeof p.goal !== 'string' || !Array.isArray(p.stages)) return null;
   if (p.title.length > 200 || p.stages.length < 1 || p.stages.length > 12) return null;
   const stages: PlanStage[] = [];
+  const phases = new Set<string>();
   for (const raw of p.stages) {
-    const s = raw as { kind?: unknown; name?: unknown; steps?: unknown };
-    if (typeof s.kind !== 'string' || !['collect', 'synthesize', 'compose', 'confirm'].includes(s.kind)) return null;
+    const s = raw as {
+      kind?: unknown; name?: unknown; steps?: unknown; phase?: unknown;
+      assumption?: unknown; acceptance?: unknown; reversible?: unknown;
+    };
+    if (typeof s.kind !== 'string' || !(STAGE_KINDS as readonly string[]).includes(s.kind)) return null;
     if (typeof s.name !== 'string' || !s.name || s.name.length > 80) return null;
     const steps = Array.isArray(s.steps) ? s.steps.map((x) => String(x).slice(0, 120)).slice(0, 8) : [];
-    stages.push({ kind: s.kind as PlanStage['kind'], name: s.name, steps });
+    const phase = optStr(s.phase, PLAN_PHASE_MAX);
+    if (phase) phases.add(phase);
+    stages.push({
+      kind: s.kind as PlanStage['kind'], name: s.name, steps,
+      ...(phase ? { phase } : {}),
+      ...(optStr(s.assumption, PLAN_TEXT_MAX) ? { assumption: optStr(s.assumption, PLAN_TEXT_MAX)! } : {}),
+      ...(optStr(s.acceptance, PLAN_TEXT_MAX) ? { acceptance: optStr(s.acceptance, PLAN_TEXT_MAX)! } : {}),
+      ...(typeof s.reversible === 'boolean' ? { reversible: s.reversible } : {}),
+    });
   }
+  if (phases.size > PLAN_MAX_PHASES) return null;
   return { title: p.title.slice(0, 200), goal: p.goal, stages };
 }
 
@@ -70,15 +107,28 @@ function semanticTitle(instruction: string): string {
   return subject ? `“${subject}”项目的信息收集与项目文档构建` : '信息整理任务';
 }
 
+/** 默认四段管线（无 LLM / 计划违约时的确定性回退）：带 phase 与一句假设，保证计划图非空。 */
 function defaultPipeline(instruction: string): Plan {
   return {
     title: semanticTitle(instruction),
     goal: instruction,
     stages: [
-      { kind: 'collect', name: '查找数据', steps: ['按指令关键词检索条目'] },
-      { kind: 'synthesize', name: '分析融合', steps: ['生成命名/归类提案'] },
-      { kind: 'compose', name: '撰写计划', steps: ['组装条目草稿'] },
-      { kind: 'confirm', name: 'Onboarding', steps: ['Information Review', 'Structured Data Preparation', 'User Confirmation Before Write'] },
+      {
+        kind: 'collect', name: '查找数据', steps: ['按指令关键词检索条目'],
+        phase: '收集', assumption: '按指令关键词能检索到相关条目', acceptance: '至少命中 1 条相关条目',
+      },
+      {
+        kind: 'synthesize', name: '分析融合', steps: ['生成命名/归类提案'],
+        phase: '整理', assumption: '现有条目足以生成命名与归类建议', acceptance: '产出可裁决的提案集',
+      },
+      {
+        kind: 'compose', name: '撰写计划', steps: ['组装条目草稿'],
+        phase: '整理', assumption: '命中的条目可组装成一份短草稿', acceptance: '草稿可读且可回指来源条目',
+      },
+      {
+        kind: 'confirm', name: 'Onboarding', steps: ['Information Review', 'Structured Data Preparation', 'User Confirmation Before Write'],
+        phase: '写入', assumption: '用户会提供或确认关键信息', acceptance: '用户确认后写入提案落库',
+      },
     ],
   };
 }
@@ -89,9 +139,11 @@ async function generatePlan(config: Config, instruction: string, ctx: RunCtx): P
       role: 'system',
       content:
         'You plan an information-organization task. Reply ONLY with JSON: '
-        + '{"title":"<≤40字>","goal":"<one sentence>","stages":[{"kind":"collect|synthesize|compose|confirm","name":"<≤12字>","steps":["<step>"]}]} '
-        + 'Constraints: 1..12 stages; steps ≤8 per stage; prefer the four kinds in order collect→synthesize→compose→confirm. '
+        + '{"title":"<≤40字>","goal":"<one sentence>","stages":[{"kind":"collect|synthesize|compose|confirm","name":"<≤12字>",'
+        + '"phase":"<≤6字，整份计划最多 3 个不同值>","assumption":"<我假设…，≤40字>","acceptance":"<怎样算完成，≤40字>","steps":["<step>"]}]} '
+        + 'Constraints: 1..12 stages; steps ≤8 per stage; phases at most 3 distinct; prefer the four kinds in order collect→synthesize→compose→confirm. '
         + 'title must be a concise semantic project title (not a copy of the instruction). '
+        + 'Every stage needs a short phase, plus one assumption and one acceptance sentence a reviewer can challenge. '
         + 'When a confirm stage is used, its steps should be: Information Review, Structured Data Preparation, User Confirmation Before Write.',
     },
     { role: 'user', content: instruction },
@@ -247,10 +299,16 @@ async function runStage(db: Database, config: Config, task: TaskDTO, stage: Stag
       return 'done';
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (attempt >= 2) {
+      const irreversible = stage.reversible === 0;
+      if (irreversible || attempt >= 2) {
         await transitionStage(db, stage.id, 'failed', { detail: msg.slice(0, 200) });
         const reason = msg.includes('401') ? 'LLM 不可用' : msg.slice(0, 30);
-        await addBlock(db, runMsgId, { kind: 'note', content: `阶段失败：${stage.name}（${reason}）` });
+        await addBlock(db, runMsgId, {
+          kind: 'note',
+          content: irreversible
+            ? `不可逆段失败：${stage.name}（${reason}）——不自动重试，请确认后重新推进或回滚`
+            : `阶段失败：${stage.name}（${reason}）`,
+        });
         return 'failed';
       }
       await transitionStage(db, stage.id, 'running', { bumpAttempts: true, detail: `retry after: ${msg.slice(0, 120)}` });
@@ -410,14 +468,26 @@ export async function startTask(
     message_id: user.message.id,
     title: plan.title,
     goal: plan.goal,
-    stages: plan.stages.map((s) => ({ kind: s.kind, name: s.name, steps: s.steps ?? [] })),
+    stages: plan.stages.map((s) => ({
+      kind: s.kind, name: s.name, steps: s.steps ?? [],
+      phase: s.phase, assumption: s.assumption, acceptance: s.acceptance,
+      reversible: s.reversible,
+    })),
+    requires_authorization: ctx.requireAuthorization === true,
   });
   const run = await addMessage(db, conversationId, 'agent', '', [
     { kind: 'operation', ref_id: created.task.id, content: plan.title },
-    ...(fallback ? [{ kind: 'note' as const, content: '正在思考' }] : []),
+    ...(fallback ? [
+      { kind: 'note' as const, content: '正在思考' },
+      { kind: 'note' as const, content: '计划生成不可用，使用默认四段管线' }, // 明示回退（不静默）
+    ] : []),
   ]);
-  void run;
-  await runStages(db, config, created.task.id, ctx);
+  if (ctx.requireAuthorization) {
+    // V3.3 授权闸门：计划先给用户看，授权后才执行（opt-in）。
+    await addBlock(db, run.message.id, { kind: 'note', content: '等待授权执行：审阅计划后点击「授权执行」' });
+  } else {
+    await runStages(db, config, created.task.id, ctx);
+  }
   // 响应反映执行后的真实阶段态（而非 createTask 的初始快照）
   const fresh = (await getTaskWithStages(db, created.task.id))!;
   return { task: fresh.task, stages: fresh.stages, fallback };
