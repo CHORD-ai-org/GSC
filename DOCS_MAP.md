@@ -189,3 +189,12 @@
 
 **P2 — 被取代件归档**（移入 `archive/` 或加 superseded 头）
 `MVP_UI_SPECIFICATION` §1 / `MVP_USER_FLOWS` / `LIGHT_UP_CURRENT_STATE` / `plans/LIGHT_UP_UX_ARTISTRY`（先确认 D-071 覆盖范围）。
+
+
+## 2026-12-09 additions
+
+| 文档 | 一句话 | 状态 |
+|---|---|---|
+| `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` | G8 用户画像管线优化/重构：F1–F9 证据 + P0–P3 分期 + 度量 + O1–O6 | 🔶 `PROPOSED`，未实现 |
+| `bench/` | 对话 Flow 基准（mock/llm/compare + baseline-llm） | ✅ D1–D9；llm 基线 100（D-153） |
+| `migrations 0042/0043` | 目录化界面（spec/events）+ 恢复与主动（checkpoints/授权/check-in） | ✅ D-151 |

@@ -1287,3 +1287,10 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - `buildInitialProfile` created 7 `tag_user_profile` proposals; all accepted -> 7 confirmed values;
   `GET /api/profile` non-empty for the first time.
 - Follow-up: suggestion prompt tuning for trait-level values.
+
+
+## 用户画像管线优化/重构计划（2026-12-09, D-156, PROPOSED）
+
+- Plan only (`USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md`): P0 windowed input + owner scope + accepted-value
+  dedupe + metrics; P1 trait values with evidence; P2 calibration UX + coverage; P3 drift + D10 benchmark.
+- No code changed; D-155's seven values remain document-level labels.

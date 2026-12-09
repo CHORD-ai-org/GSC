@@ -2224,3 +2224,17 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   follow-up; the pipeline itself is closed.
 - **Privacy note**: the diary text now lives in the app DB as items; it was not pushed anywhere.
 - **Status**: `DECIDED` — content closure done; value quality is a tuning item.
+
+
+## D-156 — 用户画像管线优化/重构计划（2026-12-09, `PROPOSED`）
+
+- **Decision**: plan the G8 profile pipeline optimization in stages instead of point-patching:
+  P0 fix visibility/ownership/memory (windowed input, owner scope, pending+accepted dedupe, metrics),
+  P1 trait-level values with evidence back-references, P2 calibration UX + coverage/boundary,
+  P3 freshness/drift + a profile benchmark (D10).
+- **Evidence**: `profile-init.ts:75` truncates every source to 200 chars; `listItems` is not owner-scoped;
+  only one definition is allowed; values carry no evidence; dedupe ignores accepted values; measured
+  accepted values are document labels (D-155).
+- **Doc**: `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` (PROPOSED) with F1-F9, P1-P9, phases, metrics,
+  task card and OPEN O1-O6.
+- **Status**: `PROPOSED` - awaiting O1/O3/O5 before P0.
