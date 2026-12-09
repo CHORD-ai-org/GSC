@@ -14,7 +14,8 @@ import type { Config } from './config.ts';
 import type { Database } from './persistence/client.ts';
 import { clusterMembers, clusters, contexts, items, shares } from './persistence/schema.ts';
 import { clusterOwner, itemOwner, sharedClusterIds, sharedItemIds } from './repo/clusters.ts';
-import { shareFor } from './repo/users.ts';
+import { contextOwner } from './repo/contexts.ts';
+import { shareFor, sharedScopeIds } from './repo/users.ts';
 import type { ScopeType } from './scopes.ts';
 import type { ShareRole } from './scopes.ts';
 import { DEFAULT_USER_ID } from './storage/tokens.ts';
@@ -38,6 +39,8 @@ export type Authz = {
   /** viewer 可见的分组/上下文 id；null = 不过滤（搜索按分组/上下文分组用）。 */
   visibleClusterIds(): Promise<Set<string> | null>;
   visibleContextIds(): Promise<Set<string> | null>;
+  /** RD-04-004：viewer 是否能读该 Context（owner 或显式 context 授权）。 */
+  canViewContext(contextId: string): Promise<boolean>;
   /**
    * 给定有限个 id（客户端最多给 200 个），返回其中可见的那些；null = 不过滤。
    * C3：events / relations 这类「客户端给 id」的端点用它——原实现为了过 200 个 id
@@ -112,11 +115,21 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
     return visible;
   }
 
-  /** 上下文目前只有 owner 可见（没有共享通道）——与 contextHidden 同一口径。 */
+  /** 上下文：owner 或显式 context 授权可见（RD-04-004）。Cluster share 不在此列。 */
   async function visibleContextIds(): Promise<Set<string> | null> {
     if (unrestricted) return null;
+    const visible = new Set<string>();
     const rows = await db.select({ id: contexts.id }).from(contexts).where(eq(contexts.owner_id, viewerId));
-    return new Set(rows.map((r) => r.id));
+    for (const row of rows) visible.add(row.id);
+    for (const id of await sharedScopeIds(db, 'context', viewerId)) visible.add(id);
+    return visible;
+  }
+
+  /** RD-04-004：读一个 Context 的判定——unrestricted / owner / 显式 context 授权。 */
+  async function canViewContext(contextId: string): Promise<boolean> {
+    if (unrestricted) return true;
+    if ((await contextOwner(db, contextId)) === viewerId) return true;
+    return (await shareFor(db, contextId, viewerId, 'context')) !== null;
   }
 
   /** 泛化入口：任何类别的共享角色都从这里取，权限代码不分类别。 */
@@ -184,7 +197,7 @@ export function createAuthz(config: Config, db: Database, viewerId: string): Aut
   }
 
   return {
-    unrestricted, viewerId, canViewItem, visibleItemIds, visibleItemPredicate,
+    unrestricted, viewerId, canViewItem, canViewContext, visibleItemIds, visibleItemPredicate,
     visibleClusterIds, visibleContextIds, filterVisibleIds, clusterRole, scopeRole, itemWriteDenied,
     itemDestroyDenied,
   };

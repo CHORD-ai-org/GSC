@@ -25,7 +25,7 @@ export function normalizeShareRole(raw: string): ShareRole {
   return 'view';
 }
 
-export type ScopeType = 'cluster';
+export type ScopeType = 'cluster' | 'context';
 
 export type ScopeSpec = {
   /** 给界面用的中文名 */
@@ -44,6 +44,13 @@ export const SCOPES: Record<ScopeType, ScopeSpec> = {
     shareable: true,
     roles: ['view', 'edit', 'manage'],
     carriesItems: true,
+  },
+  /* RD-04-004：Context 是独立共享单元——Cluster share 不会自动授予 Context 访问。 */
+  context: {
+    label: '上下文',
+    shareable: true,
+    roles: ['view', 'edit', 'manage'],
+    carriesItems: false,
   },
 };
 

@@ -237,9 +237,8 @@ function metricRoute(path: string): string {
 
 function contextHidden(ctx: RouteCtx, id: string): Promise<RouteResult | null> | RouteResult | null {
   if (ctx.authz.unrestricted) return null;
-  return contextOwner(ctx.db, id).then((owner) =>
-    owner === ctx.viewerId ? null : fail('not_found', 'Context not found'),
-  );
+  // RD-04-004：owner 或显式 Context 授权可见；Cluster share 不放宽 Context 访问。
+  return ctx.authz.canViewContext(id).then((can) => (can ? null : fail('not_found', 'Context not found')));
 }
 
 function sourceHidden(ctx: RouteCtx, id: string): Promise<RouteResult | null> {

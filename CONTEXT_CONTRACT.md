@@ -18,7 +18,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | **Members** | 哪些对象 / Cluster 在里面？ | `context_members` 显式行，复合主键 | 只存引用，不复制内容；重复添加拒绝 |
 | **Boundary** | 哪些信息明确缺失？ | `contexts.boundary_covers[]` / `boundary_missing[]` / `boundary_as_of`（`RD-04-002`，L3）；DTO 派生 `boundary.declared` | 未声明时 `declared=false`，不能假装"完整"；只写这三列，不动成员 |
 | **Freshness** | 最后更新、过期策略 | `updated_at` + `src/lib/contextFreshness.ts`（`RD-04-003`，L2）；尚未接入 DTO/projection | 需要 caller 提供 `as_of` / TTL；`stale` 未进入 API |
-| **Access** | 谁可以读、写、共享？ | `owner_id`；Context 级 shares 未实现 | 领域 09；不能暗示所有人可见 |
+| **Access** | 谁可以读、写、共享？ | `owner_id` + 显式 `shares(scope_type='context')`（`RD-04-004`，L3）；`Authz.canViewContext` | 独立授权；Cluster share 不放宽 Context；写角色/审计属领域 09 |
 | **Relations** | 与哪些 Context 相关/派生/替代？ | **未实现** | 领域 04 后续；不能只靠 title 猜 |
 
 ## 2. 不变量
@@ -34,8 +34,8 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 - **C7 — 边界显式且不改成员**（`RD-04-002`）：Boundary 由 `boundary_covers[]` / `boundary_missing[]` /
   `boundary_as_of` 三列派生；未设置时 DTO 明确 `declared=false`，不能默认"完整"；设置/清空 Boundary
   不改变 `context_members`。
-- **C8 — 访问不隐式放宽**（`PROPOSED`）：Owner 之外的可读写必须有显式 Access；当前
-  Context 级 shares 未实现，不能把 Cluster share 当成 Context share。
+- **C8 — 访问独立且可撤销**（`RD-04-004`）：Context 访问 = owner 或显式 `context` 授权；
+  Cluster share 不隐式放宽 Context；撤销授权即时生效。完整权限矩阵（写角色、审计）仍属领域 09。
 
 ## 3. 当前证据
 
@@ -48,6 +48,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | 移除成员不删 item | `context-contract.test.ts`；`roundtrip.test.ts` |
 | Freshness 纯分类器 | `src/lib/contextFreshness.ts` + 7 tests（L2；未集成） |
 | Boundary 显式且不改成员 | `0039_context_boundary.sql`；`server/repo/contexts.ts` `setContextBoundary`；`context-boundary.test.ts`（L3） |
+| Context 访问独立可撤销 | `server/scopes.ts`（`context` 类别）；`grantScopeShare`/`revokeScopeShare`；`Authz.canViewContext`；`context-access.test.ts`（L3） |
 
 `RD-04-001` 新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个任务消费者
 读取；改 purpose 后成员不变；同一 concept 进入第二个 Context 仍只有 1 item / 1 content；
@@ -55,9 +56,11 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 
 ## 4. 已知缺口
 
-- **Boundary / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/members + Boundary
-  （`RD-04-002`）+ freshness 纯分类器（未接入）；Access / Relations 仍未实现。
-- **Context 级 shares 未实现**：`shares` 当前 scope_type 只有 cluster；Context 共享仍是缺口。
+- **Relations 未建模**：当前有 subject/scope/purpose/owner/members + Boundary（`RD-04-002`）+
+  Access（`RD-04-004`）+ freshness 纯分类器（未接入）；Context 间 Relations 仍未实现。
+- **Context 级 shares 已可读写，但无审计**：`RD-04-004` 实现了 `context` 授权（读判定 +
+  授予/撤销），但授权事件不写审计（`cluster_share_events` 是 Cluster 专属）；Context 授权的
+  审计痕迹仍是领域 09/10 的缺口。
 - **成员变更不写事件**：`addContextMember` / `removeContextMember` 只改成员行；没有
   `events` 历史（领域 04/10）。
 - **生命周期缺失**：无 draft/active/archived/merged 状态；无合并/拆分。

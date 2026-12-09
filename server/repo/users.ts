@@ -114,6 +114,47 @@ export async function shareFor(
   return rows[0] ? normalizeShareRole(rows[0].role) : null;
 }
 
+/**
+ * RD-04-004：通用共享授予，复用同一张 `shares` 表（不新增存储）。
+ * 不做审计：`cluster_share_events` 是 Cluster 专属（有 cluster_id 外键）；Context 授权的
+ * 审计痕迹是单独缺口（领域 09/10）。
+ */
+export async function grantScopeShare(
+  db: Database,
+  scopeType: ScopeType,
+  scopeId: string,
+  userId: string,
+  role: ShareRole,
+): Promise<{ ok: true } | { ok: false; reason: 'conflict'; message: string }> {
+  const existing = await db
+    .select()
+    .from(shares)
+    .where(and(eq(shares.scope_type, scopeType), eq(shares.scope_id, scopeId)));
+  if (existing.some((s) => s.user_id === userId)) {
+    return { ok: false, reason: 'conflict', message: 'Already shared with this user' };
+  }
+  await db.insert(shares).values({ scope_type: scopeType, scope_id: scopeId, user_id: userId, role, created_at: new Date() });
+  return { ok: true };
+}
+
+/** RD-04-004：撤销即删除该授权行；删除后 `shareFor` 立刻返回 null（即时失效）。 */
+export async function revokeScopeShare(
+  db: Database,
+  scopeType: ScopeType,
+  scopeId: string,
+  userId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select()
+    .from(shares)
+    .where(and(eq(shares.scope_type, scopeType), eq(shares.scope_id, scopeId), eq(shares.user_id, userId)));
+  if (rows.length === 0) return false;
+  await db
+    .delete(shares)
+    .where(and(eq(shares.scope_type, scopeType), eq(shares.scope_id, scopeId), eq(shares.user_id, userId)));
+  return true;
+}
+
 export async function setCompanionName(db: Database, id: string, companionName: string): Promise<void> {
   // 0017 轻量补列（companion_name 未进 drizzle users 定义，走原始 SQL 模板）
   await db.execute(sql`UPDATE users SET companion_name = ${companionName} WHERE id = ${id}`);
