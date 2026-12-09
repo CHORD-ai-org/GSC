@@ -1,6 +1,6 @@
 # RD-05-001 — Context Pack v0 (rule-based assembly)
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `05 — Context Construction & Assembly`
 Phase: `P02`
 Track: `research experiment + contract`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-10`
 Last updated: `2026-12-10`
 Branch: `experiment/RD-05-001-context-assembly`
-Commit: `<pre-run sha>`
+Commit: `fbdaf80` (pre-run commit; result recorded in `result.md`)
 Run command: `npm test -- server/agent/assembly.test.ts server/agent/assembly-route.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite; rule-based, zero LLM`
 
@@ -94,30 +94,33 @@ empty, or assembly writes to the database.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-05-001-context-assembly/result.md` | pending |
+| `local-2026-12-10-RD-05-001-01` | `fbdaf80` | `research/rd/experiments/RD-05-001-context-assembly/result.md` | measured |
 
 Observed:
 
-- pending.
+- F1/F2/F3 + determinism/read-only + route tests pass (5/5). Every member has a reason; missing
+  provenance, zero-hit keywords, a Cluster CQ gap and stale material are all declared; determinism
+  and read-only hold; the endpoint respects visibility and 400s an invalid body.
 
 Inference:
 
-- pending.
+- Assembly is deterministic, explainable and boundary-carrying at **L3** (C12); it is the C3
+  instrument, not the C3 quality result.
 
 ## 11. Decision
 
-Pending: if all structural assertions hold, record the assembly contract (C12) at L3 and keep C3
-(the 3-condition quality comparison) for domain 11.
+Promote: accept the rule-based assembly pipeline as the C3 instrument; record C12 at L3; keep C3
+`PLANNED` for the domain-11 comparison. `CONTEXT_ASSEMBLY_DESIGN.md` → `ACCEPTED` (D-147).
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Assembly pipeline | code | `server/agent/assembly.ts` | ready |
-| Contract tests | test | `server/agent/assembly.test.ts` | ready |
-| Delivery surface | code | `server/router.ts` (`POST /api/context/assemble`), `server/mcp/tools.ts`, `server/mcp/index.ts` | ready |
-| Route test | test | `server/agent/assembly-route.test.ts` | ready |
-| Result | result | `research/rd/experiments/RD-05-001-context-assembly/result.md` | pending |
+| Assembly pipeline | code | `server/agent/assembly.ts` | done |
+| Contract tests | test | `server/agent/assembly.test.ts` | done |
+| Delivery surface | code | `server/router.ts` (`POST /api/context/assemble`), `server/mcp/tools.ts`, `server/mcp/index.ts` | done |
+| Route test | test | `server/agent/assembly-route.test.ts` | done |
+| Result | result | `research/rd/experiments/RD-05-001-context-assembly/result.md` | done |
 
 ## 13. Paper contribution
 

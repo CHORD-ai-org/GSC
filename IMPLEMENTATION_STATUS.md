@@ -1197,3 +1197,16 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **C4 升 `SUPPORTED`（L4）**：同任务、同 fixture、只变检索方法，护栏（precision ≥ 基线）通过。
   「FTS 仍不足 → 语义/混合检索」部分保持 `OPEN`。
 - 验证：`npm run rd:check`（12 实验 / 0 error）、`npm run check`；两次复跑指标一致。
+
+## 2026-12-10 · 规则版 Context 组装（RD-05-001，C12）
+
+- 新增 `server/agent/assembly.ts`（`assembleContext`，七段管线：intent → candidates → filter →
+  rank → compress → package → deliver）：只读、零 LLM、`chars` 预算（默认 8000）、`outdated`
+  保留并写入 `boundary.stale`、`conflicts` 独立字段、`tag_match` 关闭。
+- 交付面（D-147）：`POST /api/v1/context/assemble`（读路由，按 `authz.visibleItemIds()` 过滤）+
+  MCP 工具 `gsc_assemble_context`。
+- 测试：`assembly.test.ts`（F1 lookup / F2 decide / F3 compare + 确定性 + 只读）4/4 通过；
+  `assembly-route.test.ts`（HTTP 200、跨用户不泄漏、无效体 400）1/1 通过（L3；C12 `IN_PROGRESS`）。
+- 契约：`CONTEXT_ASSEMBLY_DESIGN.md` 由 `PROPOSED` 转 `ACCEPTED`（D-147）；新增 claim C12。
+- 边界：只证结构（确定性/可解释/boundary），不测质量提升；C3 三条件对照留给领域 11。
+- 验证：`npm run check` pass；`npm run rd:check` 13 实验 / 0 error。

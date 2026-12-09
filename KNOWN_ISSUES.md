@@ -323,3 +323,17 @@ compose 起套后开发/模拟都不再碰 PGlite。
 4. **没有建 GIN 索引**：对照只测检索正确性与排序，不代表带索引的吞吐/延迟；`ts_rank` 排序在
    无索引时对每行现算 `to_tsvector`，大库上不可接受。
 5. **fixture 没有 clusters / contexts / tag**：FTS 只覆盖 items，三种对象组未进对照。
+
+## 2026-12-10 · 规则版组装的边界（RD-05-001）
+
+1. **只证结构，不证质量**：`assembleContext` 的测试断言确定性、理由完备、boundary 必在、只读、
+   预算诚实；**不**测「组装比朴素检索好」。C3 需要领域 11 的三条件对照。
+2. **intent / rank 是粗规则**：中文按 bigram、英文按词切分；关键词可能包含无意义 bigram，
+   导致 `boundary.not_covered` 偏长；`low_relevance` 阈值 0.25 只在有关键词时生效。
+3. **`visible_ids` 缺省全可见**：纯函数不做 ACL；缺省「全可见」只适用于本地单用户。HTTP 端点
+   会用 `authz.visibleItemIds()` 传可见集，但接非本地 / 多用户前必须把 `visible_ids` 改为必填。
+4. **候选 / 成员有硬上限**：候选 200、成员 20、`excluded` 10；超出按分数与层预算截断，
+   `boundary.missing` 不一定能列出所有被丢弃的材料。
+5. **MCP 工具依赖 HTTP 端点**：本仓库 MCP server 是 HTTP 代理，`gsc_assemble_context` 经
+   `POST /api/v1/context/assemble`；没有直接库内调用路径。
+6. **PGlite only**：未在 PostgreSQL 验证；无缓存、无增量重建、无 token 精确计数。
