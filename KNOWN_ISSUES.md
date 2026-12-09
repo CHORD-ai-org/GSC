@@ -280,3 +280,18 @@ compose 起套后开发/模拟都不再碰 PGlite。
   但没有标「示例」。接真实数据需要 `/api/v1/clusters` 之类的只读接口。
 - **旧截图仍在**：`site/shots/v2-*.png` 是上一版（层叠纸）的验收图，已作废，仅作沿革；当前以 `v3-*.png` 为准。
 - **未接部署**：仍是 `site/` 静态三文件 + 本地 8099；域名、缓存、CDN 都没动。
+
+## 2026-12-09 · 检索基线暴露的边界（RD-06-001）
+
+1. **`searchAll` 不检索结构化对象的正文字段**：条目正文谓词只匹配 `item_content.content_text`
+   （以及 `items.title` / `items.source_label`），再到 clusters / contexts / tag values 里找。
+   `object.*` 的文本存在类型专属列（`definition`、`claim`、`reasoning`…），因此这些对象的内容
+   **拿不到**。RD-06-001 的语料因此用 `raw.document`（正文落在 `content_text`），以隔离测子串方法；
+   对象字段的检索是独立缺口，未来要么建表达式索引，要么并入 FTS 的 `tsvector`。
+2. **子串检索没有相关性排序**：`searchAll` 只按 `updated_at` 倒序返回，命中与否是 0/1。
+   20 查询基线上 recall@5 = precision@5 = MRR = 0.30，只有查询词是原文逐字子串时才命中；
+   改写、跨语言、多词查询全部落空。这是后续 FTS 对比（`RD-06-002`）的下界。
+3. **基线 fixture 不是真实用户查询**：32 条 `raw.document` + 20 条人工标注查询，项目文档派生；
+   只能支撑定性结论，不能当 benchmark。token 估计是 `ceil(chars/4)` 代理，不是模型分词器。
+4. **`npm run rd:retrieval-baseline` 需要 `--experimental-transform-types`**：脚本导入的
+   `server/repo/items.ts` 用了 TS 参数属性，Node 的 strip-only 模式不支持；命令里已带该 flag。

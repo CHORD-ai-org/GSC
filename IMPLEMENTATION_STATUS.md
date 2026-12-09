@@ -1157,3 +1157,16 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 新增 `scripts/shoot.sh`：起静态服务 → 跑截图 → 收服务，避免服务中途被杀导致截到错误页。
 - 修：`.paper` 规则缺一个闭括号，把后面整段 `@media` 吞掉 —— 表现为移动端三卡变三列、KPI 变四列。
 - 验证：12 张截图 0 JS 错误 / 0 横向溢出；对比度 0 处低于 AA；`measure2` 实测三卡 341/341/341、白纸 188/188/188。
+
+## 2026-12-09 · 检索基线（RD-06-001，C11）
+
+- 新增 `research/rd/fixtures/RD-06-001/retrieval-baseline.json`（32 条 `raw.document` + 20 条人工标注查询）
+  与 `scripts/rd-retrieval-baseline.ts`（`npm run rd:retrieval-baseline`）：内存 PGlite 播种 → 真实调用
+  `server/repo/search.ts` 的 `searchAll` → 计算 recall@5 / precision@5 / MRR / token / 延迟。
+- 结果（`local-2026-12-09-RD-06-001-01`，commit `708490a`）：**recall@5 = precision@5 = MRR = 0.30**，
+  token 估计 5.9，延迟 ≈2.2ms；20 条查询中 6 条命中、14 条落空，0 误检。
+- 结论：当前子串检索只在查询词是原文逐字子串时命中；改写 / 跨语言 / 多词查询全部漏检。这是后续
+  `RD-06-002`（PostgreSQL FTS 对比，C4）的下界。
+- 边界：`searchAll` 只检索 `item_content.content_text`，不检索 `object.*` 的类型专属列，故 fixture 用
+  `raw.document`；对象字段检索缺口见 `KNOWN_ISSUES.md`（2026-12-09 段）。
+- 验证：`npm run rd:check`（11 实验 / 0 error）；结果确定性，两次复跑指标一致。

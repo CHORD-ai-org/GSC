@@ -1,6 +1,6 @@
 # RD-06-001 — Retrieval Baseline
 
-Status: `RUNNING`
+Status: `ANSWERED`
 Domain: `06 — Context Retrieval`
 Phase: `P02`
 Track: `research experiment + measurement`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-09`
 Last updated: `2026-12-09`
 Branch: `experiment/RD-06-001-retrieval-baseline`
-Commit: `<pre-run sha>`
+Commit: `708490a` (pre-run commit; result recorded in `result.md`)
 Run command: `npm run rd:retrieval-baseline`
 Environment: `Node v24.13.0; PGlite; substring searchAll; k=5`
 
@@ -85,33 +85,41 @@ this set.
 - Only 20 queries and 32 items; not a benchmark.
 - Token estimate is a proxy, not a model tokenizer.
 - Recency ordering is deterministic in the script but `searchAll` itself has no relevance ranking.
+- Corpus uses `raw.document` so text is in `content_text`; `searchAll` does not scan type-specific
+  object columns. The object-field indexing gap is out of scope and logged in `KNOWN_ISSUES.md`.
 - PGlite only.
 
 ## 10. Evidence
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-06-001-retrieval-baseline/result.md` | pending |
+| `local-2026-12-09-RD-06-001-01` | `708490a` | `research/rd/experiments/RD-06-001-retrieval-baseline/result.md` | measured |
 
 Observed:
 
-- pending.
+- recall@5 = 0.30, precision@5 = 0.30, MRR = 0.30, mean token estimate = 5.9, mean latency ≈ 2.2 ms.
+- 6/20 queries hit (verbatim substring); 14/20 missed (paraphrase / cross-language / multi-word).
+- No wrong-item hits; errors are recall misses, not false positives.
+- Deterministic across re-runs; full JSON at `raw-output.json`.
 
 Inference:
 
-- pending.
+- Substring `searchAll` works only on verbatim substring overlap; it is weak on this 20-query set.
+- Hypothesis (recall@5 < 0.5 and precision@5 < 0.5) is SUPPORTED.
 
 ## 11. Decision
 
-Pending: record baseline; then compare FTS (RD-06-002) or stop if baseline is already strong.
+Baseline recorded as the retrieval floor (recall@5 = 0.30 / precision@5 = 0.30 / MRR = 0.30).
+Next: `RD-06-002` implements PostgreSQL `tsvector`/`tsquery` on the same fixture and compares.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Retrieval fixture | fixture | `research/rd/fixtures/RD-06-001/retrieval-baseline.json` | ready |
-| Baseline measurement script | code | `scripts/rd-retrieval-baseline.ts` | ready |
-| Baseline metrics result | result | `research/rd/experiments/RD-06-001-retrieval-baseline/result.md` | pending |
+| Retrieval fixture | fixture | `research/rd/fixtures/RD-06-001/retrieval-baseline.json` | done |
+| Baseline measurement script | code | `scripts/rd-retrieval-baseline.ts` | done |
+| Baseline metrics result | result | `research/rd/experiments/RD-06-001-retrieval-baseline/result.md` | done |
+| Machine-readable run output | result | `research/rd/experiments/RD-06-001-retrieval-baseline/raw-output.json` | done |
 
 ## 13. Paper contribution
 

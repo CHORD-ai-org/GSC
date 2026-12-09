@@ -12,6 +12,19 @@ type FixtureItem = { key: string; type: string; title: string; text: string };
 type FixtureQuery = { id: string; query: string; relevant: string[] };
 type Fixture = { name: string; items: FixtureItem[]; queries: FixtureQuery[] };
 
+type PerQueryRow = {
+  id: string;
+  query: string;
+  relevant: string[];
+  retrieved: string[];
+  matched: string[];
+  recall: number;
+  precision: number;
+  reciprocal_rank: number;
+  token_estimate: number;
+  latency_ms: number;
+};
+
 const K = 5;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = JSON.parse(
@@ -46,7 +59,7 @@ for (const [index, item] of fixture.items.entries()) {
     .where(eq(items.id, created.id));
 }
 
-const perQuery = [];
+const perQuery: PerQueryRow[] = [];
 for (const q of fixture.queries) {
   const started = Date.now();
   const resolved = await searchAll(handle.db, q.query, K);

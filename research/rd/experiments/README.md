@@ -1,6 +1,6 @@
 # Experiments
 
-当前实验数：**10**（7 `ANSWERED` / 3 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**11**（8 `ANSWERED` / 3 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
@@ -16,6 +16,7 @@
 | `RD-04-003` | Context freshness | 04 | `ANSWERED` | `experiment/RD-04-003-context-freshness` | C2 | 7/7 pass; L2; pure classifier |
 | `RD-04-004` | Context access boundary | 04 | `PLANNED` | `experiment/RD-04-004-context-access` | C2 | planned |
 | `RD-04-005` | Context relations | 04 | `PLANNED` | `experiment/RD-04-005-context-relations` | C2 | planned |
+| `RD-06-001` | Retrieval baseline (substring, 20 queries) | 06 | `ANSWERED` | `experiment/RD-06-001-retrieval-baseline` | C11 | recall@5 = precision@5 = MRR = 0.30; L3 |
 
 ## 新建一个实验
 
