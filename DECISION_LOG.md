@@ -2155,3 +2155,26 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Residuals**: B2 real-LLM baseline still needs an in-shell `GSC_LLM_API_KEY` (saved via request_env,
   injected on the next agent start); push/PR needs remote auth.
 - **Status**: `DECIDED` — port implemented and green except the upstream/environment items above.
+
+
+## D-152 — App-level LLM key is live; V3.4 real-LLM baseline (2026-12-09, `DECIDED`)
+
+- **API key confirmed**: the user configured the provider in the app, so the key lives in the
+  secret store at `D:/github projects/GSC/.data` (settings.json + encrypted secrets.json),
+  not in this shell's env. Resolved config: base `https://api.deepseek.com/v1`, model `deepseek-chat`
+  (served as `deepseek-flash`). A real `chatComplete` probe returned `OK`.
+- **Reproduce bench:llm with the app key** (no secret printed): a small wrapper resolves
+  `resolveLlmConfig(readConfig(process.env), 'D:/github projects/GSC/.data')`, sets
+  `GSC_LLM_API_KEY/GSC_LLM_BASE_URL/GSC_LLM_MODEL`, then imports `bench/run.ts` and runs the llm tier.
+- **B2 baseline (llm tier)**: run 1 `83.1`, run 2 `86.3` (run-to-run variance noted). Dims (run 2):
+  D1 66.7 (8/12 plans match the golden shape), D2 90 (one spec degraded), D4 83.3 (query cases stop
+  at confirm), D5/D8/D9 100, D3/D6/D7 n/a. Mock baseline stays 100.
+- **Findings = B3 targets**: the planner over-produces (extra/duplicate stages; adds a confirm stop to
+  pure queries), one generated spec degrades, and query intent is not separated from organize. B3 will
+  do single-variable prompt/schema fixes with `bench:compare` no-regression.
+- **Bench change**: fallback expectations only apply to the mock tier (the llm tier has no scripted
+  failures); this removed a mis-scored D3 in llm.
+- **G8 audit (initial profile)**: `server/profile_init.test.ts` + `onboarding` tests 6/6 green; the
+  pipeline (anchor -> companion Tau -> scoped meta_tag proposals -> `/api/profile*`) is code-complete;
+  the remaining gap was content/key, and the key is now live.
+- **Status**: `DECIDED` — app key live; B2 baseline recorded; B3 open.

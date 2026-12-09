@@ -159,12 +159,14 @@ export async function runBench(tier: BenchTier, opts: { write?: boolean } = {}):
     }
     await handle.close?.();
 
-    const fails = crashed && !c.expect.noCrash ? ['crashed'] : matchExpect(c.expect, { kinds, stopped, fallback, specOk, proposalKinds, added });
+    let fails = crashed && !c.expect.noCrash ? ['crashed'] : matchExpect(c.expect, { kinds, stopped, fallback, specOk, proposalKinds, added });
+    /* 回退期望只对 mock 档有意义（llm 档没有脚本化失败）。 */
+    if (!mock) fails = fails.filter((f) => !f.startsWith('fallback='));
     out.push({ id: c.id, klass: c.klass, ok: fails.length === 0, notes: fails });
 
     if (c.expect.stages) { d1N += 1; if (matchesKinds(kinds, c.expect.stages, c.expect)) d1Hit += 1; }
     if (c.expect.specOk !== undefined) { d2N += 1; if (specOk === c.expect.specOk) d2Hit += 1; }
-    if (c.expect.fallback !== undefined) { d3N += 1; if (fallback === c.expect.fallback) d3Hit += 1; }
+    if (mock && c.expect.fallback !== undefined) { d3N += 1; if (fallback === c.expect.fallback) d3Hit += 1; }
     if (c.expect.stopAt) { d4N += 1; if (stopped === (c.expect.stopAt === 'confirm')) d4Hit += 1; }
     if (c.expect.proposalKinds) { d5N += 1; if (c.expect.proposalKinds.every((k) => proposalKinds.includes(k))) d5Hit += 1; }
   }

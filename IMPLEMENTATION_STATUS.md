@@ -1261,3 +1261,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - Verified: `tsc=0`; `bench:mock` 100.0; vitest 491 passed / 2 failed / 1 skipped (upstream/env:
   authz_matrix items routes, meta_tags timeout, gsc-push parse).
 - Pending: real-LLM baseline (key), push/PR (auth).
+
+
+## App-level LLM key live + V3.4 real baseline (2026-12-09, D-152)
+
+- App secret store at `D:/github projects/GSC/.data` resolves a working provider (deepseek); a real
+  LLM probe returns OK.
+- `bench:llm` real baseline recorded (`bench/baseline-llm.json`): 86.3 (run 2). Mock baseline 100.
+- G8 profile pipeline tests 6/6; with the key live `/api/profile/init` can now generate proposals.
+- B3 (optimization loop) not started.

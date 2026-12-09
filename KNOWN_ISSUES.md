@@ -319,3 +319,12 @@ compose 起套后开发/模拟都不再碰 PGlite。
   flaky under load.
 - `integrations/gsc-push.test.ts`: fails to parse (`SyntaxError: Invalid or unexpected token`) on
   `import { ... } from './gsc-push.mjs'`; upstream file, unrelated to the conversation port.
+
+
+## 2026-12-09 — conversation v3 real-LLM baseline and B3 targets (D-152)
+
+- The app-level key lives only in the app's secret store (`D:/github projects/GSC/.data`), not in the
+  chat shell env; `bench:llm` needs the wrapper described in D-152 (or a configured `.env.local`).
+- Real-LLM baseline is 83.1-86.3 (two runs): the planner's stage shape deviates from the golden cases
+  (extra/duplicate stages, a confirm stop added to pure queries) and one generated spec degrades.
+  These are B3 optimization targets, not regressions of the port.

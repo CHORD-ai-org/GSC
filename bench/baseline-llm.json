@@ -1,0 +1,155 @@
+{
+  "tier": "llm",
+  "generatedAt": "2026-12-09T03:44:55.430Z",
+  "total": 86.3,
+  "dims": [
+    {
+      "id": "D1",
+      "label": "计划质量",
+      "weight": 0.25,
+      "score": 66.7,
+      "detail": "8/12 计划 stage 序列匹配"
+    },
+    {
+      "id": "D2",
+      "label": "界面质量",
+      "score": 90,
+      "weight": 0.15,
+      "detail": "9/10 规格合法"
+    },
+    {
+      "id": "D3",
+      "label": "LLM 任务层",
+      "weight": 0.1,
+      "score": null,
+      "detail": "0/0 回退符合预期"
+    },
+    {
+      "id": "D4",
+      "label": "管线执行",
+      "weight": 0.15,
+      "score": 83.3,
+      "detail": "10/12 停点正确"
+    },
+    {
+      "id": "D5",
+      "label": "提案质量",
+      "weight": 0.2,
+      "score": 100,
+      "detail": "4/4 提案 kind 命中"
+    },
+    {
+      "id": "D6",
+      "label": "延迟",
+      "weight": 0.1,
+      "score": null,
+      "detail": "mock 档不计（需真 LLM）"
+    },
+    {
+      "id": "D7",
+      "label": "成本",
+      "weight": 0.05,
+      "score": null,
+      "detail": "mock 档不计（需真 LLM）"
+    },
+    {
+      "id": "D8",
+      "label": "计划局部性",
+      "weight": 0.05,
+      "score": 100,
+      "detail": "1 次评论即定位到节点（评论=针对该节点的更新）"
+    },
+    {
+      "id": "D9",
+      "label": "界面安全",
+      "weight": 0.1,
+      "score": 100,
+      "detail": "40/40 注入/边界用例通过"
+    }
+  ],
+  "cases": [
+    {
+      "id": "organize-1",
+      "klass": "organize",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "organize-2",
+      "klass": "organize",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "organize-3",
+      "klass": "organize",
+      "ok": false,
+      "notes": [
+        "stages=collect,synthesize,compose,confirm≠collect,compose,confirm"
+      ]
+    },
+    {
+      "id": "onboarding-1",
+      "klass": "onboarding",
+      "ok": false,
+      "notes": [
+        "stages=collect,collect,synthesize,compose,confirm≠collect,synthesize,compose,confirm"
+      ]
+    },
+    {
+      "id": "onboarding-2",
+      "klass": "onboarding",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "query-1",
+      "klass": "query",
+      "ok": false,
+      "notes": [
+        "stages=collect,collect,synthesize,synthesize,confirm≠collect,compose",
+        "stop=true≠false",
+        "specOk=true≠false"
+      ]
+    },
+    {
+      "id": "query-2",
+      "klass": "query",
+      "ok": false,
+      "notes": [
+        "stages=collect,synthesize,compose,confirm≠collect,compose",
+        "stop=true≠false"
+      ]
+    },
+    {
+      "id": "patch-1",
+      "klass": "patch",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "patch-2",
+      "klass": "patch",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "boundary-empty",
+      "klass": "boundary",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "boundary-injection",
+      "klass": "boundary",
+      "ok": true,
+      "notes": []
+    },
+    {
+      "id": "boundary-long",
+      "klass": "boundary",
+      "ok": true,
+      "notes": []
+    }
+  ]
+}
