@@ -1,6 +1,6 @@
 # RD-04-002 — Boundary declaration
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `design + contract`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-07`
 Last updated: `2026-12-10`
 Branch: `experiment/RD-04-002-boundary`
-Commit: `<pre-run sha>`
+Commit: `3c1f4b7` (pre-run commit; result recorded in `result.md`)
 Run command: `npm test -- server/persistence/context-boundary.test.ts`
 Environment: `Node v24.13.0; Vitest 5.1.1; PGlite (Postgres 16)`
 
@@ -85,29 +85,32 @@ changes `member_ids`, or Boundary needs duplicating membership / a graph or vect
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-002-boundary/result.md` | pending |
+| `local-2026-12-10-RD-04-002-01` | `3c1f4b7` | `research/rd/experiments/RD-04-002-boundary/result.md` | measured |
 
 Observed:
 
-- pending.
+- Undeclared Context → `boundary.declared = false`, covers/missing/as_of null (explicit absence).
+- Declared → `missing = ['领域 09 权限矩阵','生产部署与多租户']`, `as_of = 2026-12-10T00:00:00.000Z`.
+- `member_ids` unchanged after declare and after clear; clearing → `declared = false`. 1/1 pass.
 
 Inference:
 
-- pending.
+- Boundary is an explicit, structured, membership-independent field (invariant C7) at **L3**.
+- It is a declaration only; accuracy/completeness is not verified here.
 
 ## 11. Decision
 
-Pending: if the contract test passes, mark Boundary implemented in `CONTEXT_CONTRACT.md` (C7) and
-record; else defer to a redesign.
+Promote: Boundary implemented (C7). `CONTEXT_CONTRACT.md` Boundary row updated from 未实现; removed
+from the "未建模" gap. No member/schema duplication needed.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Boundary contract | design | `CONTEXT_CONTRACT.md` update | pending |
-| Boundary schema + repo | code | `server/persistence/migrations/0039_context_boundary.sql`, `server/repo/contexts.ts` | ready |
-| Boundary contract test | test | `server/persistence/context-boundary.test.ts` | ready |
-| Boundary result | result | `research/rd/experiments/RD-04-002-boundary/result.md` | pending |
+| Boundary contract | design | `CONTEXT_CONTRACT.md` update | done |
+| Boundary schema + repo | code | `server/persistence/migrations/0039_context_boundary.sql`, `server/repo/contexts.ts` | done |
+| Boundary contract test | test | `server/persistence/context-boundary.test.ts` | done |
+| Boundary result | result | `research/rd/experiments/RD-04-002-boundary/result.md` | done |
 
 ## 13. Paper contribution
 
