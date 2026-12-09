@@ -77,6 +77,10 @@ export const contexts = pgTable('contexts', {
   scope: text('scope').notNull(),
   purpose: text('purpose').notNull(),
   owner_id: text('owner_id').notNull().default('usr_local'),
+  /* RD-04-002：结构化 Boundary——这个 Context 明确覆盖/缺失什么（原生数组，非 JSONB）。 */
+  boundary_covers: text('boundary_covers').array(),
+  boundary_missing: text('boundary_missing').array(),
+  boundary_as_of: timestamp('boundary_as_of', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).notNull(),
 });

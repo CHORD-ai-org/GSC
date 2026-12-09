@@ -1,10 +1,20 @@
 import { INPUT_LIMITS } from './api.ts';
+
+/** RD-04-002：Context Boundary 的结构化形态。declared=false 表示未声明（不是"完整"）。 */
+export type ContextBoundary = {
+  covers: string[] | null;
+  missing: string[] | null;
+  as_of: string | null;
+  declared: boolean;
+};
+
 export type ContextDTO = {
   id: string;
   title: string;
   subject: string;
   scope: string;
   purpose: string;
+  boundary: ContextBoundary;
   created_at: string;
   updated_at: string;
 };
@@ -21,6 +31,12 @@ export type CreateContextBody = {
 };
 
 export type UpdateContextBody = Partial<CreateContextBody>;
+
+export type SetContextBoundaryBody = {
+  covers?: string[] | null;
+  missing?: string[] | null;
+  as_of?: string | null;
+};
 
 export type AddContextMemberBody = {
   item_id: string;
@@ -55,4 +71,18 @@ export function validateUpdateContextBody(value: unknown): value is UpdateContex
 export function validateAddContextMemberBody(value: unknown): value is AddContextMemberBody {
   if (typeof value !== 'object' || value === null) return false;
   return nonEmptyString((value as Record<string, unknown>).item_id);
+}
+
+function isStringArrayOrNull(value: unknown): boolean {
+  return value === undefined || value === null
+    || (Array.isArray(value) && value.every((v) => typeof v === 'string' && v.length <= INPUT_LIMITS.title));
+}
+
+export function validateSetContextBoundaryBody(value: unknown): value is SetContextBoundaryBody {
+  if (typeof value !== 'object' || value === null) return false;
+  const b = value as Record<string, unknown>;
+  if (!isStringArrayOrNull(b.covers)) return false;
+  if (!isStringArrayOrNull(b.missing)) return false;
+  if (b.as_of !== undefined && b.as_of !== null && typeof b.as_of !== 'string') return false;
+  return true;
 }

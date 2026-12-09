@@ -29,7 +29,7 @@ function fixture(): ExportSource {
   };
   return {
     details: [doc, concept],
-    contexts: [{ id: 'ctx1', title: 'Knowledge Context', subject: 'chunking', scope: 'mvp', purpose: 'evaluation', created_at: '', updated_at: '', member_ids: ['itm_doc1', 'itm_con1'] }],
+    contexts: [{ id: 'ctx1', title: 'Knowledge Context', subject: 'chunking', scope: 'mvp', purpose: 'evaluation', boundary: { covers: null, missing: null, as_of: null, declared: false }, created_at: '', updated_at: '', member_ids: ['itm_doc1', 'itm_con1'] }],
     exportedAt: '2026-11-19T00:00:00Z',
   };
 }

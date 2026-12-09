@@ -16,7 +16,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | **Purpose** | 为哪类任务服务？ | `contexts.purpose`（必填） | 更新 purpose 不得复制/丢失成员 |
 | **Owner** | 谁负责维护？ | `contexts.owner_id`（默认 `usr_local`） | 所有权；不等于完整 ACL |
 | **Members** | 哪些对象 / Cluster 在里面？ | `context_members` 显式行，复合主键 | 只存引用，不复制内容；重复添加拒绝 |
-| **Boundary** | 哪些信息明确缺失？ | **未实现** | 计划字段/结构；不能假装“完整” |
+| **Boundary** | 哪些信息明确缺失？ | `contexts.boundary_covers[]` / `boundary_missing[]` / `boundary_as_of`（`RD-04-002`，L3）；DTO 派生 `boundary.declared` | 未声明时 `declared=false`，不能假装"完整"；只写这三列，不动成员 |
 | **Freshness** | 最后更新、过期策略 | `updated_at` + `src/lib/contextFreshness.ts`（`RD-04-003`，L2）；尚未接入 DTO/projection | 需要 caller 提供 `as_of` / TTL；`stale` 未进入 API |
 | **Access** | 谁可以读、写、共享？ | `owner_id`；Context 级 shares 未实现 | 领域 09；不能暗示所有人可见 |
 | **Relations** | 与哪些 Context 相关/派生/替代？ | **未实现** | 领域 04 后续；不能只靠 title 猜 |
@@ -31,8 +31,9 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
   可被多个任务消费者读取，不需要复制成员。
 - **C5 — View 不是存储层**：Context 是 Context Space 上的显式视图，不拥有成员内容。
 - **C6 — 删除成员不删除 item**：移除 membership 只删关系行；成员仍可寻址。
-- **C7 — 边界不可省略**（`PROPOSED`）：没有 Boundary 的 Context 必须显式标“未声明”，
-  不能默认“完整”。当前未实现，属于缺口。
+- **C7 — 边界显式且不改成员**（`RD-04-002`）：Boundary 由 `boundary_covers[]` / `boundary_missing[]` /
+  `boundary_as_of` 三列派生；未设置时 DTO 明确 `declared=false`，不能默认"完整"；设置/清空 Boundary
+  不改变 `context_members`。
 - **C8 — 访问不隐式放宽**（`PROPOSED`）：Owner 之外的可读写必须有显式 Access；当前
   Context 级 shares 未实现，不能把 Cluster share 当成 Context share。
 
@@ -46,6 +47,7 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 | 同一对象属于两个 Context 不复制 | `server/persistence/context-contract.test.ts` |
 | 移除成员不删 item | `context-contract.test.ts`；`roundtrip.test.ts` |
 | Freshness 纯分类器 | `src/lib/contextFreshness.ts` + 7 tests（L2；未集成） |
+| Boundary 显式且不改成员 | `0039_context_boundary.sql`；`server/repo/contexts.ts` `setContextBoundary`；`context-boundary.test.ts`（L3） |
 
 `RD-04-001` 新增 `server/persistence/context-contract.test.ts`：一个 Context 被两个任务消费者
 读取；改 purpose 后成员不变；同一 concept 进入第二个 Context 仍只有 1 item / 1 content；
@@ -53,8 +55,8 @@ Boundary / Freshness / Access / Relations**。目标不是再写一个端点，�
 
 ## 4. 已知缺口
 
-- **Boundary / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/members +
-  freshness 纯分类器（未接入）。不能把文档里的字段当成已实现。
+- **Boundary / Access / Relations 未建模**：当前只有 subject/scope/purpose/owner/members + Boundary
+  （`RD-04-002`）+ freshness 纯分类器（未接入）；Access / Relations 仍未实现。
 - **Context 级 shares 未实现**：`shares` 当前 scope_type 只有 cluster；Context 共享仍是缺口。
 - **成员变更不写事件**：`addContextMember` / `removeContextMember` 只改成员行；没有
   `events` 历史（领域 04/10）。

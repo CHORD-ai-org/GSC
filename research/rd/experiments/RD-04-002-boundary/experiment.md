@@ -1,16 +1,16 @@
 # RD-04-002 — Boundary declaration
 
-Status: `PLANNED`
+Status: `READY`
 Domain: `04 — Context Organization`
 Phase: `P01`
 Track: `design + contract`
 Owner: `GSC R&D`
 Created: `2026-12-07`
-Last updated: `2026-12-07`
+Last updated: `2026-12-10`
 Branch: `experiment/RD-04-002-boundary`
-Commit: `TBD`
-Run command: `TBD`
-Environment: `TBD`
+Commit: `<pre-run sha>`
+Run command: `npm test -- server/persistence/context-boundary.test.ts`
+Environment: `Node v24.13.0; Vitest 5.1.1; PGlite (Postgres 16)`
 
 ## 1. Question
 
@@ -19,66 +19,122 @@ view for a complete one?
 
 ## 2. Hypothesis
 
-If Boundary is an explicit, structured field (`covers`, `missing`, `as_of`) rather than implicit in
-scope prose, then a consumer can distinguish “complete for this task” from “partial / unknown”
-without inspecting every member.
+If Boundary is an explicit, structured part of the Context (`covers[]`, `missing[]`, `as_of`) rather
+than implicit in `scope` prose, then a consumer can distinguish “complete for this task” from
+“partial / undeclared” **without inspecting every member**, and setting Boundary does not change
+membership.
 
-**Falsification:** a consumer cannot tell missing coverage from complete coverage, or Boundary
-changes membership.
+**Falsification:** a consumer cannot tell undeclared from complete coverage, or adding Boundary
+changes `member_ids`, or Boundary needs duplicating membership / a graph or vector store.
 
 ## 3. Baseline
 
-- Current Context has `subject / scope / purpose` prose only; no structured Boundary.
-- `CONTEXT_CONTRACT.md` marks Boundary as unimplemented.
+- `contexts` has `subject / scope / purpose` prose only; no structured Boundary.
+- `CONTEXT_CONTRACT.md` lists Boundary as **未实现**; invariant C7 is `PROPOSED`.
 - No test can assert “the Context declares what is missing.”
 
 ## 4. Intervention
 
-1. Propose a Boundary shape (`covers[]`, `missing[]`, `as_of`, `confidence`) in the contract.
-2. Decide whether it is a column, a child table, or a derived projection.
-3. Add one fixture with a deliberately incomplete Context and a consumer assertion.
-4. No membership/content copies.
+1. Add three columns to `contexts`: `boundary_covers text[]`, `boundary_missing text[]`,
+   `boundary_as_of timestamptz` (all nullable). Native arrays — **no JSONB** as system of record,
+   no child table, no graph.
+2. Expose a derived `boundary` object on the Context DTO:
+   `{ covers, missing, as_of, declared }`, where `declared = covers !== null || missing !== null`.
+   A Context with no Boundary is **explicitly `declared: false`**, never silently “complete”.
+3. `setContextBoundary(db, id, { covers, missing, asOf })` writes only these columns; it never
+   touches `context_members`.
+4. One test asserts: declared Boundary is readable, membership is unchanged, and an undeclared
+   Context reports `declared: false`.
+
+## 5. Fixtures and data
+
+| Fixture | Source | Size | License / consent | Version / hash |
+|---|---|---|---|---|
+| in-test Context + 2 items | synthetic | 1 Context / 2 items | synthetic, no PII | test commit |
 
 ## 6. Metrics
 
 | Type | Metric | Definition | Target / threshold |
 |---|---|---|---|
-| Primary | Boundary readable | consumer can see `missing` | non-empty |
-| Guardrail | Membership unchanged | adding Boundary does not change members | pass |
-| Guardrail | No false complete | missing items cannot be silently empty | pass |
-| Cost | Implementation size | smallest schema/API change | 1 field or 1 table |
+| Primary | Boundary readable | consumer sees non-empty `missing` | non-empty |
+| Primary | Undeclared is explicit | Context without Boundary → `declared: false` | pass |
+| Guardrail | Membership unchanged | `setContextBoundary` leaves `member_ids` identical | pass |
+| Guardrail | No false complete | `declared` never true without a Boundary row | pass |
+| Cost | Schema change | columns added | 3 columns |
+
+## 7. Procedure
+
+1. Add migration `0039_context_boundary.sql`, schema columns, DTO, repo function, test.
+2. Commit; run `npm test -- server/persistence/context-boundary.test.ts`.
+3. Record observed results in `result.md`; do not weaken the assertions after seeing the result.
 
 ## 8. Stopping rule
 
-- **Success:** Boundary is explicit and a consumer can act on it; record L2/L3 depending on test.
-- **Failure:** Boundary requires duplicating membership or a new graph/vector store; stop and
-  redesign.
-- **Do not** put Boundary only in UI copy.
+- **Success:** all Boundary assertions pass; record `ANSWERED`, L3 (real code + contract test).
+- **Failure:** Boundary requires duplicating membership, a graph/vector store, or JSONB-blob
+  storage; stop and redesign.
+- **Do not** put Boundary only in UI copy or in `scope` prose.
+
+## 9. Risks / threats to validity
+
+- `covers` / `missing` are free-form labels, not typed references; enforcement is by test, not the DB.
+- `declared` is derived, not a stored flag; a caller could still ignore it.
+- PGlite only; no API/DTO wiring beyond the repo DTO, no UI.
 
 ## 10. Evidence
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-04-002-boundary/result.md` | planned |
+| pending | pending | `research/rd/experiments/RD-04-002-boundary/result.md` | pending |
+
+Observed:
+
+- pending.
+
+Inference:
+
+- pending.
 
 ## 11. Decision
 
-Pending: design review → implement or defer.
+Pending: if the contract test passes, mark Boundary implemented in `CONTEXT_CONTRACT.md` (C7) and
+record; else defer to a redesign.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Boundary contract | design | `CONTEXT_CONTRACT.md` update | planned |
-| Boundary fixture/test | test | `TBD` | planned |
+| Boundary contract | design | `CONTEXT_CONTRACT.md` update | pending |
+| Boundary schema + repo | code | `server/persistence/migrations/0039_context_boundary.sql`, `server/repo/contexts.ts` | ready |
+| Boundary contract test | test | `server/persistence/context-boundary.test.ts` | ready |
+| Boundary result | result | `research/rd/experiments/RD-04-002-boundary/result.md` | pending |
 
 ## 13. Paper contribution
 
 - **Claim ID:** C2
 - **Paper section:** 3.3 / 6.1
 - **Contribution:** contract / boundary evidence
-- **Evidence level:** L2 target
+- **Evidence level:** L3 target (contract test on real code)
 - **Figure/table target:** Fig 1 / Appendix A
 - **Why it matters to the paper:** a Context that cannot state its missing coverage is not a
   trustworthy infrastructure primitive.
 - **If NON-PAPER:** n/a
+
+## 14. Seven-element task card
+
+1. **Purpose:** make “what this Context does not contain” explicit and machine-readable.
+2. **Scope:** `covers[]` / `missing[]` / `as_of` on `contexts`, DTO, repo setter, one test.
+3. **Interacts with:** `server/persistence/schema.ts`, `server/repo/contexts.ts`,
+   `src/lib/contexts.ts`, migration `0039`.
+4. **Does not own:** how missing entries are produced, enforcement/validation of coverage, UI,
+   Freshness (RD-04-003), Access (RD-04-004), Relations (RD-04-005).
+5. **User flow:** set Boundary on a Context → DTO exposes `boundary.missing` and `declared`.
+6. **Minimum implementation:** 3 columns + derived DTO field + 1 test.
+7. **Test method:** `npm test -- server/persistence/context-boundary.test.ts`; expected all pass.
+
+## 15. Links
+
+- Domain map: `docs/rd-map/02-context-engineering.md` §04
+- Contract: `CONTEXT_CONTRACT.md` (invariant C7)
+- Prev: `RD-04-001` · Next: `RD-04-004` / `RD-04-005`
+- Claim: `research/rd/paper/CLAIM_LEDGER.md` (C2)

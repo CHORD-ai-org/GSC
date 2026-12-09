@@ -3,9 +3,11 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import { contextMembers, contexts } from '../persistence/schema.ts';
 import type {
+  ContextBoundary,
   ContextDTO,
   ContextDetailDTO,
   CreateContextBody,
+  SetContextBoundaryBody,
   UpdateContextBody,
 } from '../../src/lib/contexts.ts';
 import { itemExists } from './items.ts';
@@ -17,6 +19,18 @@ export async function contextOwner(db: Database, id: string): Promise<string | u
   return row?.owner_id;
 }
 
+/** RD-04-002：Boundary 由三列派生；未设置任何 Boundary 时 declared=false（不是"完整"）。 */
+export function boundaryOf(row: ContextRow): ContextBoundary {
+  const covers = row.boundary_covers ?? null;
+  const missing = row.boundary_missing ?? null;
+  return {
+    covers,
+    missing,
+    as_of: row.boundary_as_of ? row.boundary_as_of.toISOString() : null,
+    declared: covers !== null || missing !== null,
+  };
+}
+
 function toDTO(row: ContextRow): ContextDTO {
   return {
     id: row.id,
@@ -24,6 +38,7 @@ function toDTO(row: ContextRow): ContextDTO {
     subject: row.subject,
     scope: row.scope,
     purpose: row.purpose,
+    boundary: boundaryOf(row),
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   };
@@ -100,6 +115,34 @@ export async function updateContext(
       subject: body.subject ?? current.subject,
       scope: body.scope ?? current.scope,
       purpose: body.purpose ?? current.purpose,
+      updated_at: new Date(),
+    })
+    .where(eq(contexts.id, id));
+  const [row] = await db.select().from(contexts).where(eq(contexts.id, id)).limit(1);
+  return toDTO(row);
+}
+
+/**
+ * RD-04-002：只写 Boundary 三列，绝不触碰 context_members（成员身份与 Boundary 无关）。
+ * `undefined` = 保持原值；`null` = 清空。设置任一非 null 的 covers/missing 即 declared=true。
+ */
+export async function setContextBoundary(
+  db: Database,
+  id: string,
+  body: SetContextBoundaryBody,
+): Promise<ContextDTO | undefined> {
+  const [current] = await db.select().from(contexts).where(eq(contexts.id, id)).limit(1);
+  if (!current) return undefined;
+  await db
+    .update(contexts)
+    .set({
+      boundary_covers: body.covers === undefined ? current.boundary_covers : body.covers,
+      boundary_missing: body.missing === undefined ? current.boundary_missing : body.missing,
+      boundary_as_of: body.as_of === undefined
+        ? current.boundary_as_of
+        : body.as_of === null
+          ? null
+          : new Date(body.as_of),
       updated_at: new Date(),
     })
     .where(eq(contexts.id, id));
