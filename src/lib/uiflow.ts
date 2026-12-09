@@ -50,6 +50,12 @@ const SAFE_VALUE = /^[\u0020-\u007e\u4e00-\u9fa5]+$/; // 可见 ASCII + CJK
    bound to props; a "<" must never become markup. */
 const UNSAFE_CHARS = /[<>&"'`=]/;
 
+/** V3.2: shared value-safety check used by the component-catalog spec layer. */
+export function isSafeText(value: string, max = MAX_VALUE): boolean {
+  return typeof value === 'string' && value.length > 0 && value.length <= max
+    && SAFE_VALUE.test(value) && !UNSAFE_CHARS.test(value);
+}
+
 function noteOf(text: string): FlowNode {
   return { type: 'note', text: text.slice(0, MAX_VALUE) };
 }

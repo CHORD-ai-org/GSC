@@ -13,6 +13,7 @@ import { runCaptureWorker } from './intel/pipeline.ts';
 import { startSyncScheduler } from './sync/scheduler.ts';
 import { runDueSchedules } from './intel/scheduler.ts';
 import { runDueAutomations } from './automations/scheduler.ts';
+import { runConversationCheckins } from './agent/checkin.ts';
 
 const config = readConfig(process.env);
 const handle = await getDatabase({ dataDir: config.pgliteDir, adapter: config.dbAdapter, dsn: config.pgDsn });
@@ -39,6 +40,13 @@ setInterval(() => {
 setInterval(() => {
   void runDueAutomations(handle.db, new Date(), config).catch((e) => {
     log('error', 'automation scheduler tick error', { error: e instanceof Error ? e.message : String(e) });
+  });
+}, 60_000);
+
+// V3.3 idle check-ins (default off; only conversations with checkin_minutes > 0).
+setInterval(() => {
+  void runConversationCheckins(handle.db).catch((e) => {
+    log('error', 'checkin tick error', { error: e instanceof Error ? e.message : String(e) });
   });
 }, 60_000);
 

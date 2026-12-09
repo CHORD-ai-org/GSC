@@ -2,7 +2,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
 import {
-  conversations, messages, messageBlocks, tasks, taskStages, uiflows, taskPatches, taskEvents,
+  conversations, messages, messageBlocks, tasks, taskStages, uiflows, uiflowEvents, taskPatches, taskEvents, taskCheckpoints,
 } from '../persistence/schema.ts';
 
 /* ── GSC 对话工作面（G7）仓储 — GSC_CHAT_PLAN.md v2 Step 2 ──
@@ -18,8 +18,14 @@ export type StageDTO = {
   id: string; task_id: string; kind: StageKind; name: string; ord: number;
   status: StageStatus; attempts: number; steps: string[]; detail: string;
   phase: string; assumption: string; acceptance: string;
+  /* V3.3（0043）：0 = 不可逆段。 */
+  reversible: number;
 };
-export type TaskDTO = { id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number };
+export type TaskDTO = {
+  id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number;
+  /* V3.3（0043）：授权闸门。 */
+  requires_authorization: number; authorized_at: string | null;
+};
 
 export type PatchOp =
   | { op: 'add_stage'; after?: string | number; kind: StageKind; name: string; steps?: string[] }
@@ -110,7 +116,16 @@ function stageDTO(r: typeof taskStages.$inferSelect): StageDTO {
   return {
     id: r.id, task_id: r.task_id, kind: r.kind as StageKind, name: r.name, ord: r.ord,
     status: r.status as StageStatus, attempts: r.attempts, steps: parseSteps(r.steps), detail: r.detail,
-    phase: r.phase, assumption: r.assumption, acceptance: r.acceptance,
+    phase: r.phase, assumption: r.assumption, acceptance: r.acceptance, reversible: r.reversible,
+  };
+}
+
+function taskDTO(r: typeof tasks.$inferSelect): TaskDTO {
+  return {
+    id: r.id, message_id: r.message_id, title: r.title, goal: r.goal, status: r.status,
+    version: r.version, plan_version: r.plan_version,
+    requires_authorization: r.requires_authorization,
+    authorized_at: r.authorized_at ? r.authorized_at.toISOString() : null,
   };
 }
 
@@ -210,38 +225,42 @@ export async function listBlocks(db: Database, messageIds: string[]): Promise<Bl
 
 /* ── 任务与阶段 ── */
 
+export type StageInput = {
+  kind: StageKind; name: string; steps?: string[];
+  phase?: string; assumption?: string; acceptance?: string;
+  /** V3.3：false = 不可逆段（失败不自动重试）。 */
+  reversible?: boolean;
+};
+
 export async function createTask(
   db: Database,
-  body: { message_id: string; title: string; goal: string; stages: { kind: StageKind; name: string; steps?: string[]; phase?: string; assumption?: string; acceptance?: string }[] },
+  body: { message_id: string; title: string; goal: string; stages: StageInput[]; requires_authorization?: boolean; plan_version?: number },
 ): Promise<{ task: TaskDTO; stages: StageDTO[] }> {
   const id = `tsk_${randomUUID()}`;
+  const requiresAuth = body.requires_authorization ? 1 : 0;
   await db.insert(tasks).values({
     id, message_id: body.message_id, title: body.title.slice(0, 200), goal: body.goal, status: 'active', version: 1,
+    plan_version: body.plan_version ?? 1, requires_authorization: requiresAuth,
   });
   await logTaskEvent(db, id, null, 'created', `task "${body.title}" created`);
+  if (requiresAuth) await logTaskEvent(db, id, null, 'awaiting_authorization', 'plan created; waiting for user authorization');
   const stages: StageDTO[] = [];
   for (const [i, s] of body.stages.entries()) {
     stages.push(await insertStage(db, id, s, (i + 1) * ORD_STEP));
   }
-  return {
-    task: { id, message_id: body.message_id, title: body.title, goal: body.goal, status: 'active', version: 1, plan_version: 1 },
-    stages,
-  };
+  const [row] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+  return { task: taskDTO(row), stages };
 }
 
-async function insertStage(
-  db: Database,
-  taskId: string,
-  s: { kind: StageKind; name: string; steps?: string[]; phase?: string; assumption?: string; acceptance?: string },
-  ord: number,
-): Promise<StageDTO> {
+async function insertStage(db: Database, taskId: string, s: StageInput, ord: number): Promise<StageDTO> {
   const id = `stg_${randomUUID()}`;
+  const reversible = s.reversible === false ? 0 : 1;
   await insertWithOrdRetry(async () => {
     await db.insert(taskStages).values({
       id, task_id: taskId, kind: s.kind, name: s.name.slice(0, 80), ord,
       status: 'pending', attempts: 0, steps: JSON.stringify(s.steps ?? []), detail: '',
       phase: (s.phase ?? '').slice(0, 80), assumption: (s.assumption ?? '').slice(0, 500),
-      acceptance: (s.acceptance ?? '').slice(0, 500),
+      acceptance: (s.acceptance ?? '').slice(0, 500), reversible,
     });
   });
   await logTaskEvent(db, taskId, id, 'stage_created', `${s.kind} "${s.name}"`);
@@ -249,7 +268,7 @@ async function insertStage(
     id, task_id: taskId, kind: s.kind, name: s.name, ord, status: 'pending', attempts: 0,
     steps: s.steps ?? [], detail: '',
     phase: (s.phase ?? '').slice(0, 80), assumption: (s.assumption ?? '').slice(0, 500),
-    acceptance: (s.acceptance ?? '').slice(0, 500),
+    acceptance: (s.acceptance ?? '').slice(0, 500), reversible,
   };
 }
 
@@ -257,10 +276,7 @@ export async function getTaskWithStages(db: Database, taskId: string): Promise<{
   const [row] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
   if (!row) return undefined;
   const rows = await db.select().from(taskStages).where(eq(taskStages.task_id, taskId)).orderBy(asc(taskStages.ord));
-  return {
-    task: { id: row.id, message_id: row.message_id, title: row.title, goal: row.goal, status: row.status, version: row.version, plan_version: row.plan_version },
-    stages: rows.map(stageDTO),
-  };
+  return { task: taskDTO(row), stages: rows.map(stageDTO) };
 }
 
 /**
@@ -284,7 +300,65 @@ export async function transitionStage(
   }).where(eq(taskStages.id, stageId));
   await logTaskEvent(db, row.task_id, stageId, 'stage_transition', `${from} -> ${to}${opts.detail ? ` (${opts.detail})` : ''}`, opts.actor ?? 'agent');
   const [updated] = await db.select().from(taskStages).where(eq(taskStages.id, stageId)).limit(1);
+  await saveCheckpoint(db, row.task_id, stageId, `${from}->${to}`, updated);
   return stageDTO(updated);
+}
+
+/* ── V3.3（0043）：检查点 / 回滚 / 授权 / check-in ── */
+
+export type CheckpointDTO = {
+  id: string; task_id: string; stage_id: string; action: string;
+  state_hash: string; reversible: number; created_at: string;
+};
+
+function snapshotHash(stageId: string, r: typeof taskStages.$inferSelect): string {
+  return createHash('sha1').update(`${stageId}|${r.status}|${r.attempts}|${r.detail}`).digest('hex');
+}
+
+async function saveCheckpoint(
+  db: Database, taskId: string, stageId: string, action: string, r: typeof taskStages.$inferSelect,
+): Promise<void> {
+  await db.insert(taskCheckpoints).values({
+    id: `ckp_${randomUUID()}`, task_id: taskId, stage_id: stageId, action,
+    state_hash: snapshotHash(stageId, r),
+    snapshot: JSON.stringify({ status: r.status, attempts: r.attempts, detail: r.detail }).slice(0, 2000),
+    reversible: r.reversible, created_at: new Date(),
+  });
+}
+
+export async function listTaskCheckpoints(db: Database, taskId: string, limit = 40): Promise<CheckpointDTO[]> {
+  const rows = await db.select().from(taskCheckpoints)
+    .where(eq(taskCheckpoints.task_id, taskId)).orderBy(desc(taskCheckpoints.created_at)).limit(limit);
+  return rows.map((r) => ({
+    id: r.id, task_id: r.task_id, stage_id: r.stage_id, action: r.action,
+    state_hash: r.state_hash, reversible: r.reversible, created_at: r.created_at.toISOString(),
+  }));
+}
+
+/** 从检查点回滚一个 stage（审计化例外：绕开转移表，留 `stage_rollback` 事件）。 */
+export async function rollbackStageToCheckpoint(
+  db: Database, taskId: string, checkpointId: string, actor = 'user',
+): Promise<StageDTO> {
+  const [cp] = await db.select().from(taskCheckpoints).where(eq(taskCheckpoints.id, checkpointId)).limit(1);
+  if (!cp || cp.task_id !== taskId) throw new PatchTargetError(checkpointId);
+  const snap = JSON.parse(cp.snapshot) as { status: StageStatus; attempts: number; detail: string };
+  await db.update(taskStages).set({ status: 'pending', attempts: snap.attempts ?? 0, detail: snap.detail ?? '' })
+    .where(eq(taskStages.id, cp.stage_id));
+  await logTaskEvent(db, taskId, cp.stage_id, 'stage_rollback', `-> ${cp.state_hash.slice(0, 8)}`, actor);
+  const [updated] = await db.select().from(taskStages).where(eq(taskStages.id, cp.stage_id)).limit(1);
+  return stageDTO(updated);
+}
+
+/** 授权闸门（opt-in）：记录用户放行，之后由调用方驱动 runStages。 */
+export async function authorizeTask(db: Database, taskId: string, actor = 'user'): Promise<TaskDTO> {
+  const [row] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
+  if (!row) throw new PatchTargetError(taskId);
+  if (row.authorized_at) return taskDTO(row); // 幂等
+  const now = new Date();
+  await db.update(tasks).set({ authorized_at: now }).where(eq(tasks.id, taskId));
+  await logTaskEvent(db, taskId, null, 'task_authorized', 'user authorized execution', actor);
+  const [updated] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
+  return taskDTO(updated);
 }
 
 /* ── 卡内 PATCH（§1.4：算子+op_hash 幂等+即时/提案分流）── */
@@ -409,7 +483,7 @@ export async function resolvePatchOp(
   if (!p) throw new PatchTargetError(patchId);
   const [task] = await db.select().from(tasks).where(eq(tasks.id, p.task_id)).limit(1);
   if (task.version !== version) throw new VersionConflictError(version, task.version);
-  if (p.status !== 'proposed') return task; // 幂等：已裁决不动
+  if (p.status !== 'proposed') return taskDTO(task); // 幂等：已裁决不动
   const now = new Date();
   if (decision === 'accepted') {
     const op = JSON.parse(p.op) as PatchOp;
@@ -422,7 +496,7 @@ export async function resolvePatchOp(
     await logTaskEvent(db, p.task_id, null, 'patch_rejected', `${p.op_kind} ${p.op_hash.slice(0, 8)}`, 'user');
   }
   const [t] = await db.select().from(tasks).where(eq(tasks.id, p.task_id)).limit(1);
-  return { id: t.id, message_id: t.message_id, title: t.title, goal: t.goal, status: t.status, version: t.version, plan_version: t.plan_version };
+  return taskDTO(t);
 }
 
 export async function listTaskPatches(db: Database, taskId: string, status?: string): Promise<{ id: string; op_hash: string; op_kind: string; op: string; status: string }[]> {
@@ -444,29 +518,119 @@ export async function setTaskStatus(db: Database, taskId: string, status: 'activ
   await db.update(tasks).set({ status }).where(eq(tasks.id, taskId));
 }
 
-export type UiFlowDTO = { id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string };
+export type UiFlowDTO = {
+  id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string;
+  /* V3.2（0042）。 */
+  spec_version: string; catalog_version: string;
+};
 
-export async function createUiflow(db: Database, body: { task_id: string; stage_id: string; kind?: string; dsl_text: string }): Promise<UiFlowDTO> {
+export async function createUiflow(
+  db: Database,
+  body: { task_id: string; stage_id: string; kind?: string; dsl_text: string; spec_version?: string; catalog_version?: string },
+): Promise<UiFlowDTO> {
   const id = `uif_${randomUUID()}`;
+  const specVersion = body.spec_version ?? 'ui-v1';
+  const catalogVersion = body.catalog_version ?? 'cat-2026-12';
   await db.insert(uiflows).values({
     id, task_id: body.task_id, stage_id: body.stage_id, kind: body.kind ?? 'onboarding',
-    dsl_text: body.dsl_text, status: 'active',
+    dsl_text: body.dsl_text, status: 'active', spec_version: specVersion, catalog_version: catalogVersion,
   });
-  return { id, task_id: body.task_id, stage_id: body.stage_id, kind: body.kind ?? 'onboarding', dsl_text: body.dsl_text, status: 'active' };
+  return {
+    id, task_id: body.task_id, stage_id: body.stage_id, kind: body.kind ?? 'onboarding',
+    dsl_text: body.dsl_text, status: 'active', spec_version: specVersion, catalog_version: catalogVersion,
+  };
 }
 
 export async function setUiflowStatus(db: Database, id: string, status: 'draft' | 'active' | 'done' | 'abandoned'): Promise<void> {
   await db.update(uiflows).set({ status }).where(eq(uiflows.id, id));
 }
 
+function uiflowDTO(r: typeof uiflows.$inferSelect): UiFlowDTO {
+  return {
+    id: r.id, task_id: r.task_id, stage_id: r.stage_id, kind: r.kind,
+    dsl_text: r.dsl_text, status: r.status, spec_version: r.spec_version, catalog_version: r.catalog_version,
+  };
+}
+
 export async function listUiflowsByTask(db: Database, taskId: string): Promise<UiFlowDTO[]> {
   const rows = await db.select().from(uiflows).where(eq(uiflows.task_id, taskId));
-  return rows.map((r) => ({ id: r.id, task_id: r.task_id, stage_id: r.stage_id, kind: r.kind, dsl_text: r.dsl_text, status: r.status }));
+  return rows.map(uiflowDTO);
 }
 
 export async function getUiflow(db: Database, id: string): Promise<UiFlowDTO | undefined> {
   const [row] = await db.select().from(uiflows).where(eq(uiflows.id, id)).limit(1);
-  return row ? { id: row.id, task_id: row.task_id, stage_id: row.stage_id, kind: row.kind, dsl_text: row.dsl_text, status: row.status } : undefined;
+  return row ? uiflowDTO(row) : undefined;
+}
+
+/* ── V3.2（0042）：界面操作回流 ── */
+
+export type UiflowEventKind = 'change' | 'select' | 'confirm' | 'cancel';
+export type UiflowEventDTO = { id: string; uiflow_id: string; node_key: string; event_kind: UiflowEventKind; value: string; created_at: string };
+
+export async function addUiflowEvent(
+  db: Database,
+  uiflowId: string,
+  e: { node_key: string; event_kind: UiflowEventKind; value?: string },
+): Promise<UiflowEventDTO> {
+  const id = `ufe_${randomUUID()}`;
+  const now = new Date();
+  const value = (e.value ?? '').slice(0, 2000);
+  await db.insert(uiflowEvents).values({
+    id, uiflow_id: uiflowId, node_key: e.node_key.slice(0, 120), event_kind: e.event_kind, value, created_at: now,
+  });
+  return { id, uiflow_id: uiflowId, node_key: e.node_key.slice(0, 120), event_kind: e.event_kind, value, created_at: now.toISOString() };
+}
+
+export async function listUiflowEvents(db: Database, uiflowId: string): Promise<UiflowEventDTO[]> {
+  const rows = await db.select().from(uiflowEvents)
+    .where(eq(uiflowEvents.uiflow_id, uiflowId)).orderBy(asc(uiflowEvents.created_at));
+  return rows.map((r) => ({
+    id: r.id, uiflow_id: r.uiflow_id, node_key: r.node_key,
+    event_kind: r.event_kind as UiflowEventKind, value: r.value, created_at: r.created_at.toISOString(),
+  }));
+}
+
+/* ── V3.3（0043）：check-in 设置与判定 ── */
+
+export type ConversationSettingsDTO = { id: string; checkin_minutes: number; last_checkin_at: string | null };
+
+export async function getConversationSettings(db: Database, id: string): Promise<ConversationSettingsDTO | undefined> {
+  const [row] = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
+  if (!row) return undefined;
+  return { id: row.id, checkin_minutes: row.checkin_minutes, last_checkin_at: row.last_checkin_at ? row.last_checkin_at.toISOString() : null };
+}
+
+export async function setConversationCheckin(db: Database, id: string, minutes: number): Promise<ConversationSettingsDTO | undefined> {
+  const [row] = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
+  if (!row) return undefined;
+  const v = Math.max(0, Math.min(1440, Math.floor(minutes)));
+  await db.update(conversations).set({ checkin_minutes: v }).where(eq(conversations.id, id));
+  return { id, checkin_minutes: v, last_checkin_at: row.last_checkin_at ? row.last_checkin_at.toISOString() : null };
+}
+
+export async function conversationHasActiveTask(db: Database, conversationId: string): Promise<boolean> {
+  const msgs = await db.select({ id: messages.id }).from(messages).where(eq(messages.conversation_id, conversationId));
+  if (msgs.length === 0) return false;
+  const rows = await db.select({ id: tasks.id, status: tasks.status }).from(tasks)
+    .where(inArray(tasks.message_id, msgs.map((m) => m.id)));
+  return rows.some((t) => t.status === 'active');
+}
+
+export async function latestActivityAt(db: Database, conversationId: string): Promise<Date | null> {
+  const [row] = await db.select({ created_at: messages.created_at }).from(messages)
+    .where(eq(messages.conversation_id, conversationId)).orderBy(desc(messages.created_at)).limit(1);
+  return row?.created_at ?? null;
+}
+
+export async function markConversationCheckin(db: Database, conversationId: string, at: Date): Promise<void> {
+  await db.update(conversations).set({ last_checkin_at: at }).where(eq(conversations.id, conversationId));
+}
+
+export async function listConversationsForCheckin(db: Database): Promise<{ id: string; checkin_minutes: number; last_checkin_at: Date | null }[]> {
+  const rows = await db.select().from(conversations);
+  return rows
+    .filter((c) => c.checkin_minutes > 0)
+    .map((c) => ({ id: c.id, checkin_minutes: c.checkin_minutes, last_checkin_at: c.last_checkin_at }));
 }
 
 /**

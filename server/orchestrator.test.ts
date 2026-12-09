@@ -190,3 +190,37 @@ describe('G7 薄编排器（Step 3）', () => {
     }
   });
 });
+
+
+describe("B3 计划整形 enforceStageShape", () => {
+  const four = {
+    title: "t", goal: "g",
+    stages: [
+      { kind: "collect", name: "a" }, { kind: "synthesize", name: "b" },
+      { kind: "compose", name: "c" }, { kind: "confirm", name: "d" },
+    ],
+  } as const;
+
+  it("只读提问：收成 collect+compose（不带 confirm 写闸门）", async () => {
+    const { enforceStageShape } = await import("./agent/orchestrator.ts");
+    const kinds = enforceStageShape(structuredClone(four) as never, "看看最近的原始信息有哪些").stages.map((s) => s.kind);
+    expect(kinds).toEqual(["collect", "compose"]);
+    const kinds2 = enforceStageShape(structuredClone(four) as never, "我这周添加了哪些新内容").stages.map((s) => s.kind);
+    expect(kinds2).toEqual(["collect", "compose"]);
+  });
+
+  it("写入型指令：补齐四段（confirm 是写闸门，带三步默认）", async () => {
+    const { enforceStageShape } = await import("./agent/orchestrator.ts");
+    const three = { title: "t", goal: "g", stages: [{ kind: "collect", name: "a" }, { kind: "synthesize", name: "b" }, { kind: "compose", name: "c" }] };
+    const shaped = enforceStageShape(three as never, "把智能床垫项目的数据整理一下");
+    expect(shaped.stages.map((s) => s.kind)).toEqual(["collect", "synthesize", "compose", "confirm"]);
+    expect(shaped.stages[3].steps).toHaveLength(3);
+  });
+
+  it("去重：重复 kind 只留第一次", async () => {
+    const { enforceStageShape } = await import("./agent/orchestrator.ts");
+    const dup = { title: "t", goal: "g", stages: [{ kind: "collect", name: "a" }, { kind: "collect", name: "b" }, { kind: "compose", name: "c" }] };
+    const shaped = enforceStageShape(dup as never, "整理数据");
+    expect(shaped.stages.filter((s) => s.kind === "collect")).toHaveLength(1);
+  });
+});

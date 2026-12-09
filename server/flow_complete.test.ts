@@ -37,8 +37,12 @@ function router(routes: { match: string; reply: string }[]): typeof fetch {
   return (async (_url: unknown, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body ?? '{}')) as { messages?: { role: string; content: string }[] };
     const sys = (body.messages ?? []).find((m) => m.role === 'system')?.content ?? '';
-    for (const r of routes) if (sys.includes(r.match)) return chat(r.reply);
-    return chat('{}');
+    // 最早出现者胜（ui spec 提示词同时含 'tiny UI DSL' 与动作名 'semantic_name'）
+    const hit = routes
+      .map((r) => ({ r, at: sys.indexOf(r.match) }))
+      .filter((x) => x.at >= 0)
+      .sort((a, b) => a.at - b.at)[0]?.r;
+    return chat(hit?.reply ?? '{}');
   }) as typeof fetch;
 }
 

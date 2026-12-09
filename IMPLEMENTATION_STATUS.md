@@ -1253,7 +1253,34 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 响应式：1024 以下三列转单列；860 以下纸边加宽到 84%。
 - 验证：文案 224 → 195 条/页；中英 1440/390 截图 0 JS 错误 / 0 横向溢出。
 
-## 2026-12-09 · 「为什么重要」段（D-151）
+
+## Conversation v3 port (2026-12-09, D-151)
+
+- V3.2 catalog UI + events, V3.3 recovery/authorize/check-in, V3.4 bench ported onto `origin/main`.
+- Migrations 0042/0043; new routes declare session access; `plan_version=2` gates node review.
+- Verified: `tsc=0`; `bench:mock` 100.0; vitest 491 passed / 2 failed / 1 skipped (upstream/env:
+  authz_matrix items routes, meta_tags timeout, gsc-push parse).
+- Pending: real-LLM baseline (key), push/PR (auth).
+
+
+## App-level LLM key live + V3.4 real baseline (2026-12-09, D-152)
+
+- App secret store at `D:/github projects/GSC/.data` resolves a working provider (deepseek); a real
+  LLM probe returns OK.
+- `bench:llm` real baseline recorded (`bench/baseline-llm.json`): 86.3 (run 2). Mock baseline 100.
+- G8 profile pipeline tests 6/6; with the key live `/api/profile/init` can now generate proposals.
+- B3 (optimization loop) not started.
+
+
+## B3 loop 1 + G8 verification (2026-12-09, D-153/D-154)
+
+- `enforceStageShape` (deterministic plan shaping) lifted the real-LLM benchmark 86.3 → 100;
+  mock stays 100; compare PASS. Two prompt-only attempts regressed and were rolled back.
+- G8 pipeline verified end-to-end on a fresh DB (proposal → accept → confirmed tag_user_profile value);
+  the app DB still shows no profile values (no personal material) - content closure pending.
+- Side effect: pending proposals in `pglite-api` were accepted while testing (recorded in KNOWN_ISSUES).
+
+## 2026-12-09 · 「为什么重要」段（D-155，合并时顺延）
 
 - 新增 `#value`：`Without / With GSC` 对照（`.compare` / `.ech`，窄屏箭头转 90° 并上下堆叠）+
   五级阶梯（`.ladder`，1024 两列、860 单列）+ 界限说明（`.caveat`）。

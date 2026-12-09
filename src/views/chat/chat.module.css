@@ -75,3 +75,13 @@
 .diffBox { flex: 1 0 100%; display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-surface); }
 .diffRow { font-size: 11px; line-height: 1.5; color: var(--ink-2); word-break: break-word; }
 .diffRow b { color: var(--ink); }
+
+/* ── V3.3 授权闸门 / 回滚 ── */
+.authorizeBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #eef6ff; border: 1px solid #cfe3fb; color: #1b4a80; font-size: 12px; }
+.authorizeBtn { font: inherit; font-size: 12px; border: 0; border-radius: 999px; padding: 6px 14px; background: #0a84ff; color: #fff; cursor: pointer; }
+.authorizeBtn:hover { background: #0a6fd8; }
+.authorizeBtn:disabled { opacity: 0.5; cursor: default; }
+.stageChipLock { flex: none; font-size: 10px; color: #8a3d1f; background: #f6e3d8; border-radius: 999px; padding: 1px 7px; }
+.rollbackBtn { align-self: flex-start; font: inherit; font-size: 11.5px; border: 0; border-radius: 999px; padding: 5px 14px; background: #b3452a; color: #fff; cursor: pointer; margin-top: 4px; }
+.rollbackBtn:hover { background: #9a3a22; }
+.rollbackBtn:disabled { opacity: 0.5; cursor: default; }

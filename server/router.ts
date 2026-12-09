@@ -125,7 +125,10 @@ import {
   createConversation, getConversation, conversationOwner, taskOwner, uiflowOwner, listMessages, listBlocks,
   getTaskWithStages, listTaskPatches, patchTask, listUiflowsByTask, getUiflow, listConversationsWithStatus,
   VersionConflictError, PatchTargetError, InvalidTransitionError,
-  commentToPatch, previewStageDiff, listStageComments, addBlock,
+  commentToPatch, previewStageDiff, listStageComments,
+  authorizeTask, rollbackStageToCheckpoint, listTaskCheckpoints,
+  addUiflowEvent, listUiflowEvents, type UiflowEventKind,
+  getConversationSettings, setConversationCheckin,
 } from './repo/chat.ts';
 import { startTask, resumeTask, runStages, completeFlow } from './agent/orchestrator.ts';
 import { validateIngestBatchBody } from '../src/lib/ingest.ts';
@@ -824,8 +827,9 @@ async function hConversationMessagesCreate(ctx: RouteCtx): Promise<RouteResult> 
       kind: typeof r.kind === 'string' ? r.kind : undefined,
     }))
     .slice(0, 12);
+  const requireAuthorization = (body as { authorize_before_run?: unknown }).authorize_before_run === true;
   try {
-    const result = await startTask(db, config, conv.id, content.trim(), {}, refs);
+    const result = await startTask(db, config, conv.id, content.trim(), { requireAuthorization }, refs);
     return ok({ ok: true, ...result }, 201);
   } catch (e) {
     return mapTaskError(e) ?? internalFail('startTask', e);
@@ -862,7 +866,106 @@ async function hTaskGet(ctx: RouteCtx): Promise<RouteResult> {
   if (!loaded) return fail('not_found', 'task not found');
   const flows = await listUiflowsByTask(ctx.db, loaded.task.id);
   const patches = await listTaskPatches(ctx.db, loaded.task.id);
-  return ok({ ok: true, ...loaded, uiflows: flows, patches });
+  const checkpoints = await listTaskCheckpoints(ctx.db, loaded.task.id);
+  return ok({ ok: true, ...loaded, uiflows: flows, patches, checkpoints });
+}
+
+/** V3.3 授权闸门：用户放行后驱动执行（幂等）。 */
+async function hTaskAuthorize(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, config, body, params } = ctx;
+  const owner = await taskOwner(db, params[0]);
+  if (owner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'task not found');
+  const b = body as { version?: unknown };
+  if (typeof b.version !== 'number') return fail('contract', 'body: {version:number}');
+  const loaded = await getTaskWithStages(db, params[0]);
+  if (!loaded) return fail('not_found', 'task not found');
+  if (loaded.task.version !== b.version) {
+    return fail('conflict', `Version conflict: expected ${b.version}, actual ${loaded.task.version}`);
+  }
+  try {
+    await authorizeTask(db, params[0], 'user');
+    await runStages(db, config, params[0]);
+    const after = await getTaskWithStages(db, params[0]);
+    return ok({ ok: true, ...after! });
+  } catch (e) {
+    return mapTaskError(e) ?? internalFail('authorizeTask', e);
+  }
+}
+
+/** V3.3 回滚：从最近检查点恢复某段到 pending（审计化例外），随后可 advance 续跑。 */
+async function hTaskRollback(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, body, params } = ctx;
+  const owner = await taskOwner(db, params[0]);
+  if (owner === undefined) return fail('not_found', 'task not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'task not found');
+  const b = body as { version?: unknown; checkpoint_id?: unknown };
+  if (typeof b.version !== 'number' || typeof b.checkpoint_id !== 'string') {
+    return fail('contract', 'body: {version:number, checkpoint_id:string}');
+  }
+  const loaded = await getTaskWithStages(db, params[0]);
+  if (!loaded) return fail('not_found', 'task not found');
+  if (loaded.task.version !== b.version) {
+    return fail('conflict', `Version conflict: expected ${b.version}, actual ${loaded.task.version}`);
+  }
+  try {
+    await rollbackStageToCheckpoint(db, params[0], b.checkpoint_id, 'user');
+    const after = await getTaskWithStages(db, params[0]);
+    return ok({ ok: true, ...after! });
+  } catch (e) {
+    return mapTaskError(e) ?? internalFail('rollbackTask', e);
+  }
+}
+
+/** V3.2：界面操作回流——GET 回看 / POST 记账（提案仍是写入唯一事实源）。 */
+async function hUiflowEventsList(ctx: RouteCtx): Promise<RouteResult> {
+  const owner = await uiflowOwner(ctx.db, ctx.params[0]);
+  if (owner === undefined) return fail('not_found', 'uiflow not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'uiflow not found');
+  return ok({ ok: true, events: await listUiflowEvents(ctx.db, ctx.params[0]) });
+}
+
+async function hUiflowEventsCreate(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, body, params } = ctx;
+  const owner = await uiflowOwner(db, params[0]);
+  if (owner === undefined) return fail('not_found', 'uiflow not found');
+  if (!ctx.authz.unrestricted && owner !== ctx.viewerId) return fail('not_found', 'uiflow not found');
+  const b = body as { node_key?: unknown; event_kind?: unknown; value?: unknown };
+  if (typeof b.node_key !== 'string' || !b.node_key.trim() || b.node_key.length > 120) {
+    return fail('contract', 'body: {node_key:string(1..120), event_kind, value?}');
+  }
+  if (typeof b.event_kind !== 'string' || !['change', 'select', 'confirm', 'cancel'].includes(b.event_kind)) {
+    return fail('contract', 'event_kind must be change|select|confirm|cancel');
+  }
+  if (b.value !== undefined && typeof b.value !== 'string') return fail('contract', 'value must be a string');
+  const event = await addUiflowEvent(db, params[0], {
+    node_key: b.node_key.trim(),
+    event_kind: b.event_kind as UiflowEventKind,
+    value: b.value as string | undefined,
+  });
+  return ok({ ok: true, event }, 201);
+}
+
+/** V3.3 check-in 设置：0=关；范围 0..1440 分钟。 */
+async function hConversationSettingsGet(ctx: RouteCtx): Promise<RouteResult> {
+  const owner = await conversationOwner(ctx.db, ctx.params[0]);
+  if (!owner || (!ctx.authz.unrestricted && owner !== ctx.viewerId)) return fail('not_found', 'conversation not found');
+  const settings = await getConversationSettings(ctx.db, ctx.params[0]);
+  if (!settings) return fail('not_found', 'conversation not found');
+  return ok({ ok: true, settings });
+}
+
+async function hConversationSettingsPatch(ctx: RouteCtx): Promise<RouteResult> {
+  const { db, body, params } = ctx;
+  const owner = await conversationOwner(db, params[0]);
+  if (!owner || (!ctx.authz.unrestricted && owner !== ctx.viewerId)) return fail('not_found', 'conversation not found');
+  const b = body as { checkin_minutes?: unknown };
+  if (typeof b.checkin_minutes !== 'number' || !Number.isFinite(b.checkin_minutes)) {
+    return fail('contract', 'body: {checkin_minutes:number}');
+  }
+  const settings = await setConversationCheckin(db, params[0], b.checkin_minutes);
+  if (!settings) return fail('not_found', 'conversation not found');
+  return ok({ ok: true, settings });
 }
 
 const PATCH_OPS = new Set(['add_stage', 'update_stage', 'remove_stage', 'move_stage']);
@@ -1440,7 +1543,7 @@ async function hAiLinkRevoke(ctx: RouteCtx): Promise<RouteResult> {
 }
 
 /* B1 — automations. Owner-scoped by repo; no global visibility. */
-async function hAutomationTemplates(ctx: RouteCtx): Promise<RouteResult> {
+async function hAutomationTemplates(_ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, templates: AUTOMATION_TEMPLATES });
 }
 
@@ -2647,6 +2750,28 @@ export const ROUTES: RouteSpec[] = [
   {
     pattern: /^\/api\/uiflows\/([^/]+)\/complete$/,
     ops: [{ method: 'POST', handler: hUiflowComplete, access: { kind: 'session' }, body: true, idem: true }],
+  },
+  {
+    pattern: /^\/api\/uiflows\/([^/]+)\/events$/,
+    ops: [
+      { method: 'GET', handler: hUiflowEventsList, access: { kind: 'session' } },
+      { method: 'POST', handler: hUiflowEventsCreate, access: { kind: 'session' }, body: true, idem: true },
+    ],
+  },
+  {
+    pattern: /^\/api\/tasks\/([^/]+)\/authorize$/,
+    ops: [{ method: 'POST', handler: hTaskAuthorize, access: { kind: 'session' }, body: true, idem: true }],
+  },
+  {
+    pattern: /^\/api\/tasks\/([^/]+)\/rollback$/,
+    ops: [{ method: 'POST', handler: hTaskRollback, access: { kind: 'session' }, body: true, idem: true }],
+  },
+  {
+    pattern: /^\/api\/conversations\/([^/]+)\/settings$/,
+    ops: [
+      { method: 'GET', handler: hConversationSettingsGet, access: { kind: 'session' } },
+      { method: 'PATCH', handler: hConversationSettingsPatch, access: { kind: 'session' }, body: true, idem: true },
+    ],
   },
   { pattern: /^\/api\/integrations\/status$/, ops: [{ method: 'GET', handler: hIntegrationsStatus, access: { kind: 'session' } }] },
   {

@@ -1,13 +1,11 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-08
+> Last updated: 2026-12-09
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **新增「为什么重要」段（2026-12-09，D-151）**：`#infra` 与 `#how` 之间插 `#value`（04 / WHY IT MATTERS）——
-> `Without / With GSC` 对照（虚线孤立框 → 共用 Context Foundation 底座）→ 五级阶梯（Continuity / Accumulation /
-> Coordination / Capability Expansion / Human Augmentation）→ `界限`（攒得多 ≠ 智能会长，列出质量/结构/时效/权限/利用）。
-> 五级写的是**效果**，四层写的是**技术栈**，两者不复用同一个组件。编号顺延 04–08，中英导航六项。
-> **未做**：首屏主标题四个候选未拍板（`Make intelligence cumulative.` 等），保持 `Make Context Infrastructure.`，
-> 记在 `KNOWN_ISSUES.md` 待定；`context infra + cumulative intelligence` 新命名尚未落到 og/description。
+> Status: **B3 loop 1 + G8 verification（2026-12-09，D-153/D-154）**：提示词两次尝试回退（74.8/54.1）→ 改**确定性 `enforceStageShape`**（去重 + 只读提问不写 confirm + 写入型补齐四段），真 LLM 基线 **86.3 → 100**（compare PASS，mock 仍 100）。G8 管线在新库闭环验证（提案→accept→confirmed `tag_user_profile` 值）；**应用库 `pglite-api` 仍无画像值**（缺个人材料），且本轮为验证接受过其中 pending 提案（已披露）。D6/D7 仍未埋点。
+> Prior: **官网「为什么重要」段（2026-12-09，D-155）**：`#infra` 与 `#how` 之间插 `#value` —— `Without / With GSC` 对照 → 五级阶梯（Continuity / Accumulation / Coordination / Capability Expansion / Human Augmentation）→ 界限段；编号顺延 04–08，中英导航六项；主标题四候选未拍板（记 KNOWN_ISSUES）。
+> Prior: **App LLM key live + V3.4 real baseline（2026-12-09，D-152）**：应用密钥在 `D:/github projects/GSC/.data`（deepseek），真调 `OK`；`bench:llm` 真分基线 **86.3**（run1 83.1；mock 仍 100），B3 目标已定位（计划 stage 形状/查询误加 confirm/一处 spec 降级）；G8 画像管线测试 6/6，key 生效后 `/api/profile/init` 可产提案。
+> Prior: **Conversation v3 port onto current main（2026-12-09，D-151）**：V3.2 目录化界面/事件、V3.3 检查点/授权/check-in、V3.4 bench 已并入 `origin/main` 基线（上游已有 V3.1）；迁移 0042/0043；`tsc=0`、`bench:mock` 100、vitest 491 过（2 失败为上游/环境：authz_matrix items 路由、meta_tags 超时、gsc-push 解析）。待：真 LLM 基线（需 shell 内 key）与 push/PR（需鉴权）。
 > Prior: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
 > 五处多段 `prose` 压成单行 `p.lede`（每页文案 224 → 195 条）；`.section` 改层叠纸片——负边距 −26~40px 上压前层、
 > 顶部圆角、`::after` 画一条露出纸边（亮顶线 + 投影）、`::before` 1px 受光边，`.section-head::before` 补上方接触阴影。

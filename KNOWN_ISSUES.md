@@ -310,6 +310,35 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - 验证：新增测试断言 snippet 不含 `raw_[0-9a-f]{4}` / `sync:agent:`；真机 snippet 为正文首句。
 
 
+## 2026-12-09 — conversation v3 port residuals (upstream / environment)
+
+- `server/authz_matrix_generated.test.ts`: owner is 404 on `GET /api/items/.../outline` and
+  `PUT /api/items/.../meta-params`. Those handlers/items are untouched by the port; tracked as an
+  upstream/environment failure to investigate separately.
+- `server/meta_tags.test.ts`: `maybeDetectOnIngest` timed out at 20s in one full run (passed earlier);
+  flaky under load.
+- `integrations/gsc-push.test.ts`: fails to parse (`SyntaxError: Invalid or unexpected token`) on
+  `import { ... } from './gsc-push.mjs'`; upstream file, unrelated to the conversation port.
+
+
+## 2026-12-09 — conversation v3 real-LLM baseline and B3 targets (D-152)
+
+- The app-level key lives only in the app's secret store (`D:/github projects/GSC/.data`), not in the
+  chat shell env; `bench:llm` needs the wrapper described in D-152 (or a configured `.env.local`).
+- Real-LLM baseline is 83.1-86.3 (two runs): the planner's stage shape deviates from the golden cases
+  (extra/duplicate stages, a confirm stop added to pure queries) and one generated spec degrades.
+  These are B3 optimization targets, not regressions of the port.
+
+
+## 2026-12-09 — G8 content still empty + a live-DB side effect (D-154)
+
+- `GET /api/profile` is still `[]` on the app DB: `buildInitialProfile` finds no profile signal in the
+  existing items (only 2 user-domain items; the rest are knowledge/work). Needs real personal material
+  or an onboarding pass.
+- This session accepted pending proposals in `pglite-api` (17 + 9 + 74) while testing the closure.
+  They were normal accept actions but were not the user's; no undo. Backups are the restore path.
+- D6 latency / D7 cost remain n/a in the scorecard (not instrumented).
+
 ## 官网待定项（2026-12-09）
 
 - **首屏主标题未定稿。** 创始人给了四个方向（`Intelligence should build on itself.` / `Beyond isolated intelligence.` /

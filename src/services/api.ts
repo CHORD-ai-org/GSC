@@ -28,13 +28,23 @@ export type StageDTO = {
   id: string; task_id: string; kind: string; name: string; ord: number;
   status: string; attempts: number; steps: string[]; detail: string;
   phase: string; assumption: string; acceptance: string;
+  /* V3.3（0043）：0 = 不可逆段。 */
+  reversible: number;
+};
+export type TaskCheckpointDTO = {
+  id: string; task_id: string; stage_id: string; action: string;
+  state_hash: string; reversible: number; created_at: string;
 };
 export type TaskProjectionResponse = {
   ok: true;
-  task: { id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number };
+  task: {
+    id: string; message_id: string; title: string; goal: string; status: string; version: number; plan_version: number;
+    requires_authorization: number; authorized_at: string | null;
+  };
   stages: StageDTO[];
   uiflows: { id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string }[];
   patches: { id: string; op_hash: string; op_kind: string; op: string; status: string }[];
+  checkpoints?: TaskCheckpointDTO[];
 };
 export type ChatSendResponse = { ok: true; task: TaskProjectionResponse['task']; stages: StageDTO[]; fallback: boolean };
 export type TaskPatchResponse = {
@@ -44,8 +54,32 @@ export type TaskPatchResponse = {
   replayed: number;
 };
 
-export type UiflowResponse = { ok: true; uiflow: { id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string } };
+export type UiflowResponse = {
+  ok: true;
+  uiflow: {
+    id: string; task_id: string; stage_id: string; kind: string; dsl_text: string; status: string;
+    spec_version: string; catalog_version: string;
+  };
+};
 export type UiflowCompleteResponse = { ok: true; proposals: number; notes: string[] };
+
+/* V3.2：界面操作回流。 */
+export type UiflowEventDTO = { id: string; uiflow_id: string; node_key: string; event_kind: string; value: string; created_at: string };
+export type UiflowEventsResponse = { ok: true; events: UiflowEventDTO[] };
+export type UiflowEventCreateResponse = { ok: true; event: UiflowEventDTO };
+
+export function listUiflowEvents(uiflowId: string): Promise<UiflowEventsResponse> {
+  return request<UiflowEventsResponse>(`/api/uiflows/${encodeURIComponent(uiflowId)}/events`);
+}
+
+export function postUiflowEvent(
+  uiflowId: string,
+  e: { node_key: string; event_kind: 'change' | 'select' | 'confirm' | 'cancel'; value?: string },
+): Promise<UiflowEventCreateResponse> {
+  return request<UiflowEventCreateResponse>(`/api/uiflows/${encodeURIComponent(uiflowId)}/events`, {
+    method: 'POST', body: JSON.stringify(e),
+  });
+}
 
 export function getUiflow(uiflowId: string): Promise<UiflowResponse> {
   return request<UiflowResponse>(`/api/uiflows/${encodeURIComponent(uiflowId)}`);
@@ -87,6 +121,32 @@ export function patchTaskOps(taskId: string, version: number, ops: Record<string
 
 export function advanceTask(conversationTaskId: string, version: number, stageId: string, input?: string): Promise<TaskProjectionResponse> {
   return request<TaskProjectionResponse>(`/api/tasks/${encodeURIComponent(conversationTaskId)}/advance`, { method: 'POST', body: JSON.stringify({ version, stage_id: stageId, input }) });
+}
+
+/* V3.3：授权闸门 / 回滚 / check-in 设置。 */
+export function authorizeTask(taskId: string, version: number): Promise<TaskProjectionResponse> {
+  return request<TaskProjectionResponse>(`/api/tasks/${encodeURIComponent(taskId)}/authorize`, { method: 'POST', body: JSON.stringify({ version }) });
+}
+
+export function rollbackTask(taskId: string, version: number, checkpointId: string): Promise<TaskProjectionResponse> {
+  return request<TaskProjectionResponse>(`/api/tasks/${encodeURIComponent(taskId)}/rollback`, {
+    method: 'POST', body: JSON.stringify({ version, checkpoint_id: checkpointId }),
+  });
+}
+
+export type ConversationSettingsResponse = {
+  ok: true;
+  settings: { id: string; checkin_minutes: number; last_checkin_at: string | null };
+};
+
+export function getConversationSettings(conversationId: string): Promise<ConversationSettingsResponse> {
+  return request<ConversationSettingsResponse>(`/api/conversations/${encodeURIComponent(conversationId)}/settings`);
+}
+
+export function updateConversationCheckin(conversationId: string, checkinMinutes: number): Promise<ConversationSettingsResponse> {
+  return request<ConversationSettingsResponse>(`/api/conversations/${encodeURIComponent(conversationId)}/settings`, {
+    method: 'PATCH', body: JSON.stringify({ checkin_minutes: checkinMinutes }),
+  });
 }
 
 /* GSC 对话骨架（G7 前置） */
@@ -170,6 +230,9 @@ export type AgentSuggestResponse = {
 export type AgentDetectResponse = { ok: true; report: { dedupe: number; metadata: number; association: number } };
 export type ApiResponse =
   | ProjectExportResponse
+  | UiflowEventsResponse
+  | UiflowEventCreateResponse
+  | ConversationSettingsResponse
   | ItemListResponse
   | ItemDetailResponse
   | EventListResponse
