@@ -1170,5 +1170,30 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   `server/repo/contextRelations.ts`（`reference`/`derived_from`/`supersede`/`related`；拒绝自环/
   重复/未知 kind/缺失端点）。`context-relations.test.ts` 1/1 pass（L3）。
 - 契约：`CONTEXT_CONTRACT.md` 九字段全部标为最小实现；C7/C8 改为已实现，新增 C9（typed edge）。
-- 验证：`npm run check` pass；三个测试各自 1/1；`npm run rd:check` 10 实验 / 0 error。
+- 验证：`npm run check` pass；三个测试各自 1/1；`npm run rd:check` 12 实验 / 0 error。
 - 边界：Boundary 不校验诚实性、Access 只覆盖读、Relations 无生命周期联动、Freshness 仍 L2。
+## 2026-12-09 · 检索基线（RD-06-001，C11）
+
+- 新增 `research/rd/fixtures/RD-06-001/retrieval-baseline.json`（32 条 `raw.document` + 20 条人工标注查询）
+  与 `scripts/rd-retrieval-baseline.ts`（`npm run rd:retrieval-baseline`）：内存 PGlite 播种 → 真实调用
+  `server/repo/search.ts` 的 `searchAll` → 计算 recall@5 / precision@5 / MRR / token / 延迟。
+- 结果（`local-2026-12-09-RD-06-001-01`，commit `708490a`）：**recall@5 = precision@5 = MRR = 0.30**，
+  token 估计 5.9，延迟 ≈2.2ms；20 条查询中 6 条命中、14 条落空，0 误检。
+- 结论：当前子串检索只在查询词是原文逐字子串时命中；改写 / 跨语言 / 多词查询全部漏检。这是后续
+  `RD-06-002`（PostgreSQL FTS 对比，C4）的下界。
+- 边界：`searchAll` 只检索 `item_content.content_text`，不检索 `object.*` 的类型专属列，故 fixture 用
+  `raw.document`；对象字段检索缺口见 `KNOWN_ISSUES.md`（2026-12-09 段）。
+- 验证：`npm run rd:check`（11 实验 / 0 error）；结果确定性，两次复跑指标一致。
+
+## 2026-12-09 · FTS 与子串对照（RD-06-002，C4 → SUPPORTED）
+
+- 新增 `server/repo/searchFts.ts`（`searchItemsFts`：`to_tsvector('english')` + `plainto_tsquery`
+  + `ts_rank`）与 `scripts/rd-retrieval-fts.ts`（`npm run rd:retrieval-fts`）：同一 fixture、同一次
+  播种，先跑子串 `searchAll` 再跑 FTS，输出两套指标与 delta。
+- 结果（`local-2026-12-09-RD-06-002-01`，commit `3387b98`）：子串 recall@5 / precision@5 / MRR =
+  0.30（复现 RD-06-001）；**FTS = 0.45，+0.15**；延迟 FTS ≈1.4ms < 子串 2.15ms；token 5.9 → 11.55。
+- 逐条：FTS 修好 Q09 `Raw content update`、Q12 `backup restore`、Q17 `boundary missing`、
+  Q18 `时效性 stale`；丢掉 Q10 `多归属`（中文整块 token）。9/20 vs 6/20。
+- **C4 升 `SUPPORTED`（L4）**：同任务、同 fixture、只变检索方法，护栏（precision ≥ 基线）通过。
+  「FTS 仍不足 → 语义/混合检索」部分保持 `OPEN`。
+- 验证：`npm run rd:check`（12 实验 / 0 error）、`npm run check`；两次复跑指标一致。

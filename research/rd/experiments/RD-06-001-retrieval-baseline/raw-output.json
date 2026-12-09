@@ -1,0 +1,323 @@
+{
+  "experiment": "RD-06-001",
+  "fixture": "RD-06-001 retrieval baseline fixture",
+  "metrics": {
+    "k": 5,
+    "queries": 20,
+    "items": 32,
+    "recall_at_k": 0.3,
+    "precision_at_k": 0.3,
+    "mrr": 0.3,
+    "mean_token_estimate": 5.9,
+    "mean_latency_ms": 3
+  },
+  "per_query": [
+    {
+      "id": "Q01",
+      "query": "上下文组装",
+      "relevant": [
+        "context-assembly"
+      ],
+      "retrieved": [
+        "context-assembly"
+      ],
+      "matched": [
+        "context-assembly"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 18,
+      "latency_ms": 7
+    },
+    {
+      "id": "Q02",
+      "query": "组装 Context 比检索更好",
+      "relevant": [
+        "context-assembly",
+        "three-conditions",
+        "evaluation-harness"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 3
+    },
+    {
+      "id": "Q03",
+      "query": "recall@k 基线",
+      "relevant": [
+        "retrieval-baseline"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q04",
+      "query": "20 条真实查询",
+      "relevant": [
+        "retrieval-baseline"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 5
+    },
+    {
+      "id": "Q05",
+      "query": "子串检索",
+      "relevant": [
+        "substring-search"
+      ],
+      "retrieved": [
+        "substring-search"
+      ],
+      "matched": [
+        "substring-search"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 14,
+      "latency_ms": 4
+    },
+    {
+      "id": "Q06",
+      "query": "tsvector",
+      "relevant": [
+        "full-text-search"
+      ],
+      "retrieved": [
+        "full-text-search"
+      ],
+      "matched": [
+        "full-text-search"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 26,
+      "latency_ms": 3
+    },
+    {
+      "id": "Q07",
+      "query": "向量库",
+      "relevant": [
+        "vector-retrieval"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q08",
+      "query": "原文不可变",
+      "relevant": [
+        "raw-immutability"
+      ],
+      "retrieved": [
+        "raw-immutability"
+      ],
+      "matched": [
+        "raw-immutability"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 16,
+      "latency_ms": 4
+    },
+    {
+      "id": "Q09",
+      "query": "Raw content update",
+      "relevant": [
+        "raw-immutability"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q10",
+      "query": "多归属",
+      "relevant": [
+        "cross-membership"
+      ],
+      "retrieved": [
+        "cross-membership"
+      ],
+      "matched": [
+        "cross-membership"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 16,
+      "latency_ms": 3
+    },
+    {
+      "id": "Q11",
+      "query": "非法状态",
+      "relevant": [
+        "lifecycle-status"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 4
+    },
+    {
+      "id": "Q12",
+      "query": "backup restore",
+      "relevant": [
+        "backup-restore"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q13",
+      "query": "数据保留矩阵",
+      "relevant": [
+        "retention-matrix"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q14",
+      "query": "batch 幂等",
+      "relevant": [
+        "idempotency-key",
+        "ingestion-envelope"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 3
+    },
+    {
+      "id": "Q15",
+      "query": "source_ref",
+      "relevant": [
+        "ingestion-envelope"
+      ],
+      "retrieved": [
+        "ingestion-envelope"
+      ],
+      "matched": [
+        "ingestion-envelope"
+      ],
+      "recall": 1,
+      "precision": 1,
+      "reciprocal_rank": 1,
+      "token_estimate": 28,
+      "latency_ms": 4
+    },
+    {
+      "id": "Q16",
+      "query": "Context Contract 字段",
+      "relevant": [
+        "context-contract"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q17",
+      "query": "boundary missing",
+      "relevant": [
+        "boundary"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q18",
+      "query": "时效性 stale",
+      "relevant": [
+        "freshness"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q19",
+      "query": "Context 关系 派生",
+      "relevant": [
+        "context-relations"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    },
+    {
+      "id": "Q20",
+      "query": "两个 Agent 共享",
+      "relevant": [
+        "shared-context"
+      ],
+      "retrieved": [],
+      "matched": [],
+      "recall": 0,
+      "precision": 0,
+      "reciprocal_rank": 0,
+      "token_estimate": 0,
+      "latency_ms": 2
+    }
+  ]
+}

@@ -295,3 +295,31 @@ compose 起套后开发/模拟都不再碰 PGlite。
    （迁移 0039），新表 `context_relations`（迁移 0040）；未在 PostgreSQL 验证，只有 PGlite。
 5. **无 API/UI 接入**：Boundary/Access/Relations 只在 repo seam 有测试；router 只改了
    `contextHidden`（RD-04-004 的 `canViewContext`）。没有新增端点。
+## 2026-12-09 · 检索基线暴露的边界（RD-06-001）
+
+1. **`searchAll` 不检索结构化对象的正文字段**：条目正文谓词只匹配 `item_content.content_text`
+   （以及 `items.title` / `items.source_label`），再到 clusters / contexts / tag values 里找。
+   `object.*` 的文本存在类型专属列（`definition`、`claim`、`reasoning`…），因此这些对象的内容
+   **拿不到**。RD-06-001 的语料因此用 `raw.document`（正文落在 `content_text`），以隔离测子串方法；
+   对象字段的检索是独立缺口，未来要么建表达式索引，要么并入 FTS 的 `tsvector`。
+2. **子串检索没有相关性排序**：`searchAll` 只按 `updated_at` 倒序返回，命中与否是 0/1。
+   20 查询基线上 recall@5 = precision@5 = MRR = 0.30，只有查询词是原文逐字子串时才命中；
+   改写、跨语言、多词查询全部落空。这是后续 FTS 对比（`RD-06-002`）的下界。
+3. **基线 fixture 不是真实用户查询**：32 条 `raw.document` + 20 条人工标注查询，项目文档派生；
+   只能支撑定性结论，不能当 benchmark。token 估计是 `ceil(chars/4)` 代理，不是模型分词器。
+4. **`npm run rd:retrieval-baseline` 需要 `--experimental-transform-types`**：脚本导入的
+   `server/repo/items.ts` 用了 TS 参数属性，Node 的 strip-only 模式不支持；命令里已带该 flag。
+
+## 2026-12-09 · FTS 对照暴露的边界（RD-06-002）
+
+1. **Postgres 默认 FTS 把中文整块当一个 token**：`to_tsvector('english', …)` 对无空格的中文串
+   （如 `多归属不复制`）只产生一个 token，查询 `多归属` 无法命中，而子串检索能命中。这是
+   RD-06-002 中 FTS 唯一相对子串**回退**的查询（Q10）。要用 FTS 处理中文需要 CJK 分词器
+   （zhparser / pg_jieba），PGlite 不带，属未做项。
+2. **FTS 仍只有 0.45**：20 条查询里 11 条两种方法都失败，包括同义词（`向量库` vs `向量检索`）、
+   改写、跨语言。FTS 只解决 token/词干匹配，不解决语义。是否引入语义/混合检索仍是 `OPEN`。
+3. **FTS 候选只在实验分支**：`server/repo/searchFts.ts` 目前不接入 `searchAll`/router，
+   只在 `npm run rd:retrieval-fts` 里被调用；生产检索仍是子串，未做迁移决策。
+4. **没有建 GIN 索引**：对照只测检索正确性与排序，不代表带索引的吞吐/延迟；`ts_rank` 排序在
+   无索引时对每行现算 `to_tsvector`，大库上不可接受。
+5. **fixture 没有 clusters / contexts / tag**：FTS 只覆盖 items，三种对象组未进对照。
