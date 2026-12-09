@@ -1361,4 +1361,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Verification**：`tsc=0`；`bench:mock` 总 **100**（D10 100 · **D11 10/10**）；全量 vitest **513 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；`gsc-push` 套 **6/6**；迁移 `0047` 已应用应用库。
 - **接受设计/未做**：两个调度入口（schedules tick 与 frequency timer）并存但共用实现，未退役其一；P3-13 三端真实桌面触发本环境无法复验。
 
+## G10 卷宗生成 完成轮 + 成文质量（2026-12-09, D-166, DONE）
+
+- **卷宗成文重写**（`server/agent/export.ts`）：不再是字段平铺。结构=项目概述（取定义卡）→ 能力问题逐条（已答给「依据」+ 原文引文；未答说清「还缺…」）→ 关键实体与决策（+实体关系）→ 缺口与下一步 → 附录材料与来源 → 自检（中文标签）。新增 `definition/entities/relations` 与 `competency_questions.evidence`、`self_check.label`。
+- **M4 前端接线**（补上后端有、UI 无的缺口）：`src/services/api.ts` 加 `proposeProjectEntities`/`detectProjectConflicts`；`src/views/detail.tsx` 加「项目结构」区（生成实体地图/检查冲突）+ `entity_map`/冲突提案裁决卡；`src/app/App.tsx` 接线。
+- **冲突落库语义**：`association` 接受时按 `proposed_value` 定关系种类（CQ 冲突= `challenges`），不再一律 `related_to`。
+- **语言**：brief 提示词/模板要求「说人话、不用空词」；自检中文化。
+- **Verification**：`tsc=0`；`vite build` 过；`server/agent/export.test.ts`（含新卷宗质量用例）绿；全量 vitest **514 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
+- **余**：E3 冲突正样本评测、D12 卷宗质量基准、`PROJECT_GENERATOR_PIPELINE_DESIGN.md` §8 三个 OPEN 待拍、GOALS G10 行漂移已修。
+
 

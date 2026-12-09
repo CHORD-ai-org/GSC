@@ -171,8 +171,12 @@ export async function resolveProposalApplying(
         await updateItem(t, existing.target_id, { title: existing.proposed_value }, { actor: 'agent', via: existing.id });
       }
     } else if (existing.kind === 'association' && existing.related_id) {
+      /* D-166: honor the proposed relation kind (e.g. CQ conflicts propose
+         `challenges`); fall back to `related_to`. */
+      const REL = ['related_to', 'supports', 'challenges', 'derived_from', 'references', 'mentions'];
+      const kind = REL.includes(existing.proposed_value) ? existing.proposed_value : 'related_to';
       await createRelation(t, {
-        kind: 'related_to',
+        kind: kind as 'related_to' | 'supports' | 'challenges' | 'derived_from' | 'references' | 'mentions',
         from_id: existing.target_id,
         to_id: existing.related_id,
         note: `proposal ${existing.id}`,

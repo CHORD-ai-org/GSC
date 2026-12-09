@@ -1,6 +1,6 @@
 # PROJECT_GENERATOR_PIPELINE_DESIGN.md — 项目生成器管线设计 v1
 
-Status: `PROPOSED` — 2026-11-29
+Status: `PROPOSED`（设计）— 2026-11-29；**实现进度**：M1–M5 已落地（D-126 等），M4 前端接线与卷宗成文质量于 **D-166（2026-12-09）** 补齐。评估数字以 `research/eval-reports/2026-12-02-handover.md` 为准（§9.4 下方旧数已过期）。
 关联：`GOALS_2026-11-23.md` G9（项目/共享单元）、G2（四轴）、G6（信息模型/boundary）、
 `DOMAIN_MODEL.md`、`AUTH_AND_PIPELINES_PLAN.md` §3.2。
 

@@ -661,6 +661,7 @@ const CQ_AXES = ['info', 'trajectory', 'vision', 'position'] as const;
 export function ClusterDetailView({
   detail, items, shares, users, onBack, onEdit, onDelete, onAdd, onRemove, onOpenItem, onShare, onRevoke,
   pendingProposals = [], onResolve, onCreateCq, onLinkAnswer, onUnlinkAnswer, onDeleteCq, onDraftBrief,
+  onDraftEntities, onCheckConflicts,
 }: {
   detail?: ClusterIndexEntry;
   items: ItemDTO[];
@@ -682,6 +683,9 @@ export function ClusterDetailView({
   onDeleteCq?: (cqId: string) => Promise<void>;
   /** G10 M3：用项目材料起草一份项目定义（提案） */
   onDraftBrief?: () => Promise<void>;
+  /** G10 M4：从材料抽实体地图 / 在 CQ 答案间查冲突（均产提案） */
+  onDraftEntities?: () => Promise<void>;
+  onCheckConflicts?: () => Promise<void>;
   /* CL2：语义名提案就地裁决 + 归块履历 */
   pendingProposals?: { id: string; kind: string; target_id: string; proposed_value: string; related_id?: string | null }[];
   onResolve?: (id: string, status: 'accepted' | 'rejected') => Promise<void>;
@@ -783,6 +787,9 @@ export function ClusterDetailView({
   const nameProposals = pendingProposals.filter((pr) => pr.kind === 'semantic_name' && (pr.target_id === detail.id || pr.related_id === detail.id));
   /* G10 M5：导出前自检。三项任一不过就不给下载（否则「自检」只是装饰）。 */
   const [exportState, setExportState] = useState<ProjectExportDTO | 'loading' | null>(null);
+  /* G10 M4：实体地图 / 冲突检测（都产提案，人来裁决）。 */
+  const [m4Busy, setM4Busy] = useState(false);
+  const [m4Msg, setM4Msg] = useState('');
   async function runExportCheck() {
     if (!detail) return;
     setExportState('loading');
@@ -815,6 +822,29 @@ export function ClusterDetailView({
     /* 提案挂在项目的锚点条目上，而 pendingProposals 是全局的：不按 cluster 过滤，
        别的项目的起草卡会串到这个项目页（2026-12-02 实测踩到）。 */
     .filter((pr) => !pr.payload?.cluster_id || pr.payload.cluster_id === detail?.id);
+
+  /* G10 M4：实体地图提案（JSON 载荷）与 CQ 冲突提案（association，proposed_value=challenges）。 */
+  const entityProposals = pendingProposals
+    .filter((pr) => pr.kind === 'entity_map' && pr.target_id)
+    .map((pr) => {
+      let payload: { cluster_id?: string; entities?: { name?: string; kind?: string }[]; relations?: unknown[] } | null;
+      try { payload = JSON.parse(pr.proposed_value); } catch { payload = null; }
+      return { ...pr, payload };
+    })
+    .filter((pr) => !pr.payload?.cluster_id || pr.payload.cluster_id === detail?.id);
+  const conflictProposals = pendingProposals.filter((pr) => pr.kind === 'association' && pr.proposed_value === 'challenges');
+
+  async function runM4(kind: 'entities' | 'conflicts') {
+    setM4Busy(true); setM4Msg('');
+    try {
+      await (kind === 'entities' ? onDraftEntities?.() : onCheckConflicts?.());
+      setM4Msg('已提交，见上方卡片；没出现多半是材料/答案不够，或模型 key 未配置。');
+    } catch {
+      setM4Msg('请求失败。');
+    } finally {
+      setM4Busy(false);
+    }
+  }
 
   return (
     <DetailShell
@@ -879,6 +909,51 @@ export function ClusterDetailView({
               <button type="button" style={{ border: '1px solid var(--line)', background: 'transparent', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'rejected')}>✕ 不用</button>
             </>
           ) : null}
+        </div>
+      ))}
+
+      {entityProposals.map((pr) => (
+        <div key={pr.id} style={{ background: 'var(--tint-hover)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <span style={{ fontSize: 13, color: 'var(--ink)' }}>
+              Agent 从材料里读出了这张实体地图：{pr.payload?.entities?.length ?? 0} 个实体{pr.payload?.relations?.length ? `、${pr.payload.relations.length} 条关系` : ''}
+            </span>
+            <span style={{ flex: 1 }} />
+            {onResolve ? (
+              <>
+                <button type="button" style={{ border: 0, background: '#2fae55', color: '#fff', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'accepted')}>采用</button>
+                <button type="button" style={{ border: '1px solid var(--line)', background: 'transparent', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'rejected')}>不用</button>
+              </>
+            ) : null}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 8, lineHeight: 1.7 }}>
+            {(pr.payload?.entities ?? []).slice(0, 12).map((e, i) => (
+              <span key={`${pr.id}-e-${i}`} style={{ display: 'inline-block', border: '1px solid var(--line)', borderRadius: 999, padding: '2px 10px', marginRight: 6, marginTop: 4 }}>
+                {e.name}<span style={{ color: 'var(--ink-3)', fontSize: 10, marginLeft: 4 }}>{e.kind === 'decision' ? '决策' : e.kind === 'person' ? '人' : e.kind === 'system' ? '系统' : '概念'}</span>
+              </span>
+            ))}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 8 }}>采用后会建条目并挂回材料来源；每条都能追溯。</div>
+        </div>
+      ))}
+
+      {conflictProposals.map((pr) => (
+        <div key={pr.id} style={{ background: 'var(--tint-hover)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <span style={{ fontSize: 13, color: 'var(--ink)' }}>
+              ⚠️ 两条材料对同一个能力问题给了冲突的说法，Agent 请你裁一下
+            </span>
+            <span style={{ flex: 1 }} />
+            {onResolve ? (
+              <>
+                <button type="button" style={{ border: 0, background: '#2fae55', color: '#fff', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'accepted')}>记下这张冲突</button>
+                <button type="button" style={{ border: '1px solid var(--line)', background: 'transparent', borderRadius: 999, padding: '4px 14px', cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => void onResolve(pr.id, 'rejected')}>忽略</button>
+              </>
+            ) : null}
+          </div>
+          <div style={{ fontSize: 11.5, color: 'var(--ink-3)', marginTop: 6 }}>
+            {titleOf(pr.target_id)} ↔ {pr.related_id ? titleOf(pr.related_id) : '?'}
+          </div>
         </div>
       ))}
 
@@ -1069,6 +1144,22 @@ export function ClusterDetailView({
         )}
       </Block>
 
+      <Block title="项目结构">
+        <div className={styles.hint} style={{ marginBottom: 10 }}>
+          从材料里长出实体（人/系统/概念/决策）与它们的关系；再检查两条材料是否对同一问题给了互相打架的说法。
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {onDraftEntities ? (
+            <Button small onClick={() => void runM4('entities')}>{m4Busy ? '处理中…' : '生成实体地图'}</Button>
+          ) : null}
+          {onCheckConflicts ? (
+            <Button small onClick={() => void runM4('conflicts')}>{m4Busy ? '处理中…' : '检查冲突'}</Button>
+          ) : null}
+          <span className={styles.hint}>都只出提案，采用后才落成条目</span>
+        </div>
+        {m4Msg ? <div className={styles.hint} style={{ marginTop: 8 }}>{m4Msg}</div> : null}
+      </Block>
+
       <Block title="导出交接文档">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Button small onClick={() => void runExportCheck()}>
@@ -1081,7 +1172,7 @@ export function ClusterDetailView({
             {exportState.self_check.map((c) => (
               <div key={c.name} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12.5, padding: '3px 0' }}>
                 <span style={{ width: 16, flex: 'none' }}>{c.ok ? '✅' : '⚠️'}</span>
-                <span style={{ flex: 'none', minWidth: 118 }}>{c.name}</span>
+                <span style={{ flex: 'none', minWidth: 118 }}>{c.label ?? c.name}</span>
                 <span style={{ flex: 1, color: 'var(--ink-3)', fontSize: 11.5 }}>{c.detail}</span>
               </div>
             ))}

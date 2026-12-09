@@ -2397,9 +2397,35 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Verified**: `tsc=0`; `bench:mock` total **100** (D10 100 · **D11 10/10 = 100**); full suite
   **513 passed / 1 failed / 1 skipped** (only the pre-existing authz C7-3); `gsc-push` suite now
   6/6; migration `0047` applied to the app DB.
-- **Not done / accepted design**: the two scheduler *entry points* (schedules tick + frequency timer) remain,
-  now sharing one implementation; retiring one is deferred. Three-client live desktop triggers (P3-13) remain
-  unverifiable in this environment.
+- **Status**: `DECIDED`.
+
+
+## D-166 — G10 completion + dossier output quality (「像人话」) (2026-12-09, `DECIDED`)
+
+- **Trigger**: user — "建完不够，我需要真的生成出来效果好，像人话". So this round is about the
+  *quality of the generated dossier*, plus closing the G10 gap that the entity-map/conflict backend had no
+  UI.
+- **Dossier renderer rewrite** (`server/agent/export.ts`): the export was a field dump (one-liner + bulleted
+  CQ list + 400-char material slices). Now it is a document:
+  - **项目概述** pulled from the project-definition card (the brief summary + 不做 list), not cluster description;
+  - each **能力问题** rendered as a section — answered ones show a **依据** with the supporting material + a
+    cleaned verbatim quote; unanswered ones say **还缺…** in natural language (from `done_looks_like`);
+  - **关键实体与决策** section (concept/decision members + entity relations) separated from raw materials;
+  - **缺口与下一步**, a **材料与来源** appendix, and a **对中文自检**（来源可溯/问题覆盖/无遗留冲突）.
+  - New additive fields: `definition`, `entities`, `relations`, enriched `competency_questions.axis/done_looks_like/evidence`,
+    `self_check[].label`.
+- **M4 UI wiring** (the real gap): `src/services/api.ts` gains `proposeProjectEntities` / `detectProjectConflicts`;
+  `src/views/detail.tsx` gains a **项目结构** block with 「生成实体地图」「检查冲突」 buttons, plus adopt/reject
+  cards for `entity_map` and CQ-conflict `association` proposals; wired in `src/app/App.tsx`.
+- **Conflict semantics fixed**: accepting an `association` proposal now honors its `proposed_value` as the
+  relation kind (CQ conflicts propose `challenges`), instead of always writing `related_to`.
+- **Brief & self-check language**: the project-brief prompt/template now ask for plain, concrete language
+  ("说人话，别用空词"); self-check renders Chinese labels.
+- **Verified**: `tsc=0`; `vite build` ok; `server/agent/export.test.ts` (incl. a new dossier-quality test) green;
+  full suite **514 passed / 1 failed / 1 skipped** (only the pre-existing authz C7-3). A hand-built project
+  renders a readable dossier (概况 → 问题+依据 → 实体/决策 → 缺口 → 附录 → 自检).
+- **Deferred**: E3 conflict positive-sample eval; a D12 dossier-quality benchmark; the 3 OPEN points in
+  `PROJECT_GENERATOR_PIPELINE_DESIGN.md` §8; GOALS G10 row drift.
 - **Status**: `DECIDED`.
 
 

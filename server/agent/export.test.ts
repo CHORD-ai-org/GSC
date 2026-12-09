@@ -117,6 +117,38 @@ describe('project export self-check (G10 M5)', () => {
   });
 });
 
+describe('project dossier reads like a document (D-166)', () => {
+  it('renders the definition, per-question evidence and entities as prose', async () => {
+    const { h, cluster, cqs, materials } = await fixture({ cqCount: 2, materials: [{ withSource: true }, { withSource: true }], linkFirstN: 1 });
+    // project definition card (written by brief accept)
+    await createItem(h.db, {
+      type: 'raw.document', title: '导出验收项目 · 项目定义', domain: 'work', origin: 'agent',
+      source_label: `project_def:${cluster.id}`,
+      fields: { content_text: '把散在材料里的东西收拢成一份能交给同事的项目卷宗\n不做：不编造材料里没有的事实\n不做：不定排期' },
+    });
+    // an entity so the entity section is populated
+    const concept = await createItem(h.db, {
+      type: 'object.concept', title: '能力问题', domain: 'knowledge', origin: 'agent',
+      fields: { definition: '项目要能回答的具体问题', entity_kind: 'concept' },
+    });
+    await addClusterMember(h.db, cluster.id, concept.id);
+
+    const exp = await buildProjectExport(h.db, cluster.id);
+    const md = exp!.markdown;
+    expect(exp!.definition.summary).toContain('收拢成一份');
+    expect(exp!.entities.map((e) => e.name)).toContain('能力问题');
+    expect(md).toContain('## 项目概述');
+    expect(md).toContain('**这个项目不做什么**');
+    expect(md).toContain('## 关键实体与决策');
+    expect(md).toContain('**能力问题**（概念）');
+    expect(md).toContain('## 缺口与下一步');
+    // answered CQ shows a verbatim basis; unanswered shows a natural gap line
+    expect(md).toContain('**依据**：');
+    expect(md).toContain('还缺');
+    void cqs; void materials;
+  });
+});
+
 describe('project export inlines visual assets (D-128 P5)', () => {
   it('embeds an image as a data URI so the markdown works off-machine', async () => {
     const { mkdtempSync } = await import('node:fs');

@@ -60,23 +60,23 @@ function templateBrief(clusterTitle: string, materials: { id: string; title: str
   const pick = (i: number) => materials[i]?.title ?? clusterTitle;
   return {
     cluster_id: '',
-    summary: `${clusterTitle}：围绕 ${materials.length} 份材料整理目标、约束与待回答的问题。`,
-    boundaries: ['不新增材料里没有的事实', '不在这一步决定排期与人力'],
+    summary: `把「${clusterTitle}」散在 ${materials.length} 份材料里的东西收拢成一份能直接交给同事的项目卷宗：说清在做什么、边界在哪、还差什么。`,
+    boundaries: ['不写材料里没有的事实', '不在这里定排期和人力'],
     questions: [
       {
-        question: `「${clip(pick(0), 24)}」给出的核心结论是什么？`,
+        question: `看「${clip(pick(0), 24)}」这份材料，这个项目到底在解决什么问题？`,
         axis: 'info',
-        done_looks_like: '能用一句话说清结论，并指回具体材料',
+        done_looks_like: '能用一两句人话说清，并指回具体材料',
         source_ids: first ? [first.id] : [],
       },
       {
-        question: `已经试过、但被否决的方向分别因为什么被否决？`,
+        question: `一路走来，试过又放弃的方向都有哪些？各自因为什么被否？`,
         axis: 'trajectory',
-        done_looks_like: '能列出至少两个方向及其否决理由',
+        done_looks_like: '能列出至少两个方向及放弃理由',
         source_ids: materials[1] ? [materials[1].id] : [],
       },
       {
-        question: `如果只能保留一条证据说明它值得做，是哪一条？`,
+        question: `如果只能留一条证据说明它值得做，是哪一条、为什么？`,
         axis: 'position',
         done_looks_like: '能指出一条材料并说明它为什么最关键',
         source_ids: materials[2] ? [materials[2].id] : [],
@@ -96,14 +96,15 @@ function buildPrompt(clusterTitle: string, materials: { id: string; title: strin
     list,
     '',
     '请为这个项目写一份定义，只输出 JSON：',
-    '{"summary":"一句话说明这个项目在做什么、要达成什么",',
+    '{"summary":"一句话说明这个项目在做什么、要给谁交付什么",',
     ' "boundaries":["这个项目不做什么（最多3条）"],',
     ` "questions":[{"question":"项目要能回答的具体问题","axis":"info|trajectory|vision|position","done_looks_like":"答出来长什么样","source_ids":["支撑它的材料 id"]}]}`,
     '要求：',
+    '0. 说人话：像跟同事口头交接那样写，具体、有信息量，别用「赋能/闭环/抓手」这类空词。',
     `1. questions 恰好 ${BRIEF_QUESTION_LIMIT} 条，必须能从上面材料里找到线索，不要编造。`,
     '2. 问题必须可判定——不要写「了解项目背景」这种答完也不知道算不算答完的问题。',
     '3. source_ids 只能填上面出现过的 id；如果这条问题没有直接支撑，填空数组。',
-    '4. summary 不超过 40 字；boundaries 每条不超过 20 字。',
+    '4. summary 30–60 字，落在「做什么 + 交付什么」上；boundaries 每条 ≤ 20 字，写清楚不做的那件事。',
   ].join('\n');
 }
 

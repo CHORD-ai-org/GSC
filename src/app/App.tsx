@@ -929,6 +929,22 @@ export default function App() {
     });
   }
 
+  /** G10 M4：从材料抽实体地图（提案）。 */
+  async function draftEntitiesEntry(clusterId: string) {
+    await run('cq.entities', async () => {
+      await api.proposeProjectEntities(clusterId);
+      return true;
+    });
+  }
+
+  /** G10 M4：在能力问题的答案材料之间查冲突（提案）。 */
+  async function checkConflictsEntry(clusterId: string) {
+    await run('cq.conflicts', async () => {
+      await api.detectProjectConflicts(clusterId);
+      return true;
+    });
+  }
+
   /** G10 M2：材料回答能力问题（answers 边）；撤下与删问题都走同一套刷新。 */
   async function linkAnswerEntry(cqId: string, itemId: string) {
     await run('cq.link', async () => {
@@ -1307,6 +1323,8 @@ export default function App() {
               onUnlinkAnswer={unlinkAnswerEntry}
               onDeleteCq={deleteCqEntry}
               onDraftBrief={() => draftBriefEntry(selectedCluster?.id ?? clusterId)}
+              onDraftEntities={() => draftEntitiesEntry(selectedCluster?.id ?? clusterId)}
+              onCheckConflicts={() => checkConflictsEntry(selectedCluster?.id ?? clusterId)}
               pendingProposals={proposals}
               onResolve={async (id, status) => {
                 await resolveProposalEntry({ id } as ProposalDTO, status);

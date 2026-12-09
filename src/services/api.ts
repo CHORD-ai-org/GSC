@@ -206,10 +206,13 @@ export type ClusterListResponse = { ok: true; clusters: ClusterDetailDTO[] };
 export type ClusterDetailResponse = { ok: true; cluster: ClusterDetailDTO };
 export type DeleteClusterResponse = { ok: true; deleted: true };
 /** G10 M5：导出 + 自检（三项必须能真的失败，见 server/agent/export.ts）。 */
-export type ProjectExportCheck = { name: string; ok: boolean; detail: string };
+export type ProjectExportCheck = { name: string; label?: string; ok: boolean; detail: string };
 export type ProjectExportDTO = {
   project: { id: string; title: string; description: string };
+  definition?: { summary: string; boundaries: string[] };
   materials: { id: string; title: string; source: string; excerpt: string }[];
+  entities?: { id: string; name: string; kind: string; detail: string }[];
+  relations?: { from: string; to: string; kind: string }[];
   competency_questions: { id: string; question: string; answered: boolean; sources: number }[];
   self_check: ProjectExportCheck[];
   ready: boolean;
@@ -230,6 +233,8 @@ export type AgentSuggestResponse = {
 export type AgentDetectResponse = { ok: true; report: { dedupe: number; metadata: number; association: number } };
 export type ApiResponse =
   | ProjectExportResponse
+  | EntitiesResponse
+  | ConflictsResponse
   | UiflowEventsResponse
   | UiflowEventCreateResponse
   | ConversationSettingsResponse
@@ -730,6 +735,19 @@ export function draftProjectBrief(clusterId: string): Promise<MutationResponse> 
     `/api/clusters/${encodeURIComponent(clusterId)}/brief`,
     { method: 'POST' },
   );
+}
+
+export type EntitiesResponse = { ok: true; proposal_id?: string; entities: number; relations: number; generated_by?: string; reason?: string };
+export type ConflictsResponse = { ok: true; checked: number; conflicts: { cq_id: string; a: string; b: string; why: string }[]; created: number; reason?: string };
+
+/** G10 M4：从项目材料抽实体地图（产出 entity_map 提案）。 */
+export function proposeProjectEntities(clusterId: string): Promise<EntitiesResponse> {
+  return request<EntitiesResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/entities`, { method: 'POST' });
+}
+
+/** G10 M4：在能力问题的答案材料之间做冲突检测（产出 association 提案）。 */
+export function detectProjectConflicts(clusterId: string): Promise<ConflictsResponse> {
+  return request<ConflictsResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/conflicts`, { method: 'POST' });
 }
 
 export function shareCluster(clusterId: string, body: { user_id?: string; name?: string; role: ShareRole }): Promise<ShareListResponse> {

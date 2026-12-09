@@ -390,3 +390,19 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
 - **Run history is unbounded** (no retention/rotation on `source_runs`); fine at local scale.
 - **`runSourceSync` counts an update as `imported`** (no `updated` bucket); only the batch path surfaces it.
 
+
+## 2026-12-09 — G10 project generator / 卷宗: residual limitations (D-166)
+
+- **E3 冲突检测未评测**: `detectCqConflicts` is CQ-scoped and refuses to guess without a key, but there is no
+  positive-sample golden yet, so its precision/recall are unknown (E1/E2 are measured; E3 is not).
+- **Dossier prose is deterministic, not written by the model**: the export is assembled from real fields +
+  verbatim material quotes (design §2「无源不进」). It reads cleanly, but the **项目概述** is the brief's one-liner;
+  there is deliberate no LLM narrative in the export (would risk slop). If a warmer narrative is wanted, it
+  should be an opt-in proposal, not a silent generation.
+- **3 OPEN points still unconfirmed** (`PROJECT_GENERATOR_PIPELINE_DESIGN.md` §8): CQ count limit,
+  coverage 60% gate, brief proposal granularity (one payload vs per-CQ).
+- **Entity relations in the dossier are entity↔entity only**: material→entity edges (e.g. `supports`) are not
+  shown in the 关键实体与决策「它们之间」list.
+- **Eval number drift**: the design doc §9.4 still shows the old E2 = 0%/0%; the current number is the
+  `research/eval-reports/2026-12-02-handover.md` value (P 70%/R 70%). Treat the eval report as source of truth.
+
