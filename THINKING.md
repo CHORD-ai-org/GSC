@@ -2,7 +2,13 @@
 
 > Last updated: 2026-12-08
 > Standing instruction: read this file before every answer in this workspace.
-> Status: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
+> Status: **新增「为什么重要」段（2026-12-09，D-151）**：`#infra` 与 `#how` 之间插 `#value`（04 / WHY IT MATTERS）——
+> `Without / With GSC` 对照（虚线孤立框 → 共用 Context Foundation 底座）→ 五级阶梯（Continuity / Accumulation /
+> Coordination / Capability Expansion / Human Augmentation）→ `界限`（攒得多 ≠ 智能会长，列出质量/结构/时效/权限/利用）。
+> 五级写的是**效果**，四层写的是**技术栈**，两者不复用同一个组件。编号顺延 04–08，中英导航六项。
+> **未做**：首屏主标题四个候选未拍板（`Make intelligence cumulative.` 等），保持 `Make Context Infrastructure.`，
+> 记在 `KNOWN_ISSUES.md` 待定；`context infra + cumulative intelligence` 新命名尚未落到 og/description。
+> Prior: **文案压缩 + 段落层叠（2026-12-08，D-150）**：`ol.principles` 改 `ul`（`<ol>` 自带序号与卡内 01/02/03 打架）；
 > 五处多段 `prose` 压成单行 `p.lede`（每页文案 224 → 195 条）；`.section` 改层叠纸片——负边距 −26~40px 上压前层、
 > 顶部圆角、`::after` 画一条露出纸边（亮顶线 + 投影）、`::before` 1px 受光边，`.section-head::before` 补上方接触阴影。
 > 补齐此前缺失的 `.drift/.principles/.how-grid/.stages/.rail/.views/.mini/.sheet-*` 样式（之前是裸排）。中英 0 错误 0 溢出。
