@@ -1328,3 +1328,10 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
   **D10 9/9**；全量 vitest **499 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
 
 
+## G2 三端采集闭环 优化/重构计划（2026-12-09, D-162, PROPOSED）
+
+- 计划 only（`G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md`）：P0 跑起来（统一 source↔schedule + 一条实跑 + 变更→更新提案 + 稳定 externalId）→ P1 归一 + 统一模型 → P2 质量 + 健康面 + 大 batch → P3 触发可靠 + 采集基准 D11。
+- 现状证据：应用库 `schedules=0`（运行空转）；`processSnapshot` 总是 `createItem`（改版=重复条目，`server/intel/pipeline.ts:44`）；默认 externalId 含数组下标（`server/intel/batch.ts:50`）；无服务端质量门；字段映射丢 `url/author/captured_at`；provenance 叠字；schedule 与 source sync 两套。
+- No code changed；G2 仍运行空转、② 仍全量重拉。
+
+

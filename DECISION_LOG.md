@@ -2267,6 +2267,7 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Migration**: `0044_profile_facts.sql` (`profile_facts`, `profile_rejections`), applied to the app DB.
 - **Status**: `DECIDED`.
 
+
 ## D-158 — Worktree sharing incident + recovery (2026-12-09, `KNOWN`)
 
 - **What happened**: the `port_conversation_v3` worktree was concurrently switched to
@@ -2311,5 +2312,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   a safety net for cases the model does not flag. It is deliberately narrow (polarity is the strong signal)
   to avoid superseding genuinely distinct same-dimension traits.
 - **Status**: `DECIDED`.
+
+
+## D-162 — G2 三端采集闭环 完善/优化/重构计划（2026-12-09, `PROPOSED`）
+
+- **Decision**: plan the G2 capture-loop optimization in stages instead of point-patching:
+  P0 make it *run* (unify source↔schedule, one real cycle + seed script, change→update-proposal, stable
+  externalId), P1 normalize fields + unify the source model, P2 quality + observability + big-batch,
+  P3 trigger reliability + a capture benchmark (D11).
+- **Evidence**: app DB `schedules=0` (runtime idle; `AUTH_AND_PIPELINES_PLAN.md` §3.1); `processSnapshot`
+  always `createItem` so a changed doc duplicates (`server/intel/pipeline.ts:44`); default `externalId`
+  embeds the array index (`server/intel/batch.ts:50`); no server-side quality gate
+  (`src/lib/ingest.ts:31-45`); field mapping drops `url/author/captured_at`; provenance label doubles the
+  client (`sync:agent:agent:...`); schedules drive only folder/web while source auto-sync is a separate
+  `sync/scheduler.ts` (F9); 64KB body cap; three-client triggers uneven (D-104).
+- **Doc**: `G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md` (PROPOSED) with F1–F11, P1–P10, phases, metrics, task
+  card and OPEN O1–O7.
+- **Status**: `PROPOSED` — awaiting O1/O2/O4 before P0.
+
 
 

@@ -1,6 +1,6 @@
 # G2_CAPTURE_LOOP_PLAN.md — 三端采集闭环（opencode / codex / WorkBuddy → GSC）
 
-Status: `PROPOSED` — 2026-11-23。
+Status: `PROPOSED` — 2026-11-23（**已被 `G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md`（D-162）承接为完善/优化/重构的后续**；本文件保留为进口闭环的原始口径）。
 依据：GOALS_2026-11-23.md G2/G3 口径（vision 对齐版）——插件=进口（Light Up 采集）+ 出口（MCP）；
 G2 本批只做**进口闭环**：三端使用时数据分组上传 GSC（本地 PG/PGlite）→ Agent 整理分配区块（提案制）。
 集成机制已核实（2026-11-23 检索）：opencode 插件事件 / codex notify 钩子+rollout JSONL / MCP。
