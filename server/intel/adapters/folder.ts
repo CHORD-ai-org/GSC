@@ -53,7 +53,9 @@ export async function runFolderSchedule(
     const rel = path.relative(sched.root_path, file);
     const rawHash = contentHash(contentText);
     const doc: FetchedDoc = {
-      externalId: `${rel}:${rawHash.slice(0, 12)}`,
+      /* D-162 P0: identity is the path (stable across content edits) so a changed
+         file becomes an update proposal, not a duplicate item. Scoped by schedule. */
+      externalId: `${sched.id}:${rel}`,
       url: file,
       title: path.basename(file, path.extname(file)),
       contentText,

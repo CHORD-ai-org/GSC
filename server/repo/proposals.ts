@@ -353,12 +353,61 @@ export async function resolveProposalApplying(
         action: 'updated',
         detail: `entity_map | ${payload ? payload.entities.length : 0} entities`,
       });
+    } else if (existing.kind === 'source_update') {
+      /* D-162 P0: accept a source revision — update the item's title/content and
+         record the event. The newer snapshot version is already in source_snapshots;
+         history is kept, nothing else is overwritten. */
+      const payload = parseSourceUpdatePayload(existing.rationale);
+      if (payload) {
+        const body: { title?: string; fields: { content_text: string } } = {
+          fields: { content_text: payload.content_text },
+        };
+        if (payload.title || existing.proposed_value) body.title = payload.title || existing.proposed_value;
+        await updateItem(t, existing.target_id, body, { actor: 'agent', via: existing.id });
+      }
+      await appendEvent(t, {
+        item_id: existing.target_id,
+        actor: 'agent',
+        actor_id: actorId ?? null,
+        action: 'updated',
+        detail: `source_update | via proposal ${existing.id}`,
+      });
     }
     return resolved;
   }) as Promise<ProposalDTO | undefined>;
 }
 
 /** G10 M3：brief 提案的载荷（ProjectBrief JSON）。结构不对就整体放弃，不做半套。 */
+/** D-162 P0: payload of a `source_update` proposal (the revision body). */
+type SourceUpdatePayload = {
+  content_text: string;
+  content_hash?: string;
+  external_id?: string;
+  title?: string;
+  url?: string;
+  author?: string;
+  captured_at?: string;
+};
+
+function parseSourceUpdatePayload(value: string): SourceUpdatePayload | null {
+  try {
+    const b = JSON.parse(value) as Record<string, unknown>;
+    if (typeof b.content_text !== 'string' || !b.content_text) return null;
+    const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+    return {
+      content_text: b.content_text,
+      content_hash: str(b.content_hash),
+      external_id: str(b.external_id),
+      title: str(b.title),
+      url: str(b.url),
+      author: str(b.author),
+      captured_at: str(b.captured_at),
+    };
+  } catch {
+    return null;
+  }
+}
+
 type BriefPayload = {
   cluster_id: string;
   summary: string;

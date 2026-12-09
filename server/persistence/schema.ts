@@ -460,9 +460,11 @@ export const outlineNodes = pgTable('outline_nodes', {
 export const schedules = pgTable('schedules', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  kind: text('kind').notNull(), // 'folder' | 'web'
+  kind: text('kind').notNull(), // 'folder' | 'web' | 'source'
   root_path: text('root_path').notNull().default(''),
   url_list: text('url_list').notNull().default(''), // newline-separated URLs
+  /* D-162 P0: source<->schedule unification (kind='source' binds a source id). */
+  source_id: text('source_id'),
   interval_min: integer('interval_min').notNull().default(5),
   enabled: boolean('enabled').notNull().default(true),
   status: text('status').notNull().default('idle'), // 'idle' | 'running'

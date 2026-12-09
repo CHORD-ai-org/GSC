@@ -1,17 +1,27 @@
 import type { Database } from '../persistence/client.ts';
 import type { Config } from '../config.ts';
+import { dirname } from 'node:path';
 import { log } from '../log.ts';
 import {
   listDueSchedules, markScheduleRunning, finishScheduleRun, reclaimStaleSchedules, getSchedule,
 } from '../repo/schedules.ts';
 import { runFolderSchedule } from './adapters/folder.ts';
 import { runWebSchedule } from './adapters/crawler.ts';
+import { syncSourceById } from './source-sync.ts';
 
 async function executeSchedule(
   db: Database,
   config: Config,
-  sched: { id: string; kind: string; name: string; root_path: string; url_list: string; owner_id: string },
+  sched: { id: string; kind: string; name: string; root_path: string; url_list: string; owner_id: string; source_id?: string | null },
 ): Promise<Record<string, unknown>> {
+  /* D-162 P0: kind='source' runs the bound source through the same tick as folder/web. */
+  if (sched.kind === 'source') {
+    if (!sched.source_id) return { ok: false, error: 'schedule has no source_id' };
+    const r = await syncSourceById(db, config, sched.source_id, {
+      secretsDir: dirname(config.pgliteDir), ownerId: sched.owner_id,
+    });
+    return { ok: r.ok, detail: r.ok ? JSON.stringify(r.result) : (r.message ?? 'sync failed') };
+  }
   return sched.kind === 'folder'
     ? await runFolderSchedule(db, config, { id: sched.id, root_path: sched.root_path, owner_id: sched.owner_id })
     : await runWebSchedule(db, config, { id: sched.id, name: sched.name, url_list: sched.url_list, owner_id: sched.owner_id });

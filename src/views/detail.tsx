@@ -102,6 +102,7 @@ const PROPOSAL_KIND_KEY: Record<string, string> = {
   association: 'prop.association',
   cluster: 'prop.cluster',
   metadata: 'prop.metadata',
+  source_update: 'prop.source_update',
 };
 
 function AttributionPanel({

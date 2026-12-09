@@ -507,6 +507,7 @@ export const STRINGS: Record<string, StringPair> = {
   'prop.association': { zh: '新关系', en: 'Relation' },
   'prop.cluster': { zh: '新建关联组', en: 'Cluster' },
   'prop.metadata': { zh: '元数据', en: 'Metadata' },
+  'prop.source_update': { zh: '来源有更新', en: 'Source updated' },
   'prop.related': { zh: '（关联此条）', en: '(related)' },
   'spatial.picked': { zh: '圈定：{n} 项', en: 'Selected: {n}' },
   'spatial.clearSel': { zh: '改边界', en: 'Redraw' },

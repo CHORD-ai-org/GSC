@@ -145,6 +145,76 @@ describe('G2 batch intake (/api/ingest/batch)', () => {
     }
   });
 
+  it('D-162: default externalId is stable across reordering (title-keyed)', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+      const group = { client: 'codex', project: 'proj', session_id: 'th-1' };
+      const d1 = { title: 'alpha', content_text: 'body alpha' };
+      const d2 = { title: 'beta', content_text: 'body beta' };
+
+      const first = await call('POST', '/api/ingest/batch', { group, docs: [d1, d2] }, token.token);
+      expect(first.json.imported).toBe(2);
+
+      // reordered re-send → same identity, zero new imports
+      const reordered = await call('POST', '/api/ingest/batch', { group, docs: [d2, d1] }, token.token);
+      expect(reordered.json.imported).toBe(0);
+      expect(reordered.json.skipped).toBe(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('D-162: changed content of the same doc → update proposal, not a duplicate item', async () => {
+    const { handle, dir } = await fresh();
+    try {
+      const config = readConfig({ PGLITE_DIR: path.join(dir, 'pglite'), GSC_AUTH_REQUIRED: '1' });
+      const router = createApiRouter(config, handle.db);
+      const call = async (method: string, url: string, body?: unknown, token?: string) => {
+        const res = fakeRes();
+        await router(fakeReq(method, url, body, token) as IncomingMessage, res as unknown as ServerResponse, () => {});
+        return { status: res.statusCode, json: JSON.parse(res.body || '{}') };
+      };
+      const tokenRoot = createApiToken(dir, 'root', 'rw');
+      const user = await call('POST', '/api/users', { name: 'S' }, tokenRoot.token);
+      const token = createApiToken(dir, 's', 'rw', user.json.user.id);
+      const group = { client: 'workbuddy', project: 'GSC', session_id: 's1' };
+      const doc = (text: string) => ({ title: 'decision note', content_text: text });
+
+      const first = await call('POST', '/api/ingest/batch', { group, docs: [doc('v1: pick option A')] }, token.token);
+      expect(first.json.imported).toBe(1);
+      const itemId = first.json.item_ids[0] as string;
+
+      const second = await call('POST', '/api/ingest/batch', { group, docs: [doc('v2: switched to option B')] }, token.token);
+      expect(second.json.imported).toBe(0);
+      expect(second.json.updated).toBe(1);
+      expect(second.json.item_ids).toHaveLength(0);
+
+      const pend = await call('GET', '/api/proposals?status=pending', undefined, token.token);
+      const upd = pend.json.proposals.find((p: { kind: string }) => p.kind === 'source_update');
+      expect(upd?.target_id).toBe(itemId);
+
+      // accept → item content updated; no second item created
+      await resolveProposalApplying(handle.db, upd.id, 'accepted');
+      const { getItem } = await import('./repo/items.ts');
+      const item = await getItem(handle.db, itemId);
+      expect(String((item?.fields as Record<string, unknown>).content_text)).toContain('option B');
+      const items = await call('GET', '/api/items?type=raw.document', undefined, token.token);
+      expect(items.json.items.filter((i: { id: string }) => i.id === itemId)).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('proposeBlockAssignment parses the LLM reply into assignments', async () => {
     const config = readConfig({ PGLITE_DIR: './.data/_unused', GSC_LLM_API_KEY: 'test-key' });
     const { proposeBlockAssignment } = await import('./agent/organizer.ts');

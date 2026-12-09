@@ -11,6 +11,8 @@ export const PROPOSAL_KINDS = [
   'project_brief',
   /* G10 M4：实体地图（实体 + 关系），接受后落成 object.concept/decision 与关系边 */
   'entity_map',
+  /* G2 (D-162 P0)：来源内容变更 → 更新提案（不建重复条目、不覆盖历史） */
+  'source_update',
 ] as const;
 
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
@@ -64,7 +66,7 @@ export function isProposalKind(value: unknown): value is ProposalKind {
 
 /** Kinds whose acceptance writes data today (D-054). The rest are review-marked only. */
 export function isApplicableProposalKind(kind: ProposalKind): boolean {
-  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster' || kind === 'project_brief' || kind === 'entity_map';
+  return kind === 'semantic_name' || kind === 'association' || kind === 'cluster' || kind === 'project_brief' || kind === 'entity_map' || kind === 'source_update';
 }
 
 export function validateCreateProposalBody(value: unknown): value is CreateProposalBody {

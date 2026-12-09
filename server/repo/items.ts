@@ -202,6 +202,16 @@ export async function getItem(db: Database, id: string): Promise<ItemDTO | undef
   return toDTO(row, content);
 }
 
+/** D-162 P0: find the live item produced by a source snapshot (by source_label). */
+export async function getItemBySourceLabel(db: Database, sourceLabel: string): Promise<ItemDTO | undefined> {
+  const [row] = await db.select().from(items)
+    .where(and(eq(items.source_label, sourceLabel), notDeleted()))
+    .orderBy(desc(items.updated_at)).limit(1);
+  if (!row) return undefined;
+  const [content] = await db.select().from(itemContent).where(eq(itemContent.item_id, row.id)).limit(1);
+  return toDTO(row, content);
+}
+
 export async function createItem(
   db: Database,
   body: CreateItemBody,

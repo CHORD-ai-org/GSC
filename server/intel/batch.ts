@@ -14,6 +14,8 @@ export type IngestBatchResult = {
   source_id: string;
   imported: number;
   skipped: number;
+  /** D-162 P0: docs whose content changed since last capture → update proposals. */
+  updated: number;
   block_proposals: number;
   /** Additive v1 (2026-12-05): ids of newly created items, aligned with imported docs. */
   item_ids: string[];
@@ -43,11 +45,23 @@ export async function ingestBatch(
   }
   let imported = 0;
   let skipped = 0;
+  let updated = 0;
   const newItems: { id: string; title: string; content: string }[] = [];
-  for (const [i, doc] of batch.docs.entries()) {
+  /* D-162 P0: a stable default externalId — keyed on the doc title (plus an
+     occurrence ordinal for repeated titles) instead of the array index, so a
+     reordered/partial re-send keeps identity and a changed body becomes an
+     update (not a duplicate item). */
+  const titleCounts = new Map<string, number>();
+  for (const doc of batch.docs) {
     const rawHash = contentHash(doc.content_text);
+    const titleKey = (doc.title || '').trim();
+    const seen = titleCounts.get(titleKey) ?? 0;
+    titleCounts.set(titleKey, seen + 1);
+    const stableId = titleKey
+      ? `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${contentHash(titleKey).slice(0, 10)}${seen ? `:${seen}` : ''}`
+      : `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:doc-${seen}`;
     const fetched: FetchedDoc = {
-      externalId: doc.external_id ?? `agent:${batch.group.client}:${batch.group.project}:${batch.group.session_id}:${i}`,
+      externalId: doc.external_id ?? stableId,
       url: doc.url ?? `agent://${batch.group.client}/${batch.group.project}/${batch.group.session_id}`,
       title: doc.title || `session ${batch.group.session_id}`,
       contentText: doc.content_text,
@@ -67,6 +81,10 @@ export async function ingestBatch(
       continue;
     }
     const result = await processSnapshot(db, config, fetched, { kind: 'agent', ownerId });
+    if (result.updated) {
+      updated += 1; // change→update proposal, no new item
+      continue;
+    }
     newItems.push({ id: result.itemId, title: fetched.title, content: doc.content_text });
     imported += 1;
   }
@@ -100,6 +118,7 @@ export async function ingestBatch(
     source_id: source.id,
     imported,
     skipped,
+    updated,
     block_proposals: blockProposals,
     item_ids: newItems.map((item) => item.id),
   };

@@ -2331,4 +2331,30 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status**: `PROPOSED` — awaiting O1/O2/O4 before P0.
 
 
+## D-163 — G2 P0 executed: capture loop runs + change→update (2026-12-09, `DECIDED`)
+
+- **Decision**: execute `G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md` P0 (user "现在可以出了吗" = go with the
+  recommended defaults): O1 `schedules.source_id`, O2 item-level diff, O4 keep both versions.
+- **Delivered**:
+  - **Change→update proposal**: new proposal kind `source_update`; `processSnapshot` detects an existing item
+    by `source_label` with a changed body and emits an update proposal instead of a duplicate item; accepting
+    updates title/content via `updateItem` (`via` trace). Migration `0046` adds `schedules.source_id` and
+    widens `schedules.kind` to `('folder','web','source')`.
+  - **Stable identity**: batch default `externalId` is now title-keyed (not array-index) so a reordered/partial
+    re-send keeps identity; folder adapter identity is now the path (scoped by schedule) so an edited file is a
+    revision. Web/crawler already key on the normalized URL.
+  - **Source↔schedule unification (P0 part)**: a schedule of `kind='source'` runs the bound source through the
+    same tick as folder/web via a shared `syncSourceById` helper (github/drive/file/web/rss/...).
+  - **Acceptance seed**: `scripts/g2-seed.mjs` (in-memory, no network) proves scan→1 item, rescan→0, edit→1
+    update proposal, 0 duplicate items.
+- **Verified**: `tsc=0`; `g2-seed.mjs` `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`;
+  `ingest.test.ts`/`schedules.test.ts`/`intel.test.ts`/`sync.test.ts` 24/24; full suite **503 passed / 1 failed
+  / 1 skipped** (only the pre-existing authz C7-3); `bench:mock` 100. Migration `0046` applied to the app DB.
+- **Not in P0 (still open)**: field normalization (P1), provenance de-duplication (P1), a single scheduler
+  (P1), quality gate (P1), semantic dedupe (P2), health surface + D11 (P2/P3), three-client trigger
+  re-verification (P3).
+- **Status**: `DECIDED`.
+
+
+
 

@@ -1,6 +1,6 @@
 # G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md — 三端采集闭环 完善/优化/重构 计划
 
-Status: `PROPOSED` — 2026-12-09。承接：`G2_CAPTURE_LOOP_PLAN.md`（`PROPOSED`，D-103/D-104）· `LOCAL_SIM_PLAN.md`（`DECIDED`，D-101）· `GOALS_2026-11-23.md` G2/G3 · `AUTH_AND_PIPELINES_PLAN.md` §3 · `WEB_INTELLIGENCE_IMPLEMENTATION_PLAN.md`。
+Status: `PARTIAL` — 2026-12-09（**P0 已落地**，见 `DECISION_LOG.md` D-163；P1–P3 待做）。承接：`G2_CAPTURE_LOOP_PLAN.md`（`PROPOSED`，D-103/D-104）· `LOCAL_SIM_PLAN.md`（`DECIDED`，D-101）· `GOALS_2026-11-23.md` G2/G3 · `AUTH_AND_PIPELINES_PLAN.md` §3 · `WEB_INTELLIGENCE_IMPLEMENTATION_PLAN.md`。
 触发：G2 的**代码与三端真链已通**（D-103/D-104），但对照 MVP 验收暴露三个「通了但没立起来」的问题——**运行时空转**（应用库 `schedules=0`，没有一个实跑周期）· **② 变更同步是壳**（同一文档改一版会变成**新条目**而非版本提案）· **归一/字段/质量没有约束**（去重顺序敏感、字段映射错位、无质量门）。本计划只处理这三类，不扩边界。
 
 ---
@@ -177,3 +177,14 @@ schedule 定时     统一 source 表     diff/hash/版本  字段规范化+质�
 
 ### Verification
 - 计划为文档改动；证据引用均指向现网代码行与 2026-12-09 应用库实测；未运行测试。
+
+---
+
+## 12. P0 执行结果（D-163, `DONE`）
+
+- **变更→更新提案**：新提案 kind `source_update`；`processSnapshot` 按 `source_label` 找既有条目、内容变化 → 出更新提案（不重复建条、不覆盖；accept 经 `updateItem` 更新并留痕）。
+- **稳定身份**：batch 默认 `externalId` = 标题键（去下标）；folder 适配器 = 路径键（按 schedule 作用域）；web/crawler 已按规范化 URL。
+- **source↔schedule**：迁移 `0046`（`schedules.source_id` + `kind` 扩 `source`）；`kind='source'` 经共享 `syncSourceById` 与 folder/web 同 tick。
+- **验收 seed**：`scripts/g2-seed.mjs` → `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`。
+- **Verification**：`tsc=0`；ingest/schedules/intel/sync 24/24；全量 vitest **503 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；bench mock 100；应用库迁移 0046 已应用。
+- **P1–P3 未做**（见 §5）：字段归一、provenance 去叠字、单一调度器、质量门、语义去重、健康面/D11、三端触发复验。

@@ -369,3 +369,20 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
   concurrent orx session; work was recovered from an auto-stash into a new `port_v3_profile` worktree. Commit
   frequently; do not leave work uncommitted in a shared checkout.
 
+
+## 2026-12-09 — G2 capture loop P0: residual limitations (D-163)
+
+- **Two schedulers still coexist**: `schedules` (folder/web/source tick) and `sync/scheduler.ts` (source
+  `frequency`, only `daily` maps). P0 added `schedules.kind='source'` but did not retire the second scheduler
+  (P1). A source can currently be driven by either.
+- **Identity change is not backward-compatible**: items ingested before D-163 carry the old labels
+  (`sync:folder:<rel>:<hash>` / batch index ids), so a changed pre-existing doc is NOT recognised as a
+  revision by the new path — it would still create one more item the first time. Fresh databases are fine.
+- **`source_update` is content-only**: accepting updates `title`/`content_text`; it does not re-run Light Up
+  (semantic/meta proposals) on the new body, and `source_snapshots` may hold several versions with no UI to
+  pick one. Version pickers / diff view are not built.
+- **`runSourceSync` counts an update as `imported`** (it returns `{imported, skipped}` without an `updated`
+  bucket); only the batch path surfaces `updated`. Minor metric skew for adapter syncs.
+- **P1–P3 still open**: field normalization, provenance de-dup (`sync:agent:agent:`), server-side quality
+  gate, semantic dedupe, health surface, capture benchmark D11, three-client trigger re-verification.
+

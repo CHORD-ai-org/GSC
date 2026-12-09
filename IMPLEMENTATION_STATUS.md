@@ -1334,4 +1334,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 现状证据：应用库 `schedules=0`（运行空转）；`processSnapshot` 总是 `createItem`（改版=重复条目，`server/intel/pipeline.ts:44`）；默认 externalId 含数组下标（`server/intel/batch.ts:50`）；无服务端质量门；字段映射丢 `url/author/captured_at`；provenance 叠字；schedule 与 source sync 两套。
 - No code changed；G2 仍运行空转、② 仍全量重拉。
 
+## G2 采集闭环 P0 落地（2026-12-09, D-163, DONE）
+
+- **变更→更新提案**：新提案 kind `source_update`；`processSnapshot` 按 `source_label` 找到既有条目且内容变化 → 出**更新提案**（不建重复条、不覆盖；accept 经 `updateItem` 更新并留痕）。迁移 `0046`（`schedules.source_id` + `kind` 扩到 `folder|web|source`）。
+- **稳定身份**：batch 默认 `externalId` 改**标题键**（去数组下标），重排/部分重发保持身份；folder 适配器身份改为**路径**（按 schedule 作用域），改文件=修订；web/crawler 本就按规范化 URL。
+- **source↔schedule（P0 部分）**：`kind='source'` 的 schedule 经共享 `syncSourceById` 驱动绑定的来源，与 folder/web 同一 tick。
+- **验收 seed**：`scripts/g2-seed.mjs`（内存、无网络）自证——扫描→1 条、重扫→0、改文件→1 更新提案、0 重复条目。
+- **Verification**：`tsc=0`；seed `{first_run_items:1,rescan_items:1,after_edit_items:1,update_proposals:1,ok:true}`；ingest/schedules/intel/sync 24/24；全量 vitest **503 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）；bench mock 100；迁移 `0046` 已应用应用库。
+- **未做（P1–P3）**：字段规范化、provenance 去叠字、单一调度器、质量门、语义去重、健康面/D11、三端触发复验。
+
 

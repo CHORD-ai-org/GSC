@@ -12,7 +12,7 @@ import { suggestForChunks, suggestMetaTags } from '../agent/proposer.ts';
 import { listTagDefinitions } from '../repo/tags.ts';
 import { maybeDetectOnIngest } from '../agent/detector.ts';
 import { createProposal, listProposals } from '../repo/proposals.ts';
-import { createItem } from '../repo/items.ts';
+import { createItem, getItemBySourceLabel } from '../repo/items.ts';
 import { upsertSnapshot } from '../repo/snapshots.ts';
 import { claimNextTask, reclaimStale, updateTask } from '../repo/tasks.ts';
 import { getAdapter } from './adapters/index.ts';
@@ -31,7 +31,7 @@ export function aggregateSuggestions(
   return { name, classification, rationale };
 }
 
-export type ProcessResult = { itemId: string; proposals: number };
+export type ProcessResult = { itemId: string; proposals: number; updated: boolean };
 
 /** Turn one extracted document into a raw item + semantic/classification proposals. */
 export async function processSnapshot(
@@ -41,6 +41,35 @@ export async function processSnapshot(
   opts: { kind: string; ownerId?: string },
 ): Promise<ProcessResult> {
   const sourceLabel = `sync:${opts.kind}:${doc.externalId}`;
+
+  /* D-162 P0: change sync. A snapshot with a new content hash but the SAME
+     external id is a *revision* of an existing item — emit a `source_update`
+     proposal (D-042) instead of creating a duplicate item. Nothing is
+     overwritten until the user accepts. */
+  const prior = await getItemBySourceLabel(db, sourceLabel);
+  if (prior) {
+    const prevText = String((prior.fields as Record<string, unknown>).content_text ?? '');
+    if (prevText !== doc.contentText) {
+      await createProposal(db, {
+        kind: 'source_update',
+        target_id: prior.id,
+        proposed_value: (doc.title || prior.title || doc.externalId).slice(0, 80),
+        rationale: JSON.stringify({
+          content_text: doc.contentText,
+          content_hash: doc.rawHash,
+          external_id: doc.externalId,
+          title: doc.title,
+          url: doc.url,
+          author: doc.author ?? '',
+          captured_at: doc.publishedAt ?? '',
+        }),
+        source: 'agent',
+      });
+      return { itemId: prior.id, proposals: 1, updated: true };
+    }
+    return { itemId: prior.id, proposals: 0, updated: true };
+  }
+
   const item = await createItem(
     db,
     {
@@ -139,7 +168,7 @@ export async function processSnapshot(
   } catch (e) {
     console.error('[intel] detection skipped:', e instanceof Error ? e.message : e);
   }
-  return { itemId: item.id, proposals };
+  return { itemId: item.id, proposals, updated: false };
 }
 
 export type CaptureOutcome = { fetched: number; imported: number; proposals: number; item_ids: string[] };
