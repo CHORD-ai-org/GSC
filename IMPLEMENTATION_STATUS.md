@@ -1279,3 +1279,11 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - G8 pipeline verified end-to-end on a fresh DB (proposal → accept → confirmed tag_user_profile value);
   the app DB still shows no profile values (no personal material) - content closure pending.
 - Side effect: pending proposals in `pglite-api` were accepted while testing (recorded in KNOWN_ISSUES).
+
+
+## G8 content closure (2026-12-09, D-155)
+
+- Diary ingested as 7 `raw.document` items (`source_label='diary'`, owner `usr_local`) in `pglite-api`.
+- `buildInitialProfile` created 7 `tag_user_profile` proposals; all accepted -> 7 confirmed values;
+  `GET /api/profile` non-empty for the first time.
+- Follow-up: suggestion prompt tuning for trait-level values.

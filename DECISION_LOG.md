@@ -2209,3 +2209,18 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   this session, not the user. No profile values were produced. There is no automatic undo; the
   `npm run db:backup` snapshots (if any) are the restore path.
 - **Status**: `DECIDED` (verification) — content closure pending; side effect recorded.
+
+
+## D-155 — G8 content closed with the diary (走真画像, 2026-12-09, `DECIDED`)
+
+- **Action (user-approved)**: ingested the diary extract into the app DB
+  (`D:/github projects/GSC/.data/pglite-api`) as **7 `raw.document` items**
+  (`source_label='diary'`, `domain=user`, `owner=usr_local`; one per period, ~10.9k-40k chars each),
+  then ran `buildInitialProfile(usr_local)` -> **7 `tag_user_profile` proposals**, all accepted.
+- **Result**: `listTagValues({definitionId:'tag_user_profile', ownerId:'usr_local'})` now returns
+  **7 confirmed values** (previously 0), so `GET /api/profile` is no longer empty.
+- **Quality caveat**: the suggested values are coarse document labels (旅行日记 / 日常随笔 / 工作与生活 /
+  工作与项目), not character traits. Improving the suggestion prompt (or reviewing/editing per value) is a
+  follow-up; the pipeline itself is closed.
+- **Privacy note**: the diary text now lives in the app DB as items; it was not pushed anywhere.
+- **Status**: `DECIDED` — content closure done; value quality is a tuning item.

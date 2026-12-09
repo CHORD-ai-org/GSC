@@ -338,3 +338,10 @@ compose 起套后开发/模拟都不再碰 PGlite。
 - This session accepted pending proposals in `pglite-api` (17 + 9 + 74) while testing the closure.
   They were normal accept actions but were not the user's; no undo. Backups are the restore path.
 - D6 latency / D7 cost remain n/a in the scorecard (not instrumented).
+
+
+## 2026-12-09 — G8 profile values present but coarse (D-155)
+
+`GET /api/profile` now returns 7 confirmed `tag_user_profile` values, but they read as document labels
+(旅行日记 / 日常随笔 / 工作与生活 / 工作与项目) rather than traits/preferences. Tune the profile
+suggestion prompt or review per value in the UI; the pipeline is otherwise closed.
