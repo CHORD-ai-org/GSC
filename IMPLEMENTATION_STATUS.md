@@ -1335,3 +1335,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - `.mini li` 左列 84px → 96px，`Repo · README` 不再折行。
 - 发布：`gsc-site` 提交 `74dcb67`；线上 `/en/` 已确认引用 `en-start` / `en-overview`，`/assets/product/en-*.png` 均 200。
 - 中文页保持 `02-overview.png` 不变。
+
+## 2026-12-10 · 全屏无边框 + 文案再砍（D-154）
+
+- 去掉画布边框/圆角/投影/内边距，页面铺满视口；段落改整宽色块，顶部 1px 分隔线；`--gut` 64 → 110。
+- 删除文案层：`.lede` 6 处、`.pr-d` 3、`.ladder-d` 5、`.stages p` 3、`.view-d` 4、`.section-note` 3、`#how` 导语 2 段。
+- `caveat` 压成一句：中文「积累不等于智能增长。质量、结构、时效、权限，决定它到底有没有用。」
+- 首屏副标改短；首屏舞台加 `max-width: 1240px`。
+- 修复：`#infra` 样式整块缺失（`.system/.stack/.layer*/.sheet*`），页面曾退化为默认白按钮；已补回并加 1024 断点。
+- 发布：`gsc-site` 提交 `21141e1`；线上验证 `lede/pr-d/section-note` 计数为 0，横向溢出 0。

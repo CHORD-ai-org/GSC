@@ -2264,3 +2264,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   新增两张 PNG 让发布包从 1.91MB 涨到 2.62MB。
 - **Related:** `site/en/index.html` · `site/styles.css`（`.view > .shot/.mini`、`.mini li`）· `site/assets/product/en-*.png` · `gsc-site` 提交 `74dcb67`。
 - **Status:** `DECIDED` — 2026-12-10。线上 `/en/` 已验证引用新图，无残留中文截屏。
+
+## D-154 — 全屏无边框 + 再砍一轮文案（2026-12-10）
+
+- **Decision:** ① 去掉外层「卡片式画布」：`.frame` 不再留内边距，`.canvas` 去掉 `max-width 1660 / 1px 边框 / 24px 圆角 /
+  投影`，页面铺满视口；段落不再是圆角纸片（去掉 `border-radius`、负边距、露出的纸边 `.section::after` 与接触阴影），
+  改成整宽色块 + 顶部 1px 极淡分隔；`--gut` 从 64 提到 110，补回全宽后的呼吸感。
+  ② 文案再砍一轮：删除全部 `.lede`（6 处）、`.pr-d`（3）、`.ladder-d`（5）、`.stages p`（3）、`.view-d`（4）、
+  `.section-note`（3）、`#how` 的两段导语；`caveat` 压成一句。首屏副标从两长句改成两短句。
+  ③ 首屏舞台加 `max-width: 1240px`，否则全宽后产品窗被拉成 1140px 宽、直接铺满视口失去「窗口」的感觉。
+- **Reasoning:** 用户连续两轮判「字太多」，且要「全屏无边框」。前一版每个段落 = 标题 + 一句 lede + 组件，
+  组件里还有逐条说明；信息重复度高。现在每段只剩标题 + 一个视觉。
+- **Alternatives:** ① 只删字号（否决：密度没变）；② 只去外框不动文案（否决：字多的问题独立存在）；
+  ③ 干脆删段落（否决：八个段落是 D-151 定下的叙事骨架）。
+- **Consequences:** 全屏后 `.section` 的堆叠感依赖顶部 1px 线与间距，视觉比之前弱；若需要层次要另找表达（阴影/色阶）。
+  英文页同样删了 lede，篇幅与中文一致。
+- **Spot the revert:** 本轮又发现 `#infra` 的整套样式（`.system/.stack/.layer*/.sheet*`）在样式表里不见了，
+  页面退化成浏览器默认按钮（白块）。已按 D-149 的参数整块补回，并按全屏版式补了 1024px 断点。
+- **Related:** `site/styles.css` · `site/index.html` · `site/en/index.html` · `gsc-site` 提交 `21141e1`。
+- **Status:** `DECIDED` — 2026-12-10。线上 `/` 与 `/en/` 均 200，`lede/pr-d/section-note` 全为 0，`w=0` 无横向溢出。
