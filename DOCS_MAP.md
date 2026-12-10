@@ -201,5 +201,5 @@
 | `migrations 0042/0043` | 目录化界面（spec/events）+ 恢复与主动（checkpoints/授权/check-in） | ✅ D-151 |
 | `migrations 0044/0045` | 画像事实+拒绝记忆（0044）+ 画像多证据子表（0045） | ✅ D-157/D-159 |
 | `migrations 0046/0047` | 调度绑定来源（0046）+ 采集运行历史 source_runs（0047） | ✅ D-163/D-165 |
-| `PROJECT_GENERATOR_PIPELINE_DESIGN.md` | G10 项目生成器：CQ → 实体地图 → 覆盖率 → 导出卷宗；M1–M5 + D-166 M4 前端与成文 | ✅ M1–M5（D-126/D-166）；余 E3/D12/§8 |
+| `PROJECT_GENERATOR_PIPELINE_DESIGN.md` | G10 项目生成器：CQ → 实体地图 → 覆盖率 → 导出卷宗；M1–M5 + D-166/167 M4 前端与模型成文 | ✅ M1–M5（D-126/D-166/D-167）；余 E3/D12/§8 |
 | `project generator pipeline design.md` | 更大「卷宗(dossier)」愿景：E/S/C/P/A/V + Manifest + MCP 资源 | 🔶 `PROPOSED`，仅实现 CQ/brief/entity/export 子集 |

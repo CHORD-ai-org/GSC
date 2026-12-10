@@ -216,6 +216,7 @@ export type ProjectExportDTO = {
   competency_questions: { id: string; question: string; answered: boolean; sources: number }[];
   self_check: ProjectExportCheck[];
   ready: boolean;
+  narrative?: { overview: string; conclusions: Record<string, string>; generated: true };
   markdown: string;
 };
 export type ProjectExportResponse = { ok: true; export: ProjectExportDTO };
@@ -1004,8 +1005,9 @@ export function revokeToken(id: string): Promise<{ ok: true; deleted: true }> {
 }
 
 /** G10 M5：取项目导出（含三项自检与 markdown）。自检不通过时 ready=false。 */
-export function getProjectExport(clusterId: string): Promise<ProjectExportResponse> {
-  return request<ProjectExportResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/export`);
+export function getProjectExport(clusterId: string, opts?: { narrative?: boolean }): Promise<ProjectExportResponse> {
+  const q = opts?.narrative ? '?narrative=1' : '';
+  return request<ProjectExportResponse>(`/api/clusters/${encodeURIComponent(clusterId)}/export${q}`);
 }
 
 /* D-128：上传资料（multipart）。不走 request()——它强制 JSON content-type，

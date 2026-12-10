@@ -11,11 +11,14 @@
  * （已答给依据原文，未答说清缺什么）→ 关键实体与决策 → 缺口 → 附录。不再把字段平铺成 dump。
  */
 import type { Database } from '../persistence/client.ts';
+import type { Config } from '../config.ts';
+import type { FetchLike } from './llm.ts';
 import { getCluster } from '../repo/clusters.ts';
 import { listItems } from '../repo/items.ts';
 import { listProposals } from '../repo/proposals.ts';
 import { listRelationsForItems } from '../repo/relations.ts';
 import type { BlobStore } from '../storage/store.ts';
+import { writeDossierNarrative, type DossierNarrative } from './dossier.ts';
 
 export type ExportCheck = { name: string; label: string; ok: boolean; detail: string };
 
@@ -36,6 +39,8 @@ export type ProjectExport = {
   competency_questions: ExportCq[];
   self_check: ExportCheck[];
   ready: boolean;
+  /** D-166b：模型据材料撰写的正文（可选；不回退时为空）。 */
+  narrative?: DossierNarrative;
   markdown: string;
 };
 
@@ -108,6 +113,7 @@ export async function buildProjectExport(
   db: Database,
   clusterId: string,
   assetStore?: BlobStore,
+  opts: { config?: Config; narrative?: boolean; fetchImpl?: FetchLike } = {},
 ): Promise<ProjectExport | undefined> {
   const cluster = await getCluster(db, clusterId);
   if (!cluster) return undefined;
@@ -226,6 +232,22 @@ export async function buildProjectExport(
 
   const ready = self_check.every((c) => c.ok);
 
+  /* D-166b：可选模型成文。失败（无 key / 输出不可用）→ null，退回确定性成文。 */
+  let narrative: DossierNarrative | null = null;
+  if (opts.narrative && opts.config) {
+    narrative = await writeDossierNarrative(opts.config, {
+      projectTitle: cluster.title,
+      summary: definition.summary,
+      boundaries: definition.boundaries,
+      materials: materials.map((m) => ({ id: m.id, title: m.title, source: m.source, excerpt: m.excerpt })),
+      questions: competency_questions.map((c) => ({
+        id: c.id, question: c.question, answered: c.answered,
+        ...(c.evidence ? { evidence: c.evidence } : {}),
+      })),
+      entities: entities.map((e) => ({ name: e.name, kind: e.kind, detail: e.detail })),
+    }, opts.fetchImpl);
+  }
+
   return {
     project: { id: cluster.id, title: cluster.title, description: cluster.description },
     definition,
@@ -235,6 +257,7 @@ export async function buildProjectExport(
     competency_questions,
     self_check,
     ready,
+    ...(narrative ? { narrative } : {}),
     markdown: renderMarkdown({
       project: { title: cluster.title, description: cluster.description },
       definition,
@@ -245,6 +268,7 @@ export async function buildProjectExport(
       self_check,
       ready,
       exported_at: new Date().toISOString().slice(0, 10),
+      ...(narrative ? { narrative } : {}),
     }),
   };
 }
@@ -260,21 +284,24 @@ function renderMarkdown(input: {
   self_check: ExportCheck[];
   ready: boolean;
   exported_at: string;
+  narrative?: DossierNarrative;
 }): string {
   const answered = input.competency_questions.filter((c) => c.answered).length;
   const total = input.competency_questions.length;
   const summary = input.definition.summary || input.project.description.trim();
+  const overview = input.narrative?.overview || summary || '_（还没有项目定义：在项目页用材料起草一份，采用后这里就有话说了）_';
   const unanswered = input.competency_questions.filter((c) => !c.answered);
 
   const lines: string[] = [
     `# ${input.project.title} · 项目卷宗`,
     '',
     `> 导出于 ${input.exported_at} ｜ 能力问题 ${answered}/${total} 已答 ｜ 导出前自检${input.ready ? '通过' : '未通过'}`,
-    '',
   ];
+  if (input.narrative) lines.push('>', '> 正文由模型据材料撰写，请过目；每条结论都指回了来源。');
+  lines.push('');
 
   lines.push('## 项目概述', '');
-  lines.push(summary || '_（还没有项目定义：在项目页用材料起草一份，采用后这里就有话说了）_', '');
+  lines.push(overview, '');
   if (input.definition.boundaries.length) {
     lines.push('**这个项目不做什么**', '');
     for (const b of input.definition.boundaries) lines.push(`- ${b}`);
@@ -288,12 +315,14 @@ function renderMarkdown(input: {
     input.competency_questions.forEach((c, i) => {
       lines.push(`### ${i + 1}. ${c.question}　${c.answered ? '`已答`' : '`未答`'}`, '');
       lines.push(`<sub>${axisLabel(c.axis)}</sub>`, '');
+      const written = input.narrative?.conclusions[c.id];
+      if (written) lines.push(written, '');
       if (c.answered && c.evidence) {
         lines.push(`**依据**：《${c.evidence.title}》${c.evidence.source ? `（来源：${c.evidence.source}）` : ''}`, '');
         if (c.evidence.quote) lines.push(`> ${c.evidence.quote}`, '');
       } else if (c.answered) {
         lines.push('**依据**：已有材料挂上来，但还没有带来源的引用可展示。', '');
-      } else {
+      } else if (!written) {
         lines.push(`**${gapHint(c)}。**`, '');
       }
     });

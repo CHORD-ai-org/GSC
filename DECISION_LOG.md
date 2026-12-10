@@ -2429,5 +2429,25 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status**: `DECIDED`.
 
 
+## D-167 — G10 dossier: model-written prose (grounded, cited) (2026-12-10, `DECIDED`)
+
+- **Trigger**: user repeated "建完不够，我需要真的生成出来效果好，像人话" — the deterministic render (D-166) is
+  clean but templated; the *prose* must be written from the materials.
+- **Decision**: add an **opt-in model narrative**. `server/agent/dossier.ts` (`writeDossierNarrative`) turns the
+  structured facts (definition, CQs + answers, materials, entities) into `{overview, conclusions[cqId]}` with a
+  strict prompt: **only given facts, cite 《材料》 for each claim, never invent an answer for an unanswered
+  question, plain Chinese, no buzzwords**. `export.ts` keeps the deterministic skeleton/citations/self-check and
+  only places the model prose into the 项目概述 and each question's 结论; a banner marks it
+  「正文由模型据材料撰写，请过目」.
+- **Wiring**: `GET /api/clusters/:id/export?narrative=1` (opt-in; **falls back silently** to the deterministic
+  dossier when there is no key or the output is unusable); UI adds a 「用模型润色成文」 checkbox.
+- **Verified (real key)**: on a hand-built "Lemma 上线" project the export reads as a real handover doc, e.g.
+  overview —「…目标用户是三位设计师这类人：他们不缺记录工具，缺的是记完之后能立刻找回、并看懂上下文
+  （《用户访谈 · 三位设计师》）…」; the unanswered CQ honestly says「这条还没有材料，答不了。需要补一份…」.
+  Tests: `server/agent/export.test.ts` 9/9 (adds model-written + no-key-fallback cases); full suite
+  **516 passed / 1 failed / 1 skipped** (only the pre-existing authz C7-3); `tsc=0`; `vite build` ok; bench 100.
+- **Status**: `DECIDED`.
+
+
 
 

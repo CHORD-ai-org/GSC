@@ -787,6 +787,7 @@ export function ClusterDetailView({
   const nameProposals = pendingProposals.filter((pr) => pr.kind === 'semantic_name' && (pr.target_id === detail.id || pr.related_id === detail.id));
   /* G10 M5：导出前自检。三项任一不过就不给下载（否则「自检」只是装饰）。 */
   const [exportState, setExportState] = useState<ProjectExportDTO | 'loading' | null>(null);
+  const [exportNarrative, setExportNarrative] = useState(false);
   /* G10 M4：实体地图 / 冲突检测（都产提案，人来裁决）。 */
   const [m4Busy, setM4Busy] = useState(false);
   const [m4Msg, setM4Msg] = useState('');
@@ -794,7 +795,7 @@ export function ClusterDetailView({
     if (!detail) return;
     setExportState('loading');
     try {
-      const res = await getProjectExport(detail.id);
+      const res = await getProjectExport(detail.id, { narrative: exportNarrative });
       setExportState(res.export);
     } catch {
       setExportState(null);
@@ -1165,6 +1166,10 @@ export function ClusterDetailView({
           <Button small onClick={() => void runExportCheck()}>
             {exportState === 'loading' ? '自检中…' : '检查并导出'}
           </Button>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-3)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={exportNarrative} onChange={(e) => setExportNarrative(e.target.checked)} />
+            用模型润色成文（据材料写，带来源）
+          </label>
           <span className={styles.hint}>导出前自检三项：来源、覆盖率、未裁决冲突</span>
         </div>
         {exportState && exportState !== 'loading' ? (

@@ -1370,4 +1370,6 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **Verification**：`tsc=0`；`vite build` 过；`server/agent/export.test.ts`（含新卷宗质量用例）绿；全量 vitest **514 passed / 1 failed / 1 skipped**（唯一失败=既有 authz C7-3）。
 - **余**：E3 冲突正样本评测、D12 卷宗质量基准、`PROJECT_GENERATOR_PIPELINE_DESIGN.md` §8 三个 OPEN 待拍、GOALS G10 行漂移已修。
 
+**补（D-167）模型成文（"像人话"）**：`server/agent/dossier.ts` 让模型据材料写 `{overview, 每条问题结论}`（严格：只用给定事实、《材料》引用、未答不许编、说人话无空词）；`export.ts` 把模型正文放进「项目概述」与每条问题、骨架/引用/自检仍确定性；`GET /api/clusters/:id/export?narrative=1`（**默认关、无 key 静默回退**），UI 加「用模型润色成文」勾选。真 key 实测「Lemma 上线」卷宗读感自然、逐条带来源、未答如实说缺口。
+
 

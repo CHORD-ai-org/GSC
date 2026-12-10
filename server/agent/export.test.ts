@@ -149,6 +149,38 @@ describe('project dossier reads like a document (D-166)', () => {
   });
 });
 
+describe('project dossier narrative (D-166b)', () => {
+  it('lets the model write the prose but keeps citations and structure', async () => {
+    const { readConfig } = await import('../config.ts');
+    const { h, cluster, cqs } = await fixture({ cqCount: 2, materials: [{ withSource: true }, { withSource: true }], linkFirstN: 1 });
+    const cfg = readConfig({ PGLITE_DIR: './.data/_unused', GSC_LLM_API_KEY: 'k' });
+    const fetchImpl = (async () => new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({
+        overview: '这个项目在把散落的材料收拢成一份能给新同事接手的卷宗。',
+        conclusions: [{ id: cqs[0].id, text: '结论甲：用户要的是找得回，不是记得多（来源：《材料 1》）。' }],
+      }) } }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+
+    const exp = await buildProjectExport(h.db, cluster.id, undefined, { config: cfg, narrative: true, fetchImpl });
+    expect(exp!.narrative?.generated).toBe(true);
+    expect(exp!.markdown).toContain('这个项目在把散落的材料收拢成一份能给新同事接手的卷宗。');
+    expect(exp!.markdown).toContain('结论甲：用户要的是找得回');
+    expect(exp!.markdown).toContain('正文由模型据材料撰写');
+    // deterministic structure/facts still present
+    expect(exp!.markdown).toContain('## 这个项目要回答什么');
+    expect(exp!.markdown).toContain('**依据**：');
+  });
+
+  it('falls back to deterministic prose when there is no key', async () => {
+    const { readConfig } = await import('../config.ts');
+    const { h, cluster } = await fixture({ cqCount: 1, materials: [{ withSource: true }], linkFirstN: 1 });
+    const cfg = readConfig({ PGLITE_DIR: './.data/_unused' });
+    const exp = await buildProjectExport(h.db, cluster.id, undefined, { config: cfg, narrative: true });
+    expect(exp!.narrative).toBeUndefined();
+    expect(exp!.markdown).not.toContain('正文由模型据材料撰写');
+  });
+});
+
 describe('project export inlines visual assets (D-128 P5)', () => {
   it('embeds an image as a data URI so the markdown works off-machine', async () => {
     const { mkdtempSync } = await import('node:fs');

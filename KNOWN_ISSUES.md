@@ -395,10 +395,10 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
 
 - **E3 冲突检测未评测**: `detectCqConflicts` is CQ-scoped and refuses to guess without a key, but there is no
   positive-sample golden yet, so its precision/recall are unknown (E1/E2 are measured; E3 is not).
-- **Dossier prose is deterministic, not written by the model**: the export is assembled from real fields +
-  verbatim material quotes (design §2「无源不进」). It reads cleanly, but the **项目概述** is the brief's one-liner;
-  there is deliberate no LLM narrative in the export (would risk slop). If a warmer narrative is wanted, it
-  should be an opt-in proposal, not a silent generation.
+- **Dossier prose is opt-in model-written (D-167)**: the default render is deterministic (real fields + verbatim
+  quotes); `?narrative=1` lets the model write the 项目概述 and each question's 结论 **from the materials, with
+  citations**. It refuses to invent answers for unanswered questions and falls back silently without a key. The
+  banner marks it as model-written for review; there is no per-claim diff/accept yet.
 - **3 OPEN points still unconfirmed** (`PROJECT_GENERATOR_PIPELINE_DESIGN.md` §8): CQ count limit,
   coverage 60% gate, brief proposal granularity (one payload vs per-CQ).
 - **Entity relations in the dossier are entity↔entity only**: material→entity edges (e.g. `supports`) are not

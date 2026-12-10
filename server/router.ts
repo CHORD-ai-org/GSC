@@ -1339,13 +1339,17 @@ async function hClusterBriefCreate(ctx: RouteCtx): Promise<RouteResult> {
   return ok({ ok: true, proposal_id: result.proposal_id, brief: result.brief }, 201);
 }
 
-/* G10 M5 — export only after the three self-checks are computed. */
+/* G10 M5 — export only after the three self-checks are computed.
+   D-166b: `?narrative=1` asks the model to write the prose (falls back silently). */
 async function hClusterExport(ctx: RouteCtx): Promise<RouteResult> {
   /* C1：导出含全成员正文——至少要是成员。 */
   const id = ctx.params[0] ?? '';
   const role = await ctx.authz.clusterRole(id);
   if (!role) return fail('not_found', 'Cluster not found');
-  const result = await buildProjectExport(ctx.db, id, makeStore(ctx.config));
+  const wantsNarrative = /[?&]narrative=1\b/.test(String(ctx.req.url ?? ''));
+  const result = await buildProjectExport(ctx.db, id, makeStore(ctx.config), {
+    config: ctx.config, narrative: wantsNarrative,
+  });
   if (!result) return fail('not_found', 'Cluster not found');
   return ok({ ok: true, export: result });
 }
