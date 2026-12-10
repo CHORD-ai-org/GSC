@@ -12,6 +12,10 @@ describe('V3.4 基准（Step 15）：mock 档 + 对比器自检', () => {
     expect(card.total!).toBeGreaterThanOrEqual(90);
     const d9 = card.dims.find((d) => d.id === 'D9');
     expect(d9?.score).toBe(100);
+    const d11 = card.dims.find((d) => d.id === 'D11');
+    expect(d11?.score).toBe(100);
+    const d12 = card.dims.find((d) => d.id === 'D12');
+    expect(d12?.score).toBe(100);
     const d6 = card.dims.find((d) => d.id === 'D6');
     expect(d6?.score).toBeNull(); // mock 不计延迟
   }, 60_000);

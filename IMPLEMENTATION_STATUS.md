@@ -1372,4 +1372,6 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 
 **补（D-167）模型成文（"像人话"）**：`server/agent/dossier.ts` 让模型据材料写 `{overview, 每条问题结论}`（严格：只用给定事实、《材料》引用、未答不许编、说人话无空词）；`export.ts` 把模型正文放进「项目概述」与每条问题、骨架/引用/自检仍确定性；`GET /api/clusters/:id/export?narrative=1`（**默认关、无 key 静默回退**），UI 加「用模型润色成文」勾选。真 key 实测「Lemma 上线」卷宗读感自然、逐条带来源、未答如实说缺口。
 
+**补（D-168）D12 卷宗质量基准**：`bench/dossier.ts`（8 检查，离线 + 脚本化模型）——structure / traceability / gap-clarity / no-buzzwords / definition-used / entities-section / **narrative-grounded**（模型引用的《…》必须是真实材料）/ **narrative-fallback**（无 key 回退且结构完整）。`bench:mock` 总 100（**D12 8/8**）；`server/bench.test.ts` 断言 D11/D12=100。自然度本身仍需人评；D12 量的是可自动化的代理指标。
+
 

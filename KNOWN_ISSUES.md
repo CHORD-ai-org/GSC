@@ -395,6 +395,9 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
 
 - **E3 冲突检测未评测**: `detectCqConflicts` is CQ-scoped and refuses to guess without a key, but there is no
   positive-sample golden yet, so its precision/recall are unknown (E1/E2 are measured; E3 is not).
+- **D12 measures proxies, not taste**: `bench/dossier.ts` checks structure, citation validity, no buzzwords and
+  gap honesty; “自然度” (does it actually read like a person) still needs a human rating — there is no
+  human-eval loop yet.
 - **Dossier prose is opt-in model-written (D-167)**: the default render is deterministic (real fields + verbatim
   quotes); `?narrative=1` lets the model write the 项目概述 and each question's 结论 **from the materials, with
   citations**. It refuses to invent answers for unanswered questions and falls back silently without a key. The

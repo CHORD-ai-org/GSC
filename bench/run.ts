@@ -18,6 +18,7 @@ import { startTask } from '../server/agent/orchestrator.ts';
 import { BENCH_CASES } from './cases.ts';
 import { runProfileBench } from './profile.ts';
 import { runCaptureBench } from './capture.ts';
+import { runDossierBench } from './dossier.ts';
 import type { BenchCase, BenchExpect, BenchTier, CaseResult, DimScore, Scorecard } from './types.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -178,6 +179,7 @@ export async function runBench(tier: BenchTier, opts: { write?: boolean } = {}):
   const loc = await localityCheck();
   const profile = await runProfileBench();
   const capture = await runCaptureBench();
+  const dossier = await runDossierBench();
 
   const dims: DimScore[] = [
     { id: 'D1', label: '计划质量', weight: 0.25, score: pct(d1Hit, d1N), detail: `${d1Hit}/${d1N} 计划 stage 序列匹配` },
@@ -191,6 +193,7 @@ export async function runBench(tier: BenchTier, opts: { write?: boolean } = {}):
     { id: 'D9', label: '界面安全', weight: 0.10, score: dsl.score, detail: dsl.detail },
     { id: 'D10', label: '画像管线', weight: 0.05, score: profile.score, detail: profile.detail },
     { id: 'D11', label: '采集闭环', weight: 0.05, score: capture.score, detail: capture.detail },
+    { id: 'D12', label: '卷宗质量', weight: 0.05, score: dossier.score, detail: dossier.detail },
   ];
   const scored = dims.filter((d) => d.score !== null);
   const wsum = scored.reduce((a, d) => a + d.weight, 0);

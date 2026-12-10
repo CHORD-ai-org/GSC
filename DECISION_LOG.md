@@ -2449,5 +2449,21 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status**: `DECIDED`.
 
 
+## D-168 — D12 dossier-quality benchmark (2026-12-10, `DECIDED`)
+
+- **Decision**: make "像人话 + 可溯源" regression-testable. New `bench/` dimension **D12 卷宗质量**
+  (`bench/dossier.ts`, 8 checks, offline + scripted model): structure (six required sections), traceability
+  (every answered CQ carries a `**依据**：《…》`), gap-clarity (unanswered CQ says what's missing), no-buzzwords
+  (no 赋能/闭环/抓手/生态/综上所述/一站式/全面提升), definition-used (the project-definition summary appears),
+  entities-section (entities rendered in their own section), **narrative-grounded** (with a scripted model:
+  banner present and every 《…》 the model cites is a real material title), **narrative-fallback** (no key →
+  deterministic dossier, no banner, structure intact).
+- **Verified**: `bench:mock` total **100** (D12 **8/8 = 100**); `server/bench.test.ts` now asserts D11/D12 = 100;
+  full suite **516 passed / 1 failed / 1 skipped** (only the pre-existing authz C7-3); `tsc=0`.
+- **Note**: "自然度" (naturalness) itself still needs a human rating; D12 measures the automatable proxies
+  (structure, citation validity, no buzzwords, gap honesty).
+- **Status**: `DECIDED`.
+
+
 
 
