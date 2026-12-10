@@ -1,0 +1,288 @@
+{
+  "experiment": "RD-11-001",
+  "fixture": "RD-11-001 context evaluation fixture",
+  "tasks": 5,
+  "conditions": {
+    "none": {
+      "mean_fact_coverage": 0,
+      "total_omissions": 14,
+      "mean_chars": 0,
+      "mean_citation_rate": null,
+      "conflicts_surfaced": 0,
+      "boundary_declared": 0
+    },
+    "naive": {
+      "mean_fact_coverage": 0,
+      "total_omissions": 14,
+      "mean_chars": 0,
+      "mean_citation_rate": null,
+      "conflicts_surfaced": 0,
+      "boundary_declared": 0
+    },
+    "naive_fts": {
+      "mean_fact_coverage": 0,
+      "total_omissions": 14,
+      "mean_chars": 0,
+      "mean_citation_rate": null,
+      "conflicts_surfaced": 0,
+      "boundary_declared": 0
+    },
+    "naive_keyword": {
+      "mean_fact_coverage": 1,
+      "total_omissions": 0,
+      "mean_chars": 786,
+      "mean_citation_rate": null,
+      "conflicts_surfaced": 3,
+      "boundary_declared": 0
+    },
+    "assembled": {
+      "mean_fact_coverage": 1,
+      "total_omissions": 0,
+      "mean_chars": 222.6,
+      "mean_citation_rate": 0.5334,
+      "conflicts_surfaced": 5,
+      "boundary_declared": 5
+    }
+  },
+  "determinism": {
+    "repeats": 3,
+    "identical": true
+  },
+  "per_task": [
+    {
+      "id": "T1",
+      "kind": "plan",
+      "task": "为 Release 写一份分阶段发布方案，包含监控与回滚",
+      "scores": {
+        "none": {
+          "coverage": 0,
+          "omissions": 4,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive": {
+          "coverage": 0,
+          "omissions": 4,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_fts": {
+          "coverage": 0,
+          "omissions": 4,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_keyword": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 628,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "assembled": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 333,
+          "citation_rate": 0.5556,
+          "conflict_surfaced": true,
+          "boundary_declared": true
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "kind": "decide",
+      "task": "该不该采用灰度发布？给出成本与风险",
+      "scores": {
+        "none": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_fts": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_keyword": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 871,
+          "citation_rate": null,
+          "conflict_surfaced": true,
+          "boundary_declared": false
+        },
+        "assembled": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 333,
+          "citation_rate": 0.5556,
+          "conflict_surfaced": true,
+          "boundary_declared": true
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "kind": "lookup",
+      "task": "灰度发布的来源与出处是什么",
+      "scores": {
+        "none": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_fts": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_keyword": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 870,
+          "citation_rate": null,
+          "conflict_surfaced": true,
+          "boundary_declared": false
+        },
+        "assembled": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 333,
+          "citation_rate": 0.5556,
+          "conflict_surfaced": true,
+          "boundary_declared": true
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "kind": "compare",
+      "task": "灰度发布的证据之间有没有冲突",
+      "scores": {
+        "none": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_fts": {
+          "coverage": 0,
+          "omissions": 2,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_keyword": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 870,
+          "citation_rate": null,
+          "conflict_surfaced": true,
+          "boundary_declared": false
+        },
+        "assembled": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 66,
+          "citation_rate": 1,
+          "conflict_surfaced": true,
+          "boundary_declared": true
+        }
+      }
+    },
+    {
+      "id": "T5",
+      "kind": "summarize",
+      "task": "交接：把发布决策与依据整理出来",
+      "scores": {
+        "none": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_fts": {
+          "coverage": 0,
+          "omissions": 3,
+          "chars": 0,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "naive_keyword": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 691,
+          "citation_rate": null,
+          "conflict_surfaced": false,
+          "boundary_declared": false
+        },
+        "assembled": {
+          "coverage": 1,
+          "omissions": 0,
+          "chars": 48,
+          "citation_rate": 0,
+          "conflict_surfaced": true,
+          "boundary_declared": true
+        }
+      }
+    }
+  ]
+}

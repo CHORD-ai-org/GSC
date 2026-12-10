@@ -165,7 +165,7 @@ function firstCjkRun(token: string): boolean {
 }
 
 /** Rule tokenizer: English words + CJK bigrams; stopwords dropped; cap 12. */
-function extractKeywords(task: string): string[] {
+export function extractKeywords(task: string): string[] {
   const out: string[] = [];
   const push = (k: string) => {
     const v = k.toLowerCase();

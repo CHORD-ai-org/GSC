@@ -1,0 +1,34 @@
+{
+  "name": "RD-11-001 context evaluation fixture",
+  "note": "Synthetic, project-derived corpus for the 5-task x 3-condition Context evaluation. No secrets, no user data. Tasks carry golden 'required facts' = term groups that must co-occur in the delivered context.",
+  "materials": [
+    { "key": "plan", "type": "raw.document", "title": "分阶段发布方案", "domain": "work", "origin": "user", "source_label": "gsc:release/plan", "fields": { "content_text": "分阶段发布方案：准备 -> 灰度 -> 全量。需要监控指标与回滚预案。", "locator": "p1" } },
+    { "key": "concept", "type": "object.concept", "title": "灰度发布 定义", "domain": "knowledge", "origin": "user", "source_label": "gsc:release/concept", "fields": { "definition": "灰度发布：按比例逐步放量的发布方式。", "locator": "c1" } },
+    { "key": "decision", "type": "object.decision", "title": "采用灰度发布", "domain": "work", "origin": "user", "fields": { "statement": "采用灰度发布", "reasoning": "降低全量风险，成本可控", "alternatives": "一次性全量发布", "consequences": "需要额外监控" } },
+    { "key": "sup", "type": "raw.evidence", "title": "灰度成本与风险证据", "domain": "work", "origin": "import", "source_label": "bench:cost", "fields": { "content_text": "灰度成本可控，风险更低。", "locator": "r1" } },
+    { "key": "chal", "type": "raw.evidence", "title": "灰度监控成本的反方证据", "domain": "work", "origin": "import", "source_label": "bench:risk", "fields": { "content_text": "灰度需要额外监控成本，存在冲突意见。", "locator": "r2" } },
+    { "key": "src", "type": "raw.document", "title": "发布方式来源文档", "domain": "knowledge", "origin": "import", "source_label": "gsc:release/1", "fields": { "content_text": "灰度发布的来源与出处：gsc:release/1。", "locator": "s1" } },
+    { "key": "hyp", "type": "object.hypothesis", "title": "灰度更安全 假设", "domain": "knowledge", "origin": "user", "fields": { "claim": "灰度比全量更安全", "reasoning": "故障影响面更小" } },
+    { "key": "meth", "type": "object.methodology", "title": "分阶段发布流程", "domain": "work", "origin": "user", "fields": { "name": "分阶段发布流程", "steps": "1 准备 2 灰度 3 全量", "intended_use": "发布" } },
+    { "key": "cq", "type": "object.competency_question", "title": "本项目采用什么发布方式？", "domain": "work", "origin": "user", "fields": { "question": "本项目采用什么发布方式？", "axis": "distribution" } },
+    { "key": "noise1", "type": "raw.document", "title": "无关材料 一", "domain": "knowledge", "origin": "user", "fields": { "content_text": "与发布无关的内容。" } },
+    { "key": "noise2", "type": "raw.document", "title": "无关材料 二", "domain": "user", "origin": "user", "fields": { "content_text": "另一段无关内容。" } },
+    { "key": "noise3", "type": "object.concept", "title": "无关 概念", "domain": "knowledge", "origin": "user", "fields": { "definition": "与发布无关的概念。" } }
+  ],
+  "relations": [
+    { "kind": "supports", "from": "sup", "to": "decision" },
+    { "kind": "challenges", "from": "chal", "to": "decision" },
+    { "kind": "derived_from", "from": "hyp", "to": "src" },
+    { "kind": "answers", "from": "cq", "to": "decision" }
+  ],
+  "cluster": { "key": "release", "title": "Release 发布决策", "members": ["plan", "concept", "decision", "sup", "chal", "src", "hyp", "meth", "cq"] },
+  "context": { "key": "rel-ctx", "title": "Release 决策上下文", "subject": "发布方式", "scope": "Release", "purpose": "决策与交接", "members": ["plan", "concept", "decision", "sup", "chal", "src", "hyp", "meth", "cq"] },
+  "conflict": { "a": "chal", "b": "sup" },
+  "tasks": [
+    { "id": "T1", "kind": "plan", "task": "为 Release 写一份分阶段发布方案，包含监控与回滚", "required_facts": [{ "terms": ["分阶段"] }, { "terms": ["灰度"] }, { "terms": ["监控"] }, { "terms": ["回滚"] }] },
+    { "id": "T2", "kind": "decide", "task": "该不该采用灰度发布？给出成本与风险", "required_facts": [{ "terms": ["采用"] }, { "terms": ["成本"] }, { "terms": ["风险"] }] },
+    { "id": "T3", "kind": "lookup", "task": "灰度发布的来源与出处是什么", "required_facts": [{ "terms": ["来源"] }, { "terms": ["灰度"] }], "needs_citation": true },
+    { "id": "T4", "kind": "compare", "task": "灰度发布的证据之间有没有冲突", "required_facts": [{ "terms": ["冲突"] }, { "terms": ["证据"] }] },
+    { "id": "T5", "kind": "summarize", "task": "交接：把发布决策与依据整理出来", "required_facts": [{ "terms": ["采用"] }, { "terms": ["风险"] }, { "terms": ["监控"] }] }
+  ]
+}
