@@ -42,7 +42,9 @@ export function resolveDataSourceKind(): DataSourceKind {
 }
 
 export async function createDataSource(): Promise<DataSource> {
-  if (resolveDataSourceKind() === 'local') {
+  // 必须内联 `import.meta.env.DEV`：生产构建会把它替换为 false，
+  // Rollup 才能整块删除分支与 `local.ts` 动态导入（否则种子仍进产包）。
+  if (import.meta.env.DEV && import.meta.env.VITE_GSC_DATA_SOURCE === 'local') {
     const { localDataSource } = await import('./local.ts');
     return localDataSource;
   }

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { AppShell } from './components/shell/AppShell';
+import { DataStatusBanner } from './components/shell/DataStatusBanner';
 import { ActionButton } from './components/ui/Primitives';
 import { AutomationsPage } from './pages/AutomationsPage';
 import { BillingPage } from './pages/BillingPage';
@@ -30,6 +31,11 @@ export default function App() {
   const store = useGscStore();
   const lang = store.settings.language ?? 'zh-CN';
   const t = getLocaleStrings(lang);
+
+  // FI-2d：首屏从数据源（后端 / 仅 DEV 的本地种子）水合实体。
+  useEffect(() => {
+    void gscActions.hydrateWorkspace();
+  }, []);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -317,6 +323,7 @@ export default function App() {
       fullBleed={fullBleed}
       hideHeader={hideHeader}
     >
+      <DataStatusBanner />
       {content}
     </AppShell>
   );

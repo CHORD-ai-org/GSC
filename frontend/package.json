@@ -11,7 +11,8 @@
     "lint": "tsc --noEmit",
     "test": "vitest run && tsx --test src/utils/uiflow.test.ts",
     "test:vitest": "vitest run",
-    "test:node": "tsx --test src/utils/uiflow.test.ts"
+    "test:node": "tsx --test src/utils/uiflow.test.ts",
+    "smoke:data": "tsx scripts/smoke-data-bridge.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

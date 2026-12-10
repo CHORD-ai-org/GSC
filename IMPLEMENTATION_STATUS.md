@@ -58,6 +58,10 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
 - **FI-2c 完成（D-161）**：`frontend/src/data/{source,remote,local}.ts` + 11 测；统一 `DataSource` 返回域类型，
   `remote` = endpoints + adapters，`local` = 种子深拷贝（仅 DEV）。验证：前端 tsc 0 错 · vitest 36/36 · build 成。
   仍未接 store；种子 JSON 仍被打进产包（等 FI-2d 去掉静态 import）。
+- **FI-2d 完成（D-162）**：store 实体改由 `hydrateWorkspace()` 从数据源加载；`dataStatus`/`lastDataError`；
+  `DataStatusBanner`；localStorage 白名单（实体不落盘）。适配层修正各类型正文键（`contentKeyFor`）。
+  验证：tsc 0 错 · vitest 41/41 · build 成（产包无种子实体文本）· 真 API 冒烟（建→读→删）通过。
+  写路径仍未接后端（FI-2e）。
 
 ## 1. Current phase
 

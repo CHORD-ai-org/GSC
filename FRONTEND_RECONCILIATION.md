@@ -77,3 +77,4 @@ Status: `IN PROGRESS` — 2026-12-10。FI-0 的落地清单，`FRONTEND_INTEGRAT
 | 2026-12-10 | FI-2a | API 客户端 + 契约镜像 + 五类实体端点；前端接入 vitest | `frontend/src/api/*` · `frontend/src/api/http.test.ts`（7 测绿）· 联调 `GET /api/items` 200 |
 | 2026-12-10 | FI-2b | 适配层（DTO↔域类型）；ItemKind 双射；往返测试 | `frontend/src/adapters/*` · `adapters.test.ts`（18 测绿） |
 | 2026-12-10 | FI-2c | DataSource 双实现（remote/local）+ env 开关 | `frontend/src/data/*` · `source.test.ts`（11 测绿） |
+| 2026-12-10 | FI-2d | store 读路径 hydrate + 持久化白名单 + 状态横幅 | `frontend/src/store/*` · `dataBridge.test.ts`（5 测绿）· 真 API 冒烟通过 |

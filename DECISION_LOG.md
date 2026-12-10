@@ -2367,3 +2367,32 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 数据入口可供 store 替换（FI-2d）；页面仍读本地状态，未接。
 - **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/data/*` · `frontend/src/api/endpoints.ts` · `frontend/src/adapters/*`。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-162 — FI-2d：store 读路径接管（hydrate / 持久化白名单）（2026-12-10，`DECIDED`）
+
+- **Decision:** 前端 store 的实体（users/items/clusters/proposals/events）**不再**由种子或
+  localStorage 初始化；首屏由 `hydrateWorkspace()` 从 `DataSource` 拉取，失败即显示真实错误空态。
+- **执行内容:**
+  - `store.ts`：删除 5 个种子 JSON import；`createDefaultState()` 实体置空；新增
+    `dataStatus`（按 users/items/clusters/proposals/events 分片）与 `lastDataError`；
+    `hydrateWorkspace/loadUsers/loadItems/loadClusters/loadProposals/loadEvents` 动作；
+    单飞 + 已就绪短路（兼容 React StrictMode）。
+  - `store/dataBridge.ts`：`mergeHydration`（成功替换/失败保留旧值并累积错误）、
+    `toPersistedWorkspace`（持久化白名单）。
+  - `components/shell/DataStatusBanner.tsx`：加载提示 + 错误横幅 + 重试。
+  - `App.tsx`：挂载时触发 hydrate。
+  - **实测修正（适配层）**：后端按 `fieldKeysFor(type)` 裁剪字段
+    （`server/repo/items.ts:219`），正文必须写进类型主键（concept→`definition`、
+    hypothesis→`claim`、methodology→`steps`、decision→`statement`、
+    evidencereference→`claim`、CQ→`question`），否则静默丢失。已加 `contentKeyFor(type)` 并更新测试。
+  - `scripts/smoke-data-bridge.ts` + `npm run smoke:data`：真 HTTP 建条目→remote 读回→删。
+- **持久化边界:** 只存 chats/syncSources/canvasFragments/settings/subscription/扩展与集成的本地态/
+  automations/onboarding/loggedInUserId。**实体与 dataStatus 永不落盘**。
+- **Verification:** 前端 `tsc` **0 错** · `vitest` **41/41** · `npm run build` **成功**（产包无种子实体文本，
+  `local` chunk 已因生产 DCE 消失）· 真 API 冒烟：`created → listItems ✓ kind=concept summary=第一行… →
+  getItem ✓ events=1 → listProposals ✓ → cleaned up`。
+- **Consequences:** 页面读的是真库数据；写动作（FI-2e）尚未接后端，改名/新建目前只改内存，
+  刷新即丢——FI-2e 立即补上。
+- **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/store/{store,dataBridge}.ts` ·
+  `frontend/src/components/shell/DataStatusBanner.tsx` · `frontend/src/adapters/item.ts`。
+- **Status:** `DECIDED` — 2026-12-10。

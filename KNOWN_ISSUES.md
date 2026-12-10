@@ -434,7 +434,20 @@ compose 起套后开发/模拟都不再碰 PGlite。
   真正的成员与角色要等 FI-4/5 接 `/api/clusters/:id/shares` 一类接口。
 - **`CapabilityQuestion.supportingItemIds` 是关系推导**：取 CQ 出发的 `answers/references/supports/related_to/mentions`。
   若机器用了别的关系类型，支撑材料会漏——属启发式，非契约。
-- **种子 JSON 仍进产包**：`store.ts` 仍静态 import `src/data/*.json`，所以 `dist` 里有离线数据。`local.ts`
-  的动态 import 不能改变这一点；FI-2d 移除 store 的种子 import 后才真正剥离。
+- **种子 JSON 进产包（已解，FI-2d）**：`local.ts` 的动态导入只在 `import.meta.env.DEV` 分支；
+  store 也不再 import 种子。产包现只剩 `StartPage` 里一条硬编码的示例文案，无种子实体数据。
 - **`local` 与 `remote` 语义不完全等价**：本地源按种子原样返回，远端源派生 `summary/clusterIds` 等。
   单测只保证**形状**同构，不保证字段值相同。
+
+## FI-2d store 读路径新增（2026-12-10，D-162）
+
+- **写路径仍是内存态（下一步即解）**：改名/新建/裁决等动作目前只 `commit` 到内存，刷新后丢失；
+  FI-2e 接 `createItem/updateItem/…` 并做乐观更新与回滚。在此之前不要把「编辑成功」当持久化。
+- **`chats` 仍来自种子且会持久化**：聊天记录未接后端（FI-5），其中的 `itemId` 可能指向已不在库的条目；
+  相关引用在 UI 上会显示为空或占位。属临时状态，FI-5 一并替换。
+- **`canvasFragments` 引用种子条目 id**：Personal Model 种子里的 `evidenceItemIds` 指向旧种子条目；
+  真库为空时这些证据会悬空。FI-4 需要把画像片段接到真实条目或做失效清理。
+- **断网时是「空态 + 错误横幅」**，不是演示数据：这是 D-162 的刻意选择；若要看种子演示，
+  DEV 下设 `VITE_GSC_DATA_SOURCE=local`。
+- **浏览器级 UI 冒烟尚未做**：本轮验证到 store 逻辑单测 + 真 API 数据源冒烟（建→读回→删）；
+  「页面元素显示真数据/错误横幅」需在浏览器里点一遍（下一轮补，或由 FI-3 页面迁移时覆盖）。

@@ -1,10 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import initialUsers from '../data/users.json';
-import initialItems from '../data/items.json';
-import initialClusters from '../data/clusters.json';
-import initialProposals from '../data/proposals.json';
-import initialEvents from '../data/events.json';
 import initialChats from '../data/chats.json';
+import { createDataSource } from '../data/source.ts';
+import type { DataSource } from '../data/source.ts';
+import { describeDataError, mergeHydration, toPersistedWorkspace } from './dataBridge.ts';
 import type {
   AgentRuleConfig,
   ApiScope,
@@ -108,12 +106,28 @@ import {
 
 const STORAGE_KEY = 'gsc_workspace_demo_v1';
 
+/** 数据桥（FI-2d）：每一类实体各自记录远程加载状态。 */
+export type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type DataSlice = 'users' | 'items' | 'clusters' | 'proposals' | 'events';
+export type DataStatusMap = Record<DataSlice, DataStatus>;
+
+const IDLE_DATA_STATUS: DataStatusMap = {
+  users: 'idle',
+  items: 'idle',
+  clusters: 'idle',
+  proposals: 'idle',
+  events: 'idle',
+};
+
 export interface GscState {
   users: User[];
   items: Item[];
   clusters: Cluster[];
   proposals: Proposal[];
   events: TraceEvent[];
+  /** 实体只来自数据源（后端或本地种子），**不从 localStorage 恢复**。 */
+  dataStatus: DataStatusMap;
+  lastDataError: string | null;
   chats: ChatSession[];
   syncSources: SyncSource[];
   canvasFragments: UserCanvasFragment[];
@@ -891,32 +905,16 @@ const DEFAULT_INTEGRATIONS_GATEWAY: IntegrationsGatewayState = {
   ],
 };
 
-function enrichSeededWebUrls(items: Item[]): Item[] {
-  return items.map((item) => {
-    if (item.sourceUrl) return item;
-    if (item.id === 'item_014') {
-      return {
-        ...item,
-        sourceUrl: 'https://engineering.substack.com/p/no-rag-long-context-kv-cache',
-      };
-    }
-    if (item.id === 'item_003') {
-      return {
-        ...item,
-        sourceUrl: 'https://www.eightsleep.com/blog/pod-4-architecture/',
-      };
-    }
-    return item;
-  });
-}
-
 function createDefaultState(): GscState {
   return {
-    users: JSON.parse(JSON.stringify(initialUsers)) as User[],
-    items: enrichSeededWebUrls(JSON.parse(JSON.stringify(initialItems)) as Item[]),
-    clusters: JSON.parse(JSON.stringify(initialClusters)) as Cluster[],
-    proposals: JSON.parse(JSON.stringify(initialProposals)) as Proposal[],
-    events: JSON.parse(JSON.stringify(initialEvents)) as TraceEvent[],
+    // 实体在首屏 orbit 前保持空，由 `hydrateWorkspace()` 从数据源填充（D-162）。
+    users: [],
+    items: [],
+    clusters: [],
+    proposals: [],
+    events: [],
+    dataStatus: { ...IDLE_DATA_STATUS },
+    lastDataError: null,
     chats: JSON.parse(JSON.stringify(initialChats)) as ChatSession[],
     syncSources: JSON.parse(JSON.stringify(DEFAULT_SYNC_SOURCES)),
     canvasFragments: JSON.parse(JSON.stringify(DEFAULT_CANVAS_FRAGMENTS)),
@@ -927,7 +925,7 @@ function createDefaultState(): GscState {
     automations: JSON.parse(JSON.stringify(DEFAULT_AUTOMATIONS)),
     automationRuns: JSON.parse(JSON.stringify(DEFAULT_AUTOMATION_RUNS)),
     onboardingCompleted: true,
-    loggedInUserId: 'user_ceaser',
+    loggedInUserId: '',
     lastVerdict: null,
     addMaterialModalOpen: false,
     addMaterialDefaultClusterId: undefined,
@@ -1009,11 +1007,6 @@ function loadState(): GscState {
     if (mergedSettings.modelSuggestion.targetModel === 'gemini-2.5-pro-context') {
       mergedSettings.modelSuggestion = fallback.settings.modelSuggestion;
     }
-    const mergedClusters = (parsed.clusters ?? fallback.clusters).map((c) => {
-      if (c.homeStyle) return c;
-      const seeded = fallback.clusters.find((fc) => fc.id === c.id);
-      return seeded?.homeStyle ? { ...c, homeStyle: seeded.homeStyle } : c;
-    });
     const rawFragments = parsed.canvasFragments ?? fallback.canvasFragments;
     const mergedSeedFragments: UserCanvasFragment[] = rawFragments.map((f) => {
       const seeded = fallback.canvasFragments.find((sf) => sf.id === f.id);
@@ -1060,10 +1053,6 @@ function loadState(): GscState {
         // Ignore storage write errors
       }
     }
-    const parsedProposals = parsed.proposals ?? fallback.proposals;
-    const missingPortraitProposals = fallback.proposals.filter(
-      (fp) => fp.type === 'portrait' && !parsedProposals.some((pp) => pp.id === fp.id)
-    );
     const mergedExtension: ExtensionGatewayState = {
       ...fallback.extensionGateway,
       ...(parsed.extensionGateway ?? {}),
@@ -1193,13 +1182,15 @@ function loadState(): GscState {
     return {
       ...fallback,
       ...parsed,
-      items: enrichSeededWebUrls(parsed.items ?? fallback.items),
-      clusters: mergedClusters,
+      // 实体不从 localStorage 恢复：唯一来源是数据源（D-162）。
+      items: [],
+      clusters: [],
+      proposals: [],
+      events: [],
+      users: [],
+      dataStatus: { ...IDLE_DATA_STATUS },
+      lastDataError: null,
       canvasFragments: mergedFragments,
-      proposals:
-        missingPortraitProposals.length > 0
-          ? [...parsedProposals, ...missingPortraitProposals]
-          : parsedProposals,
       settings: mergedSettings,
       subscription: loadedSub,
       extensionGateway: mergedExtension,
@@ -1299,8 +1290,10 @@ function commit(next: GscState) {
   state = next;
   applyRootClasses(state.settings);
   try {
+    // 白名单持久化：只存偏好与尚未接后端的本地态；实体（items/clusters/proposals/
+    // events/users）的唯一来源是数据源，不写 localStorage（D-162）。
     const persistable = {
-      ...state,
+      ...toPersistedWorkspace(state),
       addMaterialModalOpen: false,
       addMaterialDefaultClusterId: undefined,
       addMaterialPendingFiles: undefined,
@@ -1327,6 +1320,161 @@ export function useGscStore(): GscState {
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* ── 数据桥（FI-2d）：读路径 ───────────────────────────────────────
+ * 实体只从 `DataSource` 来。写路径（CRUD/裁决）留给 FI-2e。
+ * 失败时保留上一次成功的数据，同时置 `error` 状态由 UI 显示，绝不伪造成功。
+ */
+
+let dataSourcePromise: Promise<DataSource> | null = null;
+let hydrationInFlight: Promise<void> | null = null;
+
+function getDataSource(): Promise<DataSource> {
+  dataSourcePromise ??= createDataSource();
+  return dataSourcePromise;
+}
+
+function setDataStatus(patch: Partial<DataStatusMap>, error: string | null): void {
+  commit({
+    ...state,
+    dataStatus: { ...state.dataStatus, ...patch },
+    lastDataError: error,
+  });
+}
+
+export async function loadUsers(): Promise<void> {
+  setDataStatus({ users: 'loading' }, null);
+  try {
+    const users = await (await getDataSource()).listUsers();
+    commit({
+      ...state,
+      users,
+      loggedInUserId: state.loggedInUserId || users[0]?.id || '',
+      dataStatus: { ...state.dataStatus, users: 'ready' },
+    });
+  } catch (error) {
+    setDataStatus({ users: 'error' }, describeDataError(error));
+  }
+}
+
+export async function loadItems(): Promise<void> {
+  setDataStatus({ items: 'loading' }, null);
+  try {
+    const items = await (await getDataSource()).listItems();
+    commit({
+      ...state,
+      items,
+      dataStatus: { ...state.dataStatus, items: 'ready' },
+    });
+  } catch (error) {
+    setDataStatus({ items: 'error' }, describeDataError(error));
+  }
+}
+
+export async function loadClusters(): Promise<void> {
+  setDataStatus({ clusters: 'loading' }, null);
+  try {
+    const clusters = await (await getDataSource()).listClusters();
+    commit({
+      ...state,
+      clusters,
+      dataStatus: { ...state.dataStatus, clusters: 'ready' },
+    });
+  } catch (error) {
+    setDataStatus({ clusters: 'error' }, describeDataError(error));
+  }
+}
+
+export async function loadProposals(): Promise<void> {
+  setDataStatus({ proposals: 'loading' }, null);
+  try {
+    const proposals = await (await getDataSource()).listProposals();
+    commit({
+      ...state,
+      proposals,
+      dataStatus: { ...state.dataStatus, proposals: 'ready' },
+    });
+  } catch (error) {
+    setDataStatus({ proposals: 'error' }, describeDataError(error));
+  }
+}
+
+/** 按需加载某些条目的事件流（详情页用），保留其他条目的已有事件。 */
+export async function loadEvents(itemIds: string[]): Promise<void> {
+  if (itemIds.length === 0) return;
+  setDataStatus({ events: 'loading' }, null);
+  try {
+    const events = await (await getDataSource()).listEvents(itemIds);
+    const ids = new Set(itemIds);
+    const untouched = state.events.filter((e) => !e.itemId || !ids.has(e.itemId));
+    commit({
+      ...state,
+      events: [...events, ...untouched],
+      dataStatus: { ...state.dataStatus, events: 'ready' },
+    });
+  } catch (error) {
+    setDataStatus({ events: 'error' }, describeDataError(error));
+  }
+}
+
+/**
+ * 首屏水合：并行拉 users/clusters/items/proposals。
+ * 单飞 + 已就绪短路，避免 React StrictMode 重复请求。
+ */
+export async function hydrateWorkspace(): Promise<void> {
+  if (hydrationInFlight) return hydrationInFlight;
+  const settled: DataStatus[] = [
+    state.dataStatus.users,
+    state.dataStatus.items,
+    state.dataStatus.clusters,
+    state.dataStatus.proposals,
+  ];
+  if (settled.every((s) => s === 'ready')) return;
+
+  hydrationInFlight = runHydration().finally(() => {
+    hydrationInFlight = null;
+  });
+  return hydrationInFlight;
+}
+
+async function runHydration(): Promise<void> {
+  setDataStatus(
+    { users: 'loading', items: 'loading', clusters: 'loading', proposals: 'loading' },
+    null,
+  );
+
+  let source: DataSource;
+  try {
+    source = await getDataSource();
+  } catch (error) {
+    setDataStatus(
+      { users: 'error', items: 'error', clusters: 'error', proposals: 'error' },
+      describeDataError(error),
+    );
+    return;
+  }
+
+  const [usersR, clustersR, itemsR, proposalsR] = await Promise.allSettled([
+    source.listUsers(),
+    source.listClusters(),
+    source.listItems(),
+    source.listProposals(),
+  ]);
+
+  const { patch, status, errors } = mergeHydration(state, {
+    users: usersR,
+    clusters: clustersR,
+    items: itemsR,
+    proposals: proposalsR,
+  });
+
+  commit({
+    ...state,
+    ...patch,
+    dataStatus: { ...state.dataStatus, ...status },
+    lastDataError: errors.length > 0 ? errors.join('；') : null,
+  });
 }
 
 const chatTimers = new Map<string, number>();
@@ -1857,9 +2005,17 @@ function maybeBuildUiFlowSpec(opts: {
 // ============================================================================
 
 export const gscActions = {
+  hydrateWorkspace,
+  loadUsers,
+  loadItems,
+  loadClusters,
+  loadProposals,
+  loadEvents,
+
   resetDemoData() {
-    const fresh = createDefaultState();
-    commit(fresh);
+    // 实体不再存 localStorage：重置本地偏好后重新从数据源水合。
+    commit(createDefaultState());
+    void hydrateWorkspace();
   },
 
   clearAllData() {

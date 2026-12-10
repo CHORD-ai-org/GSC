@@ -9,6 +9,7 @@ import {
   typeToKind,
   typeCategory,
   toBackendDomain,
+  contentKeyFor,
   KIND_TO_TYPE,
 } from './item.ts';
 import { itemRelationToCreateBody, relationFromDto } from './relation.ts';
@@ -29,7 +30,7 @@ function makeItemDto(type: ItemType, overrides: Partial<ItemDTO> = {}): ItemDTO 
     version: 1,
     created_at: '2026-11-30T00:00:00.000Z',
     updated_at: '2026-11-30T01:00:00.000Z',
-    fields: { content_text: '第一行内容\n第二行' },
+    fields: { [contentKeyFor(type)]: '第一行内容\n第二行' },
     ...overrides,
   };
 }
@@ -63,27 +64,32 @@ describe('item round-trip (dto → domain → create body)', () => {
       expect(body.title).toBe(dto.title);
       expect(body.domain).toBe(dto.domain);
       expect(body.source_label).toBe(dto.source_label);
-      expect(body.fields?.content_text).toBe(dto.fields.content_text);
+      // 正文写回该类型的「主文本」字段（不是一律 content_text）
+      expect(body.fields?.[contentKeyFor(type)]).toBe(dto.fields[contentKeyFor(type)]);
     }
   });
 
   it('keeps non-content fields verbatim (backend english keys preserved)', () => {
     const dto = makeItemDto('object.decision', {
-      fields: { statement: '采用薄垫', reasoning: '成本', content_text: '正文' },
+      fields: { statement: '采用薄垫', reasoning: '成本', content_text: '不该出现的键' },
     });
     const item = itemFromDto(dto);
-    expect(item.fields).toEqual({ statement: '采用薄垫', reasoning: '成本' });
+    expect(item.content).toBe('采用薄垫');
+    expect(item.fields).toEqual({ reasoning: '成本' });
     const body = itemToUpdateBody(item);
-    expect(body.fields).toMatchObject({ statement: '采用薄垫', reasoning: '成本', content_text: '正文' });
+    expect(body.fields).toMatchObject({ statement: '采用薄垫', reasoning: '成本' });
+    expect(body.fields?.content_text).toBeUndefined();
   });
 
   it('derives a one-line summary from content and carries the CQ axis', () => {
     const dto = makeItemDto('object.competency_question', {
-      fields: { question: '贵在哪一层？', axis: '立场', content_text: '判定标准：区分三层' },
+      fields: { question: '判定标准：区分三层', axis: '立场' },
     });
     const item = itemFromDto(dto);
     expect(item.summary).toBe('判定标准：区分三层');
     expect(item.axis).toBe('立场');
+    const body = itemToCreateBody(item);
+    expect(body.fields).toMatchObject({ question: '判定标准：区分三层', axis: '立场' });
   });
 
   it('coerces a free-text domain to a controlled enum on write', () => {

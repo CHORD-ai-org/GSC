@@ -96,17 +96,40 @@ export type ItemSideData = {
   ownerId?: string;
 };
 
-function cleanFields(fields: ItemFields): Record<string, string> {
+/**
+ * 每种类型的「主文本」字段。后端只保留 `fieldKeysFor(type)` 内的键
+ * （`server/repo/items.ts:219` 会丢弃其他键），因此正文必须写进对应键，
+ * 不能一律写 `content_text` —— 否则对象条目会静默丢正文（FI-2d 实测）。
+ */
+const CONTENT_KEY: Record<ItemType, keyof ItemFields> = {
+  'raw.document': 'content_text',
+  'raw.message': 'content_text',
+  'raw.evidence': 'content_text',
+  'raw.filecontent': 'content_text',
+  'object.concept': 'definition',
+  'object.hypothesis': 'claim',
+  'object.methodology': 'steps',
+  'object.decision': 'statement',
+  'object.evidencereference': 'claim',
+  'object.competency_question': 'question',
+};
+
+export function contentKeyFor(type: ItemType): keyof ItemFields {
+  return CONTENT_KEY[type];
+}
+
+function cleanFields(fields: ItemFields, type: ItemType): Record<string, string> {
+  const skip = contentKeyFor(type);
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(fields)) {
-    if (k === 'content_text') continue;
+    if (k === skip || k === 'content_text') continue;
     if (typeof v === 'string') out[k] = v;
   }
   return out;
 }
 
 export function itemFromDto(dto: ItemDTO, side: ItemSideData = {}): Item {
-  const content = dto.fields.content_text ?? '';
+  const content = dto.fields[contentKeyFor(dto.type)] ?? '';
   return {
     id: dto.id,
     title: dto.title,
@@ -120,7 +143,7 @@ export function itemFromDto(dto: ItemDTO, side: ItemSideData = {}): Item {
     content,
     tags: side.tags ?? [],
     clusterIds: side.clusterIds ?? [],
-    fields: cleanFields(dto.fields),
+    fields: cleanFields(dto.fields, dto.type),
     relations: side.relations ?? [],
     evidenceItemIds: side.evidenceItemIds ?? [],
     createdAt: dto.created_at,
@@ -130,9 +153,12 @@ export function itemFromDto(dto: ItemDTO, side: ItemSideData = {}): Item {
 }
 
 function fieldsForWrite(item: Item): ItemFields {
+  const type = kindToType(item.kind);
   const fields: ItemFields = { ...item.fields };
-  if (item.axis) fields.axis = item.axis;
-  if (item.content) fields.content_text = item.content;
+  if (item.axis && type === 'object.competency_question') fields.axis = item.axis;
+  if (item.content) fields[contentKeyFor(type)] = item.content;
+  // 避免把错误类型的正文键带到后端（后端会丢弃，但显式清理更诚实）。
+  if (contentKeyFor(type) !== 'content_text') delete fields.content_text;
   return fields;
 }
 

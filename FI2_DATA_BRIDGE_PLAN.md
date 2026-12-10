@@ -1,6 +1,6 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b、FI-2c 完成**（客户端/契约镜像/端点 + 适配层与往返测试 + DataSource 双实现）；FI-2d 待启。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b、FI-2c、FI-2d 完成**（客户端/契约镜像/端点 + 适配层 + DataSource + store 读路径 hydrate）；FI-2e 待启。
 属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
@@ -268,6 +268,11 @@ export interface DataSource {
 - **Test**：同一次渲染，两种源返回同构结果。
 
 ### FI-2d · store 改造（读路径）
+> ✅ **完成（2026-12-10）**：store 实体默认空，`hydrateWorkspace()` 从 `DataSource` 并行拉
+> users/clusters/items/proposals（单飞 + 已就绪短路）；`dataStatus` 切片 + `lastDataError`；
+> `DataStatusBanner` 显示加载/错误并可重试。localStorage **白名单持久化**（实体不再写盘）。
+> 实测修正：后端按 `fieldKeysFor(type)` 裁剪字段，正文必须写进各类型的「主文本」键
+> （concept→definition、hypothesis→claim、decision→statement…），已修适配层。
 - **Purpose**：首屏 hydrate 真数据。
 - **Scope**：`loadItems/loadClusters/loadProposals` + `dataStatus` 切片 + 实体不再写 localStorage。
 - **Minimum**：Raw/Objects/Clusters/提案队列显示真库数据。
