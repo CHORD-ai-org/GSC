@@ -3171,7 +3171,13 @@ export function createApiRouter(config: Config, db: Database) {
       }
     }
 
-    if (config.authRequired) {
+    /* PayPal webhook 是服务器到服务器回调，没有也不应有 GSC 登录态；
+       它的安全由 handler 内的 PayPal 签名校验保证。必须在全局鉴权之前放行，
+       否则真回调会被 401 挡在验签之前（access: public 在这里不起作用——
+       鉴权先于路由分发执行）。 */
+    const isPaypalWebhook = path === '/api/webhooks/paypal' || path === '/api/billing/paypal/webhook';
+
+    if (config.authRequired && !isPaypalWebhook) {
       const header = headers.authorization ?? '';
       const presented = header.startsWith('Bearer ') ? header.slice(7) : '';
       const needsWrite = req.method !== 'GET' && req.method !== 'HEAD';
