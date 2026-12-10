@@ -49,6 +49,9 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
   （1767 模块）；根 `npm run check`(tsc) **0 错**；根 `npm run lint` 报 **3 个既有错误**
   （`server/repo/automations.ts`、`server/repo/search.ts`、`scripts/check-deploy.mjs`，非本次改动，记 KNOWN_ISSUES）。
 - **下一步**：FI-2 数据桥（`store` → 真实 `/api/*`，先通 items/clusters/proposals/contexts/events）。
+- **FI-2a 完成（D-159）**：`frontend/src/api/{contracts,http,endpoints}.ts`（契约镜像 + 请求层 + 五类实体端点）+
+  `http.test.ts`；前端引入 `vitest`（`npm test` = vitest + 交付 node:test 套件）。验证：前端 tsc 0 错 ·
+  vitest 7/7 · node:test 6/6 · build 成 · `GET /api/items` 200。**未接 store**，页面仍假数据。
 
 ## 1. Current phase
 

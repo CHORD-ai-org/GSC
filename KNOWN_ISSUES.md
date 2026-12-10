@@ -397,3 +397,16 @@ compose 起套后开发/模拟都不再碰 PGlite。
   `dist/`；切入口属 FI-7，未做。
 - **两套依赖树并存**：根 `node_modules` 与新前端 `frontend/node_modules` 各自独立；`frontend/`
   自带 lock 已随目录提交。
+
+## FI-2a 新增（2026-12-10，D-159）
+
+- **契约镜像是快照，不是真源**：`frontend/src/api/contracts.ts` 复制自 `src/lib/*`。契约变更时若忘记同步，
+  前端会与后端漂移。缓解：文件头已标注；FI-7 收口时抽共享包去重（计划 D1）。目前无自动校验。
+- **交付自带的 `frontend/src/utils/uiflow.test.ts` 用 Node `node:test`**（非 vitest）。已接进
+  `npm run test:node`（`tsx --test`），`npm test` 会一并跑；但脚本**硬编码单文件**，将来新增 node:test 文件需手动加入。
+- **前端测试运行器是新增能力**：`frontend/vitest.config.ts` 与根 vitest 相互独立（根配置不收 `frontend/`）。
+  两条命令都要分别跑；尚无统一入口。
+- **开发态默认免鉴权**：数据桥按 `GSC_AUTH_REQUIRED` 关闭验证；接入登录（FI-5/6）前，`request()` 的 Bearer
+  仅在 `setAccessToken` 后被带上，暂无人调用它。
+- **worktree 新库为空**：联调用的是本 worktree 的新 PGlite（`.data/`，未接 `.env.local`），`GET /api/items`
+  返回空数组——验证的是**形状**，不是数据内容。

@@ -2309,3 +2309,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `FRONTEND_INTEGRATION_PLAN.md`（状态 → IN PROGRESS）· `FRONTEND_RECONCILIATION.md` ·
   `eslint.config.mjs` · `frontend/package.json` · `frontend/vite.config.ts`。
 - **Status:** `DECIDED` — 2026-12-10。FI-0 完成。
+
+## D-159 — FI-2a：前端 API 客户端 + 契约镜像（2026-12-10，`DECIDED`）
+
+- **Decision:** 按 `FI2_DATA_BRIDGE_PLAN.md` 的默认值（D1–D7）执行 FI-2a，为数据桥建立访问层。
+- **执行内容:**
+  - `frontend/src/api/contracts.ts` — `API_CONTRACT.md` v1 的**前端镜像**（items/relations/events/contexts/
+    clusters/proposals/users 的类型与枚举 + `INPUT_LIMITS`），头部标注「非第二真源，变更须同步 `src/lib/*`」。
+  - `frontend/src/api/http.ts` — `request()`：同源 `/api`、Bearer、失败抛 `ApiRequestError`
+    （带契约 `kind`/`retryable`/HTTP `status`）；`kindForStatus`/`isRetryableKind` 纯函数。
+  - `frontend/src/api/endpoints.ts` — 五类实体的 typed 调用（list/get/create/update/delete + 成员 + resolve + users）。
+  - `frontend/src/api/http.test.ts` — 7 测（状态码→kind 映射、可重试判定、成功解析、契约错误、非契约体回退、Bearer 注入）。
+  - **依赖**：前端引入 `vitest@^5.1.0` + `frontend/vitest.config.ts` + `npm test`（`vitest run` 再跑交付自带的
+    `node:test` 文件 `src/utils/uiflow.test.ts`）。这是本阶段唯一的依赖新增，理由成立（FI-2b 适配层需要单测）。
+- **Verification:** 前端 `tsc` **0 错** · `npm test` **7/7 通过** · 交付 `node:test` 套件 **6/6 通过** ·
+  `npm run build` **成功**；真 API 联调 `GET /api/items` → **200** `{ok:true,items:[],total:0}`（worktree 新库为空）。
+- **Assumptions:** 开发态默认免鉴权（`GSC_AUTH_REQUIRED` 关闭）；`api/contracts.ts` 先镜像、FI-7 再去重（D1）。
+- **Consequences:** 数据桥的访问层就绪，但**尚未接进 store**（页面仍读假数据）——那是 FI-2b/2c/2d。
+- **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `FRONTEND_RECONCILIATION.md` · `frontend/src/api/*`。
+- **Status:** `DECIDED` — 2026-12-10。

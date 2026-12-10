@@ -74,3 +74,4 @@ Status: `IN PROGRESS` — 2026-12-10。FI-0 的落地清单，`FRONTEND_INTEGRAT
 | 日期 | 编号 | 结论 | 证据 |
 |---|---|---|---|
 | 2026-12-10 | FI-0 | 新前端导入 `frontend/`（173 文件）；移除 `@google/genai`/`express` 残留；根 ESLint 忽略 `frontend/**` | `git status` · `frontend/package.json` · `eslint.config.mjs` |
+| 2026-12-10 | FI-2a | API 客户端 + 契约镜像 + 五类实体端点；前端接入 vitest | `frontend/src/api/*` · `frontend/src/api/http.test.ts`（7 测绿）· 联调 `GET /api/items` 200 |

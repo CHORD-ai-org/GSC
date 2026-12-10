@@ -1,6 +1,7 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `PROPOSED` — 2026-12-10。属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a 完成**（客户端 + 契约镜像 + 端点 + 测试）；FI-2b 待启。
+属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
 ---
@@ -238,6 +239,8 @@ export interface DataSource {
 ## 5. 分步（FI-2a…FI-2f，每步一个可验收切片）
 
 ### FI-2a · API 客户端与契约镜像
+> ✅ **完成（2026-12-10）**：`api/{contracts,http,endpoints}.ts` + `http.test.ts`（7 测）；
+> 前端引入 vitest（`npm test`）；联调 `GET /api/items` 200。
 - **Purpose**：让前端能调 `/api/*`。
 - **Scope**：`api/http.ts` · `api/contracts.ts` · `api/endpoints.ts`（仅五类实体）。
 - **Interacts**：`src/lib/*`（镜像依据）· 后端 `ROUTES`。
