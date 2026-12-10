@@ -16,6 +16,9 @@ export default tseslint.config(
       '.chrome-shot/**',
       '.workbuddy/**',
       '**/*.test.ts',
+      // FI-0：新前端有自己的工具链（Tailwind v4 / 自带 tsc lint），
+      // 不纳入根 ESLint，避免两套规则互相打架。见 FRONTEND_INTEGRATION_PLAN.md。
+      'frontend/**',
     ],
   },
   js.configs.recommended,

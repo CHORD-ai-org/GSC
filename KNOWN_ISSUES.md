@@ -380,3 +380,20 @@ compose 起套后开发/模拟都不再碰 PGlite。
   详见 `FRONTEND_INTEGRATION_PLAN.md` §3。
 - **旧前端回归项**：新前端缺少旧 `src/` 的 News 面板、foragents 页、注册回执 ReceiptPrinter、
   ActivityMap 密度图、CanvasTreeView、SemTag、CommandPalette、OutlinePanel。必须逐条保留/合并/删除，不得静默丢失。
+
+## FI-0 导入新前端后新增（2026-12-10，D-158）
+
+- **根 `npm run lint` 有 3 个既有错误（非本次改动）**：`server/repo/automations.ts:40`
+  （`no-useless-assignment`）、`server/repo/search.ts:41`（`no-useless-escape`）、
+  `scripts/check-deploy.mjs:14`（`no-unused-vars`）。三处文件均未被本次改动触碰；按
+  「不重写无关代码」原则**本轮不修**，留待专门清理。症状：根 lint 非绿。
+- **新前端构建告警**：`frontend/vite.config.ts` 用了 `__dirname`（Vite 8 提示改用
+  `import.meta.dirname`）；产物单块 `index-*.js` 约 2.06 MB（gzip 0.54 MB），超过 500 kB 建议值。
+  均为告警，构建成功；代码分割留待 FI-7 收口。
+- **新前端保留了 AI Studio 导出的参考资产**：`frontend/public/assets/aistudio/*`（PDF/PNG，
+  约 8.3 MB）以及 `frontend/src/assets/images/*.jpg`。运行期未被 `src/` 引用，属交付参考物；
+  是否保留/移出待 FI-4 决定（当前原样保留，未删）。
+- **并存期入口仍是旧前端**：新前端已入库并可独立 `dev`/`build`，但 `server/static.ts` 仍托管旧
+  `dist/`；切入口属 FI-7，未做。
+- **两套依赖树并存**：根 `node_modules` 与新前端 `frontend/node_modules` 各自独立；`frontend/`
+  自带 lock 已随目录提交。

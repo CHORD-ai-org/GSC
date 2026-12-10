@@ -1,0 +1,690 @@
+[
+  {
+    "id": "chat_001",
+    "title": "梳理长上下文与边界检索的冲突依据",
+    "clusterId": "cluster_002",
+    "status": "completed",
+    "updatedAt": "2026-11-30T09:15:00.000Z",
+    "blocks": [
+      {
+        "id": "blk_001",
+        "type": "user",
+        "createdAt": "2026-11-30T09:00:00.000Z",
+        "text": "对比一下 @架构备忘 A 和 @架构备忘 B 的结论冲突，把最终工程取舍写进决策对象里。",
+        "mentions": [
+          { "id": "item_013", "label": "架构备忘 A", "kind": "item" },
+          { "id": "item_014", "label": "架构备忘 B", "kind": "item" }
+        ]
+      },
+      {
+        "id": "blk_001_trace",
+        "type": "tool_trace",
+        "createdAt": "2026-11-30T09:00:25.000Z",
+        "toolCalls": [
+          {
+            "id": "tc_101",
+            "tool": "search_context",
+            "scope": "cluster_002 · Agent 架构研究",
+            "resultSummary": "锁定 item_013（架构备忘 A）与 item_014（架构备忘 B）的实验指标及立场冲突。",
+            "hitCount": 2,
+            "latencyMs": 38,
+            "status": "ok"
+          },
+          {
+            "id": "tc_102",
+            "tool": "gamma_contrast_check",
+            "scope": "跨文档矛盾检视",
+            "resultSummary": "检测到 KV Cache 纯长上下文主张缺少多文档矛盾裁决机制。",
+            "hitCount": 1,
+            "latencyMs": 54,
+            "status": "warn"
+          },
+          {
+            "id": "tc_103",
+            "tool": "check_proposal_lock",
+            "scope": "状态锁合规检查",
+            "resultSummary": "确认仅生成待裁决提案，不越权修改已定案决策对象。",
+            "latencyMs": 12,
+            "status": "ok"
+          }
+        ]
+      },
+      {
+        "id": "blk_002",
+        "type": "plan",
+        "createdAt": "2026-11-30T09:01:00.000Z",
+        "companionId": "comp_tau",
+        "planTitle": "已完成冲突对照与决策提取",
+        "assistantText": "我对比了《架构备忘 A》与《架构备忘 B》的核心数据与主张：\n\n1. **全量注入的延迟与衰减**：备忘 A 的实测表明，材料超过 45 份时，单上下文窗直接注入会导致首字延迟升至 **6.8s**，且中段召回率跌至 **61%**。\n2. **纯长上下文方案的盲区**：备忘 B 虽强调 KV Cache 复用，但缺少多文档存在冲突时的显式边界与人工裁决机制。\n\n因此建议将「**分层检索 + 勾选边界**」确立为项目工程决策，并保留正反两份备忘作为实证依据。",
+        "sources": [
+          {
+            "itemId": "item_013",
+            "title": "架构备忘 A：单上下文窗全量注入的延迟实测",
+            "excerpt": "超过 45 份材料时，全量塞入单上下文首字延迟达到 6.8s，中间段落召回率掉至 61%。"
+          },
+          {
+            "itemId": "item_014",
+            "title": "架构备忘 B：完全无检索的纯长上下文主张",
+            "excerpt": "主张依靠 KV Cache 复用直接全量喂给模型，但未给出多文档存在矛盾时的裁决机制。"
+          }
+        ],
+        "steps": [
+          {
+            "id": "step_101",
+            "title": "读取两份备忘实验数据",
+            "detail": "定位到材料量级（45 份）与召回衰减阈值（61%）。",
+            "status": "done",
+            "canUndo": false
+          },
+          {
+            "id": "step_102",
+            "title": "生成结构化决策建议并交由 Ceaser 采纳",
+            "detail": "建立决策对象「采用分层检索 + 勾选边界」，附带正反双方引用。",
+            "status": "done",
+            "canUndo": true
+          },
+          {
+            "id": "step_103",
+            "title": "同步写入「Agent 架构研究」痕迹日志",
+            "detail": "记录 Ceaser 确认该决策的时间戳与依据。",
+            "status": "done",
+            "canUndo": false
+          }
+        ]
+      },
+      {
+        "id": "blk_002_cmp",
+        "type": "comparison",
+        "createdAt": "2026-11-30T09:02:00.000Z",
+        "comparison": {
+          "title": "方案对照矩阵：全量长上下文注入 vs 分层检索 + 勾选边界",
+          "subtitle": "依据 2 份实测与外部技术摘录",
+          "columns": ["纯长上下文注入（备忘 B）", "分层检索 + 勾选边界（GSC 路线）"],
+          "rows": [
+            {
+              "metric": "首字延迟（>45 份材料）",
+              "leftValue": "6.8s（窗口膨胀）",
+              "rightValue": "0.9s（边界裁剪后）",
+              "winner": "right"
+            },
+            {
+              "metric": "中段因果召回率",
+              "leftValue": "61%（存在 Lost-in-the-Middle）",
+              "rightValue": "94%（结构化对象锚定）",
+              "winner": "right"
+            },
+            {
+              "metric": "冲突结论裁决机制",
+              "leftValue": "无显式裁决，模型隐式折中",
+              "rightValue": "强制生成 Proposal 交人拍板",
+              "winner": "right"
+            },
+            {
+              "metric": "单轮零配置上手度",
+              "leftValue": "无需勾选边界",
+              "rightValue": "需显式勾选 Cluster 材料",
+              "winner": "left",
+              "note": "已在三栏左栏提供一键全选/按组勾选"
+            }
+          ],
+          "verdictSummary": "在多文档且含矛盾结论的工程协作场景中，显式边界 + 分层索引在可信度与响应速度上均显著占优。"
+        }
+      },
+      {
+        "id": "blk_002_obj",
+        "type": "object_preview",
+        "createdAt": "2026-11-30T09:03:00.000Z",
+        "objectPreview": {
+          "itemId": "item_026",
+          "kind": "decision",
+          "axis": "立场",
+          "title": "决策 · 采用「分层检索 + 勾选边界」而非全量硬塞",
+          "summary": "在材料量 > 20 份的项目中，强制由用户勾选上下文边界，并结合结构化对象索引进行可溯源引用。",
+          "relationsCount": 2,
+          "fields": [
+            { "key": "裁决人", "value": "Ceaser" },
+            { "key": "生效版本", "value": "GSC v1.0", "changed": true },
+            { "key": "否决替代项", "value": "纯长上下文无检索注入", "previous": "待定" }
+          ]
+        }
+      },
+      {
+        "id": "blk_003",
+        "type": "result",
+        "createdAt": "2026-11-30T09:15:00.000Z",
+        "resultTitle": "已采纳：决策 · 采用「分层检索 + 勾选边界」而非全量硬塞",
+        "resultDetail": "已保存为结构化决策对象，并关联「架构备忘 A」与「架构备忘 B」作为正反依据。",
+        "resultStatus": "applied",
+        "targetRoute": "/objects/item_026",
+        "sources": [
+          {
+            "itemId": "item_013",
+            "title": "架构备忘 A",
+            "excerpt": "6.8s 首字延迟与 61% 中段召回衰减数据。"
+          }
+        ],
+        "followUps": [
+          "把这条决策和 @提案驱动写回协议 一起生成交接规范",
+          "请 @Gamma 检查 45 份以下小项目的策略是否需要例外规则"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chat_002",
+    "title": "整理「智能床垫」待裁决命名与归组建议",
+    "clusterId": "cluster_001",
+    "status": "awaiting_verdict",
+    "updatedAt": "2026-11-30T10:25:00.000Z",
+    "blocks": [
+      {
+        "id": "blk_004",
+        "type": "user",
+        "createdAt": "2026-11-30T10:18:00.000Z",
+        "text": "检查 @「智能床垫」产品线 近期新增的访谈盲区和供应链表格，有哪些需要补充归组或规范命名的？",
+        "mentions": [
+          { "id": "cluster_001", "label": "「智能床垫」产品线", "kind": "cluster" }
+        ]
+      },
+      {
+        "id": "blk_004_trace",
+        "type": "tool_trace",
+        "createdAt": "2026-11-30T10:18:20.000Z",
+        "toolCalls": [
+          {
+            "id": "tc_201",
+            "tool": "read_cluster",
+            "scope": "cluster_001 · 「智能床垫」产品线",
+            "resultSummary": "读取 12 份已入库材料与 3 条未归类语音转写，检查标题规范与分组覆盖率。",
+            "hitCount": 15,
+            "latencyMs": 42,
+            "status": "ok"
+          },
+          {
+            "id": "tc_202",
+            "tool": "search_context",
+            "scope": "供应链与用户原话交叉核对",
+            "resultSummary": "提取《成本模型 v2》BOM 指标（¥2,380 / 54% 毛利）与华东梅雨季除湿盲区。",
+            "hitCount": 4,
+            "latencyMs": 31,
+            "status": "ok"
+          }
+        ]
+      },
+      {
+        "id": "blk_005",
+        "type": "plan",
+        "createdAt": "2026-11-30T10:19:00.000Z",
+        "companionId": "comp_tau",
+        "planTitle": "整理项目新增材料与命名规范（等待你的裁决）",
+        "planVersion": 2,
+        "authorizedAt": "2026-11-30T10:18:55.000Z",
+        "authorizedBy": "Ceaser",
+        "assistantText": "我已扫描「智能床垫」产品线近期的 12 份材料与未归类转写记录，重点核查了用户访谈与供应链表格，发现两处待你确认的整理建议：\n\n1. **规范核心表格命名**：《成本模型 v2》仍带有临时日期后缀，建议去掉时间戳以便团队长期检索。\n2. **补充归组与需求盲区**：第一轮访谈复盘中提到的「南方梅雨季除湿烘干需求」尚未归入核心产品分组，建议纳入本项目推理边界。\n\n以下两项改动已生成**待确认提案**，同时附带产品路线参数对比、量产前置核验清单与可交互关键信息审阅台：",
+        "sources": [
+          {
+            "itemId": "item_011",
+            "title": "第一轮访谈盲区复盘：忽略了南方梅雨季除湿需求",
+            "excerpt": "苏州和上海用户更关心被窝潮湿黏腻，回南天烘干模式才是刚需。"
+          },
+          {
+            "itemId": "item_004",
+            "title": "成本模型 v2：分体薄垫 vs 一体旗舰 BOM 测算",
+            "excerpt": "薄垫版 BOM 压至 2,380 元，零售定价 5,999 元仍保有 54% 毛利。"
+          }
+        ],
+        "steps": [
+          {
+            "id": "step_201",
+            "title": "扫描项目内 12 份材料与未归类语音转写",
+            "detail": "检索到《第一轮访谈盲区复盘》与《成本模型 v2》存在结构化优化空间。",
+            "status": "done",
+            "canUndo": false
+          },
+          {
+            "id": "step_202",
+            "title": "生成重命名与归组提案（等待人工裁决）",
+            "detail": "机器不直接修改标题与归属，以下两项建议待你逐条确认。",
+            "status": "active",
+            "canUndo": false
+          },
+          {
+            "id": "step_203",
+            "title": "根据裁决结果更新项目事实库",
+            "detail": "仅写入你点击“采用”的项目，拒绝项将记录为已跳过。",
+            "status": "pending",
+            "canUndo": false
+          }
+        ],
+        "planNodes": [
+          {
+            "id": "stage_201",
+            "phase": "Phase 1 · 扫描与边界",
+            "kind": "collect",
+            "name": "扫描 12 份材料与未归类转写",
+            "steps": [
+              "锁定「智能床垫」产品线已勾选材料与未归类语音转写",
+              "定位《成本模型 v2》临时后缀与《第一轮访谈盲区复盘》"
+            ],
+            "assumption": "假设当前已勾选的 12 份材料可代表首代薄垫的核心研发与试销依据。",
+            "acceptance": "返回可溯源出处索引，且不读取未授权私有域条目。",
+            "acceptanceChecked": true,
+            "status": "done",
+            "reversible": true,
+            "checkpointId": "cp_seed_201"
+          },
+          {
+            "id": "stage_202",
+            "phase": "Phase 2 · 审阅与对照",
+            "kind": "synthesize",
+            "name": "关键指标与路线参数审阅",
+            "steps": [
+              "对照分体薄垫（BOM ¥2,380）与一体旗舰（BOM ¥5,640）履约成本",
+              "通过下方 table.review 原地校验或改写核心参数并回流计划"
+            ],
+            "assumption": "假设首代优先锁定 5,999 元分体薄垫路线，且南方回南天烘干模式为必要卖点。",
+            "acceptance": "完成关键字段人工复核，若推翻前提可直接在节点内批注改写。",
+            "acceptanceChecked": false,
+            "status": "awaiting_user",
+            "reversible": true
+          },
+          {
+            "id": "stage_203",
+            "phase": "Phase 3 · 写前确认",
+            "kind": "confirm",
+            "name": "写前 Diff 确认与归档裁决",
+            "steps": [
+              "展示重命名与归组提案的写入前后 Diff，勾选确认后提交裁决"
+            ],
+            "assumption": "修改已归档条目名称与 Cluster 边界属于不可逆写回闸门，必须经人工显式确认。",
+            "acceptance": "完成 confirm.write 确认或逐条点击提案「采用 / 不用」。",
+            "acceptanceChecked": false,
+            "status": "pending",
+            "reversible": false
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "cp_seed_201",
+            "chatId": "chat_002",
+            "planBlockId": "blk_005",
+            "stageId": "stage_201",
+            "stageName": "扫描 12 份材料与未归类转写",
+            "stateHash": "4a9c2f10",
+            "reversible": true,
+            "label": "阶段 1 完成快照",
+            "createdAt": "2026-11-30T10:19:00.000Z",
+            "snapshot": {
+              "planVersion": 2,
+              "planTitle": "整理项目新增材料与命名规范（等待你的裁决）",
+              "chatStatus": "awaiting_verdict",
+              "uiSpecs": {},
+              "planNodes": [
+                {
+                  "id": "stage_201",
+                  "phase": "Phase 1 · 扫描与边界",
+                  "kind": "collect",
+                  "name": "扫描 12 份材料与未归类转写",
+                  "steps": [
+                    "锁定「智能床垫」产品线已勾选材料与未归类语音转写",
+                    "定位《成本模型 v2》临时后缀与《第一轮访谈盲区复盘》"
+                  ],
+                  "assumption": "假设当前已勾选的 12 份材料可代表首代薄垫的核心研发与试销依据。",
+                  "acceptance": "返回可溯源出处索引，且不读取未授权私有域条目。",
+                  "acceptanceChecked": true,
+                  "status": "done",
+                  "reversible": true,
+                  "checkpointId": "cp_seed_201"
+                },
+                {
+                  "id": "stage_202",
+                  "phase": "Phase 2 · 审阅与对照",
+                  "kind": "synthesize",
+                  "name": "关键指标与路线参数审阅",
+                  "steps": [
+                    "对照分体薄垫（BOM ¥2,380）与一体旗舰（BOM ¥5,640）履约成本",
+                    "通过下方 table.review 原地校验或改写核心参数并回流计划"
+                  ],
+                  "assumption": "假设首代优先锁定 5,999 元分体薄垫路线，且南方回南天烘干模式为必要卖点。",
+                  "acceptance": "完成关键字段人工复核，若推翻前提可直接在节点内批注改写。",
+                  "acceptanceChecked": false,
+                  "status": "awaiting_user",
+                  "reversible": true
+                },
+                {
+                  "id": "stage_203",
+                  "phase": "Phase 3 · 写前确认",
+                  "kind": "confirm",
+                  "name": "写前 Diff 确认与归档裁决",
+                  "steps": [
+                    "展示重命名与归组提案的写入前后 Diff，勾选确认后提交裁决"
+                  ],
+                  "assumption": "修改已归档条目名称与 Cluster 边界属于不可逆写回闸门，必须经人工显式确认。",
+                  "acceptance": "完成 confirm.write 确认或逐条点击提案「采用 / 不用」。",
+                  "acceptanceChecked": false,
+                  "status": "pending",
+                  "reversible": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "blk_005_cmp",
+        "type": "comparison",
+        "createdAt": "2026-11-30T10:19:20.000Z",
+        "comparison": {
+          "title": "供应链与渠道对照：分体控温薄垫 vs 一体旗舰床",
+          "subtitle": "源自《成本模型 v2》与《杭州试销复盘》",
+          "columns": ["分体薄垫（优先路线）", "一体旗舰床（搁置备用）"],
+          "rows": [
+            {
+              "metric": "单台 BOM 成本",
+              "leftValue": "¥2,380（含主机）",
+              "rightValue": "¥5,640（含基座）",
+              "winner": "left"
+            },
+            {
+              "metric": "单台履约物流",
+              "leftValue": "0.14m³ · ¥68 快递直发",
+              "rightValue": "¥620 干线家具上门",
+              "winner": "left"
+            },
+            {
+              "metric": "定价与渠道返佣空间",
+              "leftValue": "¥5,999 · 54% 毛利 / 28% 返佣",
+              "rightValue": "¥14,999 · 门店预算受阻",
+              "winner": "left"
+            },
+            {
+              "metric": "杭州实证转化率",
+              "leftValue": "19.4%（3 分钟体验台）",
+              "rightValue": "6.2%（静态参数陈列）",
+              "winner": "left"
+            }
+          ]
+        }
+      },
+      {
+        "id": "blk_005_uiflow",
+        "type": "uiflow",
+        "createdAt": "2026-11-30T10:19:30.000Z",
+        "uiEvents": [],
+        "uiFlow": {
+          "id": "uiflow_seed_202",
+          "specVersion": "ui-v1",
+          "catalogVersion": "cat-2026-12",
+          "title": "智能床垫 · 关键信息审阅与写前确认台",
+          "stageId": "stage_202",
+          "status": "active",
+          "degraded": false,
+          "degradeReasons": [],
+          "nodes": [
+            {
+              "key": "review_mattress_facts",
+              "intent": "review",
+              "component": "table.review",
+              "props": {
+                "rows": [
+                  {
+                    "key": "bom_target",
+                    "label": "首代 BOM 目标",
+                    "value": "¥2,380（分体薄垫 + 静音主机）",
+                    "previous": "¥2,650（初版测算）",
+                    "editable": true
+                  },
+                  {
+                    "key": "key_blindspot",
+                    "label": "新增核心场景",
+                    "value": "华东梅雨季 45 分钟速干烘干模式",
+                    "editable": true
+                  },
+                  {
+                    "key": "doc_rename",
+                    "label": "规范命名草案",
+                    "value": "成本模型 v2：分体薄垫 vs 一体旗舰 BOM 测算",
+                    "previous": "cost_model_v2_202611.xlsx",
+                    "editable": true
+                  }
+                ]
+              }
+            },
+            {
+              "key": "choose_route_priority",
+              "intent": "choose",
+              "component": "choice.single",
+              "props": {
+                "options": [
+                  {
+                    "id": "route_split_pad",
+                    "label": "锁定分体薄垫优先推进",
+                    "detail": "54% 毛利 · 快递直发 · 杭州实证 19.4% 转化"
+                  },
+                  {
+                    "id": "route_dual_track",
+                    "label": "保留一体床季度重估窗口",
+                    "detail": "暂不否定高价线，待二线门店数据补齐"
+                  }
+                ],
+                "selectedIds": ["route_split_pad"]
+              }
+            },
+            {
+              "key": "refs_mattress",
+              "intent": "reference",
+              "component": "chips.refs",
+              "props": {
+                "itemIds": ["item_011", "item_004"]
+              }
+            },
+            {
+              "key": "confirm_mattress_write",
+              "intent": "confirm",
+              "component": "confirm.write",
+              "props": {
+                "diffSummary": "确认上方参数审阅与路线选择后，将按 GSC 状态锁生成结构化写入提案并同步完成第 2 阶段。",
+                "proposals": [
+                  {
+                    "kind": "meta_rename",
+                    "arg": "item_004",
+                    "label": "规范《成本模型 v2》长期检索命名",
+                    "before": "cost_model_v2_202611.xlsx",
+                    "after": "成本模型 v2：分体薄垫 vs 一体旗舰 BOM 测算"
+                  },
+                  {
+                    "kind": "cluster_group",
+                    "arg": "item_011",
+                    "label": "将「梅雨季除湿需求」归入产品核心推理边界",
+                    "after": "cluster_001 · 核心产品分组"
+                  }
+                ],
+                "acknowledged": false,
+                "reversible": true,
+                "submitted": false
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "blk_005_chk",
+        "type": "checklist",
+        "createdAt": "2026-11-30T10:19:40.000Z",
+        "checklist": {
+          "title": "华东梅雨季与试销推进 · 人工核验清单",
+          "subtitle": "点击勾选核验项（状态实时保存在对话中）",
+          "items": [
+            {
+              "id": "chk_201",
+              "label": "确认回南天 45 分钟速干烘干档位功耗标定",
+              "detail": "需与硬件团队对齐主机加热功耗与噪音上限（≤26dB）。",
+              "checked": true,
+              "priority": "required"
+            },
+            {
+              "id": "chk_202",
+              "label": "随箱附带 5 年漏水赔付卡与 TPU 切片样本",
+              "detail": "直接回应 27% 用户对“泡坏实木地板”的售后担忧。",
+              "checked": false,
+              "priority": "required"
+            },
+            {
+              "id": "chk_203",
+              "label": "补充成都/广州渠道商对陈列体验台预算的回访",
+              "detail": "验证 19.4% 试销转化率在华东之外地区的迁移性。",
+              "checked": false,
+              "priority": "recommended"
+            }
+          ]
+        }
+      },
+      {
+        "id": "blk_006",
+        "type": "proposal",
+        "createdAt": "2026-11-30T10:20:00.000Z",
+        "proposalId": "prop_007",
+        "sources": [
+          {
+            "itemId": "item_004",
+            "title": "成本模型 v2：分体薄垫 vs 一体旗舰 BOM 测算",
+            "excerpt": "原表格文件名包含 202611 时间戳后缀。"
+          }
+        ]
+      },
+      {
+        "id": "blk_007",
+        "type": "proposal",
+        "createdAt": "2026-11-30T10:21:00.000Z",
+        "proposalId": "prop_001",
+        "sources": [
+          {
+            "itemId": "item_011",
+            "title": "第一轮访谈盲区复盘：忽略了南方梅雨季除湿需求",
+            "excerpt": "第一版宣传语全是冬季暖被，到华东一聊才发现回南天烘干模式才是刚需。"
+          }
+        ],
+        "followUps": [
+          "把华东梅雨季除湿需求单独提炼成一条「假设」对象",
+          "导出 @「智能床垫」产品线 的跨端交接 Context Passport"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chat_003",
+    "title": "跨端交接：智能床垫上下文护照（Context Passport）",
+    "clusterId": "cluster_001",
+    "status": "completed",
+    "updatedAt": "2026-11-30T11:05:00.000Z",
+    "blocks": [
+      {
+        "id": "blk_301",
+        "type": "user",
+        "createdAt": "2026-11-30T11:00:00.000Z",
+        "text": "帮我把 @「智能床垫」产品线 的已定决策、红线约束和未答能力问题打包成一份可交接给外部设计 Agent 的 Context Passport。",
+        "mentions": [
+          { "id": "cluster_001", "label": "「智能床垫」产品线", "kind": "cluster" }
+        ]
+      },
+      {
+        "id": "blk_301_trace",
+        "type": "tool_trace",
+        "createdAt": "2026-11-30T11:00:25.000Z",
+        "toolCalls": [
+          {
+            "id": "tc_301",
+            "tool": "export_passport",
+            "scope": "cluster_001 + Personal Model 偏好红线",
+            "resultSummary": "已过滤 2 条未裁决草稿，仅封装 12 份已确认实证与 3 条硬约束。",
+            "hitCount": 12,
+            "latencyMs": 47,
+            "status": "ok"
+          },
+          {
+            "id": "tc_302",
+            "tool": "read_personal_model",
+            "scope": "Ceaser 协作偏好与边界规则",
+            "resultSummary": "注入「无屏物理旋钮」「禁止睡前评分焦虑」两项产品判断偏好。",
+            "hitCount": 2,
+            "latencyMs": 19,
+            "status": "ok"
+          }
+        ]
+      },
+      {
+        "id": "blk_302",
+        "type": "plan",
+        "createdAt": "2026-11-30T11:01:00.000Z",
+        "companionId": "comp_tau",
+        "planTitle": "已完成交接包封装（仅含已确认事实与硬约束）",
+        "assistantText": "我已经为 **「智能床垫」产品线** 封装好标准 Context Passport 交接清单，外部设计/渠道 Agent 接手时将严格遵循以下边界：\n\n1. **锁定产品基线**：首代只做 **5,999 元分体控温薄垫**（BOM ¥2,380 / 噪音 ≤26dB），禁止再推翻重回 14,999 元一体床路线。\n2. **明确交互红线**：床头控制已收敛为 **无屏阻尼双旋钮 + 1500K 极暗微光**，App 内禁止恢复睡眠总分打分制。\n3. **待接手者补齐**：优先交付 1.5㎡ 旧床叠加体验台物料，以及 5 年漏水赔付卡随箱视觉规范。",
+        "sources": [
+          {
+            "itemId": "item_027",
+            "title": "决策 · 首代主打「分体式控温薄垫」切入旧床存量",
+            "excerpt": "放弃首发 14,999 元一体床，集中供应链资源先打磨 5,999 元分体薄垫版本。"
+          },
+          {
+            "itemId": "item_006",
+            "title": "设计稿评审意见：主控器盲操旋钮与夜间微光",
+            "excerpt": "两代被否决后，统一收敛到无屏物理旋钮 + 1500K 极暗刻度光。"
+          }
+        ],
+        "steps": [
+          {
+            "id": "step_301",
+            "title": "过滤未裁决提案，锁定已确认事实",
+            "detail": "排除尚在等待裁决的命名建议，保证交接基线零污染。",
+            "status": "done",
+            "canUndo": false
+          },
+          {
+            "id": "step_302",
+            "title": "合成 Context Passport 交付规范卡片",
+            "detail": "可直接一键复制给 Cursor / Claude Code，或点击按钮沉淀为原始材料。",
+            "status": "done",
+            "canUndo": false
+          }
+        ]
+      },
+      {
+        "id": "blk_303_art",
+        "type": "artifact",
+        "createdAt": "2026-11-30T11:02:00.000Z",
+        "artifact": {
+          "title": "Smart-Mattress · Context Passport 交接基线",
+          "format": "markdown",
+          "filename": "smart-mattress-passport.md",
+          "body": "# Context Passport: 「智能床垫」产品线 (v1.0)\n\n## 1. 已锁定路线与经济模型\n- 首代形态：分体式控温薄垫 + 快拆静音水冷主机（≤26dB）\n- 成本与定价：BOM ¥2,380 / 零售 ¥5,999 / 线下返佣空间 28%\n- 已否决路线：¥14,999 旗舰一体床（74% 用户不愿弃用现有实木床架）\n\n## 2. 工业设计与交互不可违背红线\n- 主控器：无屏机械阻尼双旋钮 + 1500K 极暗刻度光（禁止电容触控屏）\n- 软件报告：仅展示夜间温度曲线与起夜次数，严禁出现“睡眠总分”焦虑评分\n\n## 3. 待接手 Agent 补齐阻塞项\n- [ ] 1.5㎡ 门店“不换床 3 分钟降温体验台”陈列图纸（目标转化率 ≥19%）\n- [ ] 随箱 5 年漏水赔付卡 & 双层热熔 TPU 切片样本包装设计"
+        }
+      },
+      {
+        "id": "blk_304_chk",
+        "type": "checklist",
+        "createdAt": "2026-11-30T11:03:00.000Z",
+        "checklist": {
+          "title": "外部 Agent 接手前确认清单",
+          "items": [
+            {
+              "id": "chk_301",
+              "label": "只读开放已确认事实与决策对象（隐藏 Pending 提案）",
+              "checked": true,
+              "priority": "required"
+            },
+            {
+              "id": "chk_302",
+              "label": "保留《杭州试销复盘》与《TPU 耐压测试》作为核心佐证链接",
+              "checked": true,
+              "priority": "recommended"
+            }
+          ]
+        },
+        "followUps": [
+          "把这份 Passport 的目标受众切换到「供应链与模具厂」再压缩一版",
+          "针对 @假设 · 随箱附带 5 年漏水赔付卡 生成线上 A/B 实验方案"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,194 @@
+[
+  {
+    "id": "prop_001",
+    "type": "group",
+    "typeLabel": "归组",
+    "title": "将「第一轮访谈盲区复盘」归入「智能床垫」并关联华东渠道问题",
+    "reason": "该转写记录直接解释了华东用户对除湿烘干的刚需，补充了首轮北京样本的偏差。",
+    "impactScope": "影响项目「智能床垫」产品线 · 材料计数 +1",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_011",
+    "proposedValue": "cluster_001",
+    "status": "pending",
+    "createdAt": "2026-11-30T10:20:00.000Z"
+  },
+  {
+    "id": "prop_002",
+    "type": "group",
+    "typeLabel": "归组",
+    "title": "将「架构备忘 B」标记为「Agent 架构研究」中的冲突对照组",
+    "reason": "原文主张纯长上下文无检索，与项目内《架构备忘 A》实测结果直接冲突，需要并置对比。",
+    "impactScope": "影响项目「Agent 架构研究」 · 对立视角标注",
+    "targetClusterId": "cluster_002",
+    "targetItemId": "item_014",
+    "proposedValue": "cluster_002",
+    "status": "pending",
+    "createdAt": "2026-11-30T09:40:00.000Z"
+  },
+  {
+    "id": "prop_003",
+    "type": "group",
+    "typeLabel": "归组",
+    "title": "把「用户对“可见过程”的信任度盲测」引入「Novbee 项目」",
+    "reason": "盲测结论直接支撑 Novbee 三栏右侧“提案与痕迹”模块的交互合理性。",
+    "impactScope": "影响项目「Novbee 项目」 · 新增关联材料 1 份",
+    "targetClusterId": "cluster_004",
+    "targetItemId": "item_018",
+    "proposedValue": "cluster_004",
+    "status": "pending",
+    "createdAt": "2026-11-30T09:00:00.000Z"
+  },
+  {
+    "id": "prop_004",
+    "type": "group",
+    "typeLabel": "归组",
+    "title": "将「概念 · 提案状态锁」关联到「个人知识工作流」",
+    "reason": "可作为个人工作流防止自动摘要污染主笔记库的基础约束。",
+    "impactScope": "影响项目「个人知识工作流」 · 打破空项目状态",
+    "targetClusterId": "cluster_003",
+    "targetItemId": "item_025",
+    "proposedValue": "cluster_003",
+    "status": "pending",
+    "createdAt": "2026-11-30T08:30:00.000Z"
+  },
+  {
+    "id": "prop_005",
+    "type": "group",
+    "typeLabel": "归组",
+    "title": "将「假设 · 5 年漏水赔付卡」挂载至「智能床垫」风险对照表",
+    "reason": "与《TPU 疲劳测试》及《原话摘录》形成售后闭环。",
+    "impactScope": "影响项目「智能床垫」产品线 · 关联结构化假设",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_028",
+    "proposedValue": "cluster_001",
+    "status": "pending",
+    "createdAt": "2026-11-30T08:15:00.000Z"
+  },
+  {
+    "id": "prop_006",
+    "type": "rename",
+    "typeLabel": "改名",
+    "title": "将「产品方向争议」规范命名为「薄垫与一体床路线取舍会议」",
+    "reason": "当前标题过于宽泛，新命名包含具体产品线与议题，便于跨项目检索。",
+    "impactScope": "仅更新条目显示标题，不改变原始引用 ID",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_002",
+    "proposedValue": "薄垫与一体床路线取舍会议",
+    "status": "pending",
+    "createdAt": "2026-11-30T10:05:00.000Z"
+  },
+  {
+    "id": "prop_007",
+    "type": "rename",
+    "typeLabel": "改名",
+    "title": "将「成本模型 v2：分体薄垫 vs 一体旗舰 BOM 测算」改名为「表格_供应链_202611_最终版」",
+    "reason": "机器按文件名时间戳模式自动生成（低置信度：丢失了核心业务语义）。",
+    "impactScope": "影响条目 item_004 的可读标题（建议拒绝以保留业务语义）",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_004",
+    "proposedValue": "表格_供应链_202611_最终版",
+    "status": "pending",
+    "qualityNote": "low_confidence",
+    "createdAt": "2026-11-30T09:55:00.000Z"
+  },
+  {
+    "id": "prop_008",
+    "type": "tag",
+    "typeLabel": "标签",
+    "title": "为「概念 · 置换沉没成本」补充标签「首单转化决定因素」",
+    "reason": "杭州试销数据与三轮访谈均验证该概念直接左右首单成交率。",
+    "impactScope": "更新对象 item_024 的字段与标签集合",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_024",
+    "fieldKey": "现象占比",
+    "proposedValue": "首单转化决定因素",
+    "status": "pending",
+    "createdAt": "2026-11-30T09:20:00.000Z"
+  },
+  {
+    "id": "prop_009",
+    "type": "tag",
+    "typeLabel": "标签",
+    "title": "为「决策 · 分层检索 + 勾选边界」补充字段「前置条件：材料 > 20 份」",
+    "reason": "在 Objects 对象详情中显式标出触发边界机制的材料规模阈值。",
+    "impactScope": "更新对象 item_026 的字段「生效版本」",
+    "targetClusterId": "cluster_002",
+    "targetItemId": "item_026",
+    "fieldKey": "前置条件",
+    "proposedValue": "材料 > 20 份时强制启用勾选边界",
+    "status": "pending",
+    "createdAt": "2026-11-30T08:50:00.000Z"
+  },
+  {
+    "id": "prop_010",
+    "type": "definition",
+    "typeLabel": "项目定义",
+    "title": "更新「Agent 架构研究」项目定义草案（纳入多视角冲突裁决）",
+    "reason": "近期新增了博客冲突观点与状态锁事故复盘，建议在项目一句话定义中补全裁决维度。",
+    "impactScope": "更新项目「Agent 架构研究」定义并补齐 3 条能力问题",
+    "targetClusterId": "cluster_002",
+    "proposedValue": "比对长上下文注入与显式边界检索的实测边界，以提案状态锁与可逆撤销机制约束多 Agent 协同写回。",
+    "proposedQuestions": [
+      {
+        "id": "cq_004",
+        "axis": "信息",
+        "prompt": "单上下文全量注入在什么材料量级出现召回退化？",
+        "supportingItemIds": ["item_013"]
+      },
+      {
+        "id": "cq_005",
+        "axis": "轨迹",
+        "prompt": "上次多 Agent 幻觉事故如何靠状态锁根治？",
+        "supportingItemIds": ["item_016"]
+      },
+      {
+        "id": "cq_006",
+        "axis": "立场",
+        "prompt": "面对冲突材料时，工作台如何呈现分歧而非强行合并？",
+        "supportingItemIds": ["item_014", "item_015"]
+      }
+    ],
+    "status": "pending",
+    "createdAt": "2026-11-30T10:12:00.000Z"
+  },
+  {
+    "id": "prop_011",
+    "type": "portrait",
+    "typeLabel": "画像准则",
+    "title": "沉淀协作红线：回答优先呈现原始依据与出处，未证实猜测必须标为待裁决",
+    "reason": "近 3 次架构复盘均因 AI 隐式补全导致核验成本上升，建议固化为全局对话红线。",
+    "impactScope": "写入「用户画像 · AI 协作边界」并在导出个人名片时置顶生效",
+    "targetClusterId": "cluster_002",
+    "targetItemId": "item_016",
+    "proposedValue": "回答优先呈现原始依据与出处，未证实猜测必须标为待裁决",
+    "proposedPortrait": {
+      "clusterLabel": "「Agent 架构研究」",
+      "assertion": "回答优先呈现原始依据与出处，未证实猜测必须标为待裁决",
+      "kind": "rule",
+      "axis": "立场",
+      "evidenceItemId": "item_016"
+    },
+    "status": "pending",
+    "createdAt": "2026-11-30T10:25:00.000Z"
+  },
+  {
+    "id": "prop_012",
+    "type": "portrait",
+    "typeLabel": "画像断言",
+    "title": "提炼认知偏好：线下渠道选品先看 5 分钟无感体验与退货率边界，不追参数噱头",
+    "reason": "结合华东渠道访谈与杭州试销复盘提取出稳定的硬件评估立场，已关联实证原文。",
+    "impactScope": "写入「用户画像 · 智能床垫产品线」已验证断言",
+    "targetClusterId": "cluster_001",
+    "targetItemId": "item_011",
+    "proposedValue": "渠道选品先看 5 分钟无感体验与退货率边界，不追短期参数噱头",
+    "proposedPortrait": {
+      "clusterLabel": "「智能床垫」产品线",
+      "assertion": "渠道选品先看 5 分钟无感体验与退货率边界，不追短期参数噱头",
+      "kind": "trait",
+      "axis": "方向",
+      "evidenceItemId": "item_011"
+    },
+    "status": "pending",
+    "createdAt": "2026-11-30T10:28:00.000Z"
+  }
+]

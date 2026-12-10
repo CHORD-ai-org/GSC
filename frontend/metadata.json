@@ -1,0 +1,6 @@
+{
+  "name": "GSC — Global Shared Context",
+  "description": "把零散材料整理成可执行项目上下文的信息工作台：机器只提议，人裁决后才成为事实。",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

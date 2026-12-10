@@ -1,0 +1,194 @@
+[
+  {
+    "id": "evt_001",
+    "clusterId": "cluster_001",
+    "itemId": "item_001",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 把「访谈记录 · 第三轮」收进了「智能床垫」产品线",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-30T10:45:00.000Z"
+  },
+  {
+    "id": "evt_002",
+    "clusterId": "cluster_001",
+    "itemId": "item_027",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 采纳了决策「首代主打分体式控温薄垫」并导出交接文档",
+    "sourceIcon": "decision",
+    "createdAt": "2026-11-30T10:30:00.000Z"
+  },
+  {
+    "id": "evt_003",
+    "clusterId": "cluster_001",
+    "itemId": "item_007",
+    "actorId": "user_chord",
+    "actorName": "CHORD",
+    "narrative": "CHORD 上传了「杭州两家买手店首月转化数据」",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-30T08:05:00.000Z"
+  },
+  {
+    "id": "evt_004",
+    "clusterId": "cluster_001",
+    "itemId": "item_006",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 将「设计稿评审意见」挂载到能力问题 #2",
+    "sourceIcon": "conversation",
+    "createdAt": "2026-11-29T18:10:00.000Z"
+  },
+  {
+    "id": "evt_005",
+    "clusterId": "cluster_002",
+    "itemId": "item_013",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 勾选了 3 份核心备忘作为「Agent 架构研究」上下文边界",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-30T09:10:00.000Z"
+  },
+  {
+    "id": "evt_006",
+    "clusterId": "cluster_002",
+    "itemId": "item_026",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 确认决策「采用分层检索 + 勾选边界」",
+    "sourceIcon": "decision",
+    "createdAt": "2026-11-30T08:40:00.000Z"
+  },
+  {
+    "id": "evt_007",
+    "clusterId": "cluster_002",
+    "itemId": "item_016",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 补充了「Multi-Agent 幻觉传播案例」复盘对话",
+    "sourceIcon": "conversation",
+    "createdAt": "2026-11-28T17:00:00.000Z"
+  },
+  {
+    "id": "evt_008",
+    "clusterId": "cluster_002",
+    "itemId": "item_018",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 同步了可用性测试记录「可见过程信任度盲测」",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-29T12:15:00.000Z"
+  },
+  {
+    "id": "evt_009",
+    "clusterId": "cluster_003",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 新建了项目「个人知识工作流」并写下一句话定义",
+    "sourceIcon": "concept",
+    "createdAt": "2026-11-28T18:00:00.000Z"
+  },
+  {
+    "id": "evt_010",
+    "clusterId": "cluster_003",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 清空了旧版临时书签以保持零污染起点",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-28T18:15:00.000Z"
+  },
+  {
+    "id": "evt_011",
+    "clusterId": "cluster_003",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 浏览了「个人知识工作流」并建议引入提案状态锁概念",
+    "sourceIcon": "concept",
+    "createdAt": "2026-11-29T10:30:00.000Z"
+  },
+  {
+    "id": "evt_012",
+    "clusterId": "cluster_003",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 将项目权限保持为私有待整理状态",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-29T15:00:00.000Z"
+  },
+  {
+    "id": "evt_013",
+    "clusterId": "cluster_004",
+    "itemId": "item_019",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 归档了「Novbee 桌面端同步协议」",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-30T05:40:00.000Z"
+  },
+  {
+    "id": "evt_014",
+    "clusterId": "cluster_004",
+    "itemId": "item_020",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 提交了三栏与双栏信息密度评审结论",
+    "sourceIcon": "conversation",
+    "createdAt": "2026-11-29T17:10:00.000Z"
+  },
+  {
+    "id": "evt_015",
+    "clusterId": "cluster_004",
+    "itemId": "item_021",
+    "actorId": "user_chord",
+    "actorName": "CHORD",
+    "narrative": "CHORD 复核了外部协作者只读权限边界",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-28T13:50:00.000Z"
+  },
+  {
+    "id": "evt_016",
+    "clusterId": "cluster_004",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 开放了「Novbee 项目」团队共享视图",
+    "sourceIcon": "decision",
+    "createdAt": "2026-11-28T10:20:00.000Z"
+  },
+  {
+    "id": "evt_017",
+    "clusterId": "cluster_005",
+    "itemId": "item_022",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 导入了《信息架构与人机共治》六周公开课草案",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-29T14:25:00.000Z"
+  },
+  {
+    "id": "evt_018",
+    "clusterId": "cluster_005",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 审阅了第 4 周“人机权责边界”章节大纲",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-29T16:40:00.000Z"
+  },
+  {
+    "id": "evt_019",
+    "clusterId": "cluster_005",
+    "actorId": "user_ceaser",
+    "actorName": "Ceaser",
+    "narrative": "Ceaser 将课程材料归入「课程大纲」项目",
+    "sourceIcon": "document",
+    "createdAt": "2026-11-29T17:00:00.000Z"
+  },
+  {
+    "id": "evt_020",
+    "clusterId": "cluster_005",
+    "actorId": "user_moelink",
+    "actorName": "Moelink",
+    "narrative": "Moelink 标记当前项目尚缺配套教学案例材料",
+    "sourceIcon": "cq",
+    "createdAt": "2026-11-30T07:20:00.000Z"
+  }
+]

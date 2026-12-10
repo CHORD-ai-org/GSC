@@ -41,8 +41,14 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
   automations/billing/connectors/tokens/trash/search/watch 等）；缺口集中在少数前端独有能力
   （用户自定义 webhook、CLI 配对、扩展运行时、`Cluster.homeStyle`、三档模型路由）与旧前端回归项
   （News 面板 / foragents / 注册回执 / ActivityMap / Canvas 树 / SemTag）。
-- **未做**：任何实现代码、依赖变更、前端入库。等待 Q1–Q7 确认后进入 FI-0。
-- **验证**：文档落盘；`git status` 显示新增 docs 与计划文件；未运行构建（无代码改动）。
+- **FI-0 已执行（D-158）**：创始人确认 Q1 并存迁移 / Q2 后端唯一事实源 / Q3 放行 Tailwind+motion 并
+  移除 genai。新前端导入 `frontend/`（173 文件，排 `node_modules`/`dist`）；删 `@google/genai`/`express`/
+  `@types/express`/`esbuild` 残留；`frontend/vite.config.ts` 加 `/api→8788` 代理；根 ESLint 忽略
+  `frontend/**`；产出 `FRONTEND_RECONCILIATION.md`。
+- **验证（FI-0）**：新前端 `npm install`（63 包）· `npm run lint`(tsc) **0 错** · `npm run build` 成功
+  （1767 模块）；根 `npm run check`(tsc) **0 错**；根 `npm run lint` 报 **3 个既有错误**
+  （`server/repo/automations.ts`、`server/repo/search.ts`、`scripts/check-deploy.mjs`，非本次改动，记 KNOWN_ISSUES）。
+- **下一步**：FI-2 数据桥（`store` → 真实 `/api/*`，先通 items/clusters/proposals/contexts/events）。
 
 ## 1. Current phase
 

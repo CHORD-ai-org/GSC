@@ -1,0 +1,29 @@
+[
+  {
+    "id": "user_ceaser",
+    "name": "Ceaser",
+    "role": "owner",
+    "roleLabel": "所有者",
+    "initial": "C",
+    "color": "#111111",
+    "bio": "产品与架构负责人，关注硬件定义取舍与多 Agent 上下文协议。"
+  },
+  {
+    "id": "user_moelink",
+    "name": "Moelink",
+    "role": "editor",
+    "roleLabel": "协作者",
+    "initial": "M",
+    "color": "#4A5568",
+    "bio": "用户研究与交互设计协作者，负责访谈归纳与方案评审。"
+  },
+  {
+    "id": "user_chord",
+    "name": "CHORD",
+    "role": "viewer",
+    "roleLabel": "只读",
+    "initial": "H",
+    "color": "#718096",
+    "bio": "渠道与硬件供应链顾问，查看决策依据与交付物。"
+  }
+]

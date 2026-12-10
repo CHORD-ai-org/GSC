@@ -1,0 +1,206 @@
+[
+  {
+    "id": "cluster_001",
+    "name": "「智能床垫」产品线",
+    "definition": "把三轮用户访谈与成本模型整理成可执行的取舍：先做哪一档、放弃什么、用什么证据说服渠道。",
+    "symbol": "mattress",
+    "tintHex": "#F5F2EE",
+    "darkTintHex": "#201E1B",
+    "members": [
+      { "userId": "user_ceaser", "role": "owner" },
+      { "userId": "user_moelink", "role": "editor" },
+      { "userId": "user_chord", "role": "viewer" }
+    ],
+    "itemIds": [
+      "item_001", "item_002", "item_003", "item_004",
+      "item_005", "item_006", "item_007", "item_008",
+      "item_009", "item_010", "item_011", "item_012"
+    ],
+    "selectedSourceIds": ["item_001", "item_002", "item_004", "item_007"],
+    "needsRecompute": false,
+    "questions": [
+      {
+        "id": "cq_001",
+        "axis": "信息",
+        "prompt": "用户说“贵”时，具体贵在哪一层？",
+        "supportingItemIds": ["item_001", "item_005"],
+        "answerSummary": "42% 来自“不想扔掉原有床架”的置换沉没成本，27% 来自漏水焦虑。"
+      },
+      {
+        "id": "cq_002",
+        "axis": "轨迹",
+        "prompt": "两个被否决的版本因为什么被否决？",
+        "supportingItemIds": ["item_006"],
+        "answerSummary": "v1.0 纯 App 控制难被长辈盲操；v1.2 电容屏暗室反光与误触率达 35%。"
+      },
+      {
+        "id": "cq_003",
+        "axis": "立场",
+        "prompt": "如果只能保一条证据说明值得做，是哪条？",
+        "supportingItemIds": [],
+        "answerSummary": ""
+      }
+    ],
+    "sharedPublic": true,
+    "lastTouchedAt": "2026-11-30T10:45:00.000Z",
+    "homeStyle": {
+      "preset": "editorial",
+      "density": "airy",
+      "accent": "amber",
+      "sectionOrder": ["brief", "actions", "consensus", "pulse"],
+      "heroNote": "三轮访谈与成本模型已基本收敛：聚焦“降低置换沉没成本”，当前还差一条说服线下渠道的核心实证。",
+      "styledBy": "Tau"
+    }
+  },
+  {
+    "id": "cluster_002",
+    "name": "「Agent 架构研究」",
+    "definition": "跨文档比对长上下文与显式边界检索的优劣，沉淀提案状态锁与可逆写回工程协议。",
+    "symbol": "agent",
+    "tintHex": "#F1F3F5",
+    "darkTintHex": "#1C1F22",
+    "members": [
+      { "userId": "user_ceaser", "role": "owner" },
+      { "userId": "user_moelink", "role": "editor" }
+    ],
+    "itemIds": ["item_013", "item_014", "item_015", "item_016", "item_017", "item_018"],
+    "selectedSourceIds": ["item_013", "item_014", "item_015"],
+    "needsRecompute": false,
+    "questions": [
+      {
+        "id": "cq_004",
+        "axis": "信息",
+        "prompt": "单上下文全量注入在什么材料量级出现召回退化？",
+        "supportingItemIds": ["item_013"],
+        "answerSummary": "超过 45 份材料后中段召回跌至 61%，首字延迟升至 6.8 秒。"
+      },
+      {
+        "id": "cq_005",
+        "axis": "轨迹",
+        "prompt": "上次多 Agent 幻觉事故如何靠状态锁根治？",
+        "supportingItemIds": ["item_016"],
+        "answerSummary": "禁止未裁决的提案被下游 Planner 当作已生效事实读取。"
+      },
+      {
+        "id": "cq_006",
+        "axis": "立场",
+        "prompt": "面对冲突材料时，工作台应如何呈现分歧而非强行合并？",
+        "supportingItemIds": [],
+        "answerSummary": ""
+      }
+    ],
+    "sharedPublic": false,
+    "lastTouchedAt": "2026-11-30T09:10:00.000Z",
+    "homeStyle": {
+      "preset": "blueprint",
+      "density": "compact",
+      "accent": "indigo",
+      "sectionOrder": ["brief", "consensus", "actions", "pulse"],
+      "heroNote": "工程实测已定位 45 份材料后的召回拐点，提案状态锁协议已定案，待补齐“冲突材料双视角呈现”准则。",
+      "styledBy": "Tau"
+    }
+  },
+  {
+    "id": "cluster_003",
+    "name": "「个人知识工作流」",
+    "definition": "探索如何将碎片阅读批注沉淀为跨年度可检索的个人概念索引（空项目起点，等待归入首批材料并起草）。",
+    "symbol": "workflow",
+    "tintHex": "#F4F4F2",
+    "darkTintHex": "#1D1D1B",
+    "members": [
+      { "userId": "user_ceaser", "role": "owner" }
+    ],
+    "itemIds": [],
+    "selectedSourceIds": [],
+    "needsRecompute": false,
+    "questions": [],
+    "sharedPublic": false,
+    "lastTouchedAt": "2026-11-28T18:00:00.000Z",
+    "homeStyle": {
+      "preset": "workspace",
+      "density": "airy",
+      "accent": "tau",
+      "sectionOrder": ["brief", "actions", "consensus", "pulse"],
+      "heroNote": "新项目起点：建议先从左栏导入或关联 2–3 份阅读摘录，再由 Tau 起草首批能力问题。",
+      "styledBy": "Tau"
+    }
+  },
+  {
+    "id": "cluster_004",
+    "name": "「Novbee 项目」",
+    "definition": "桌面端本地优先协作工作台的同步协议、三栏信息架构与多角色权限规范。",
+    "symbol": "novbee",
+    "tintHex": "#F3F2F6",
+    "darkTintHex": "#1E1D22",
+    "members": [
+      { "userId": "user_ceaser", "role": "owner" },
+      { "userId": "user_moelink", "role": "editor" },
+      { "userId": "user_chord", "role": "viewer" },
+      { "userId": "user_m4", "role": "viewer" },
+      { "userId": "user_m5", "role": "viewer" },
+      { "userId": "user_m6", "role": "viewer" }
+    ],
+    "itemIds": ["item_019", "item_020", "item_021"],
+    "selectedSourceIds": ["item_019", "item_020", "item_021"],
+    "needsRecompute": false,
+    "questions": [
+      {
+        "id": "cq_007",
+        "axis": "信息",
+        "prompt": "断网状态下本地缓存与已采纳事实如何隔离？",
+        "supportingItemIds": ["item_019"],
+        "answerSummary": "临时草稿留在沙盒，同步层仅广播已确认变更集。"
+      },
+      {
+        "id": "cq_008",
+        "axis": "方向",
+        "prompt": "1280 宽视口下三栏布局如何保持阅读焦点不坍塌？",
+        "supportingItemIds": ["item_020"],
+        "answerSummary": "自动将左栏收起为 24pt 材料计数竖条，保证中栏 ≥560pt。"
+      },
+      {
+        "id": "cq_009",
+        "axis": "立场",
+        "prompt": "只读成员能否触达未裁决的机器提案？",
+        "supportingItemIds": ["item_021"],
+        "answerSummary": "只读成员仅可查阅已采纳结论与导出物，不可裁决提案。"
+      }
+    ],
+    "sharedPublic": true,
+    "lastTouchedAt": "2026-11-30T05:40:00.000Z",
+    "homeStyle": {
+      "preset": "executive",
+      "density": "compact",
+      "accent": "teal",
+      "sectionOrder": ["consensus", "actions", "brief", "pulse"],
+      "heroNote": "面向 6 人协作者与只读评审：核心离线草稿隔离、三栏焦点与权限边界均已拍板，可直接审阅决策与导出。",
+      "styledBy": "Tau"
+    }
+  },
+  {
+    "id": "cluster_005",
+    "name": "「课程大纲」",
+    "definition": "面向产品设计师的六周《信息架构与人机共治》公开课结构与案例教案。",
+    "symbol": "course",
+    "tintHex": "#F5F4F0",
+    "darkTintHex": "#1F1E1A",
+    "members": [
+      { "userId": "user_ceaser", "role": "owner" },
+      { "userId": "user_moelink", "role": "editor" }
+    ],
+    "itemIds": ["item_022"],
+    "selectedSourceIds": ["item_022"],
+    "needsRecompute": false,
+    "questions": [],
+    "sharedPublic": false,
+    "lastTouchedAt": "2026-11-29T14:25:00.000Z",
+    "homeStyle": {
+      "preset": "editorial",
+      "density": "airy",
+      "accent": "tau",
+      "sectionOrder": ["brief", "actions", "consensus", "pulse"],
+      "heroNote": "六周公开课体系搭建中：已收录首份课程原型讲义，待拆解每周案例与人机共治练习题。",
+      "styledBy": "Tau"
+    }
+  }
+]

@@ -1,0 +1,137 @@
+:root {
+  /* Alabaster Stone Light Canvas & Matte Hairline Hierarchy */
+  --gsc-rail: #f2f3f5;
+  --gsc-canvas: #fafafa;
+  --gsc-surface: #ffffff;
+  --gsc-surface-muted: #f4f4f5;
+  --gsc-surface-elevated: #ffffff;
+  --gsc-surface-glass: rgba(250, 250, 250, 0.86);
+  --gsc-ink-primary: #141414;
+  --gsc-ink-secondary: #52525b;
+  --gsc-ink-muted: #71717a;
+  --gsc-border: rgba(15, 23, 42, 0.08);
+  --gsc-border-strong: rgba(15, 23, 42, 0.16);
+  --gsc-border-subtle: rgba(15, 23, 42, 0.055);
+
+  /* Action & Semantic Accents (10% Accent Budget · Cool Sapphire & Indigo) */
+  --cf-orange: #0285ff;
+  --cf-orange-hover: #006fe6;
+  --cf-orange-soft: rgba(2, 133, 255, 0.11);
+  --cf-orange-glow: rgba(2, 133, 255, 0.16);
+  --cf-stage-wash: rgba(2, 133, 255, 0.032);
+  --cf-blue: #0051c3;
+  --cf-blue-hover: #003d99;
+  --cf-blue-soft: rgba(0, 81, 195, 0.09);
+
+  /* GSC Companion Tau Rose (Reserved strictly for machine proposals & Tau) */
+  --gsc-tau: #e35d94;
+  --gsc-tau-soft: rgba(227, 93, 148, 0.11);
+  --gsc-tau-hover: #cc4a80;
+  --gsc-gamma: #4f46e5;
+
+  /* Semantic Status */
+  --gsc-emerald: #059669;
+  --gsc-emerald-soft: rgba(5, 150, 105, 0.1);
+  --gsc-amber: #4f46e5;
+  --gsc-amber-soft: rgba(79, 70, 229, 0.11);
+  --gsc-crimson: #dc2626;
+  --gsc-crimson-soft: rgba(220, 38, 38, 0.1);
+
+  /* 4-Level Type Scale */
+  --text-page: 28px;
+  --text-section: 16px;
+  --text-body: 14px;
+  --text-aux: 12px;
+
+  /* 4px Rhythm & Refined Rounded Geometry */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-stage: 14px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --row-height: 44px;
+
+  /* Calibrated Motion Curves */
+  --ease-gsc: cubic-bezier(0.24, 0.08, 0.14, 1);
+  --ease-detent: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-glide: cubic-bezier(0.26, 0.06, 0.14, 1);
+  --ease-glide-lag: cubic-bezier(0.30, 0.04, 0.12, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.6, 1);
+  --dur-snap: 110ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 380ms;
+  --dur-glide: 480ms;
+  --dur-glide-slow: 580ms;
+
+  /* Matte Optical Depth & Softened Specular Rims */
+  --gsc-rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --gsc-well-inset: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.035), 0 4px 12px -4px rgba(15, 23, 42, 0.025);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 12px 24px -6px rgba(15, 23, 42, 0.05);
+  --shadow-card-press: 0 0 0 1px rgba(15, 23, 42, 0.06), inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-btn-primary: 0 1px 2px rgba(2, 133, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --shadow-btn-primary-press: inset 0 1.5px 3px rgba(0, 62, 138, 0.28);
+  --shadow-btn-tau: 0 1px 2px rgba(227, 93, 148, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --shadow-btn-tau-press: inset 0 1.5px 3px rgba(131, 24, 67, 0.24);
+  --shadow-btn-secondary: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-btn-secondary-press: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-overlay: 0 18px 42px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.dark {
+  /* Warm Neutral Matte Obsidian (#141414 Rail / #1B1B1B Stage / #212121 Card) */
+  --gsc-rail: #141414;
+  --gsc-canvas: #1b1b1b;
+  --gsc-surface: #212121;
+  --gsc-surface-muted: #282828;
+  --gsc-surface-elevated: #242424;
+  --gsc-surface-glass: rgba(27, 27, 27, 0.84);
+  --gsc-ink-primary: #ececec;
+  --gsc-ink-secondary: #9b9b9b;
+  --gsc-ink-muted: #6b6b6b;
+  --gsc-border: rgba(255, 255, 255, 0.072);
+  --gsc-border-strong: rgba(255, 255, 255, 0.14);
+  --gsc-border-subtle: rgba(255, 255, 255, 0.045);
+
+  /* Matte Dark Accents */
+  --cf-orange: #3898ff;
+  --cf-orange-hover: #1a82ff;
+  --cf-orange-soft: rgba(56, 152, 255, 0.14);
+  --cf-orange-glow: rgba(56, 152, 255, 0.2);
+  --cf-stage-wash: rgba(255, 255, 255, 0.022);
+  --cf-blue: #79a8e8;
+  --cf-blue-hover: #9bc0f0;
+  --cf-blue-soft: rgba(121, 168, 232, 0.13);
+
+  /* Tau Rose & Status in Matte Obsidian */
+  --gsc-tau: #e57da8;
+  --gsc-tau-soft: rgba(229, 125, 168, 0.14);
+  --gsc-tau-hover: #ee92b8;
+  --gsc-gamma: #818cf8;
+  --gsc-emerald: #5ab88c;
+  --gsc-emerald-soft: rgba(90, 184, 140, 0.13);
+  --gsc-amber: #818cf8;
+  --gsc-amber-soft: rgba(129, 140, 248, 0.14);
+  --gsc-crimson: #e05d5d;
+  --gsc-crimson-soft: rgba(224, 93, 93, 0.14);
+
+  /* Matte Specular Rim & Restrained Shadow Depth */
+  --gsc-rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --gsc-well-inset: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --shadow-card-press: 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 1.5px 3px rgba(0, 0, 0, 0.45);
+  --shadow-btn-primary: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-btn-primary-press: inset 0 1.5px 3px rgba(0, 0, 0, 0.48);
+  --shadow-btn-tau: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-btn-tau-press: inset 0 1.5px 3px rgba(0, 0, 0, 0.48);
+  --shadow-btn-secondary: 0 1px 2px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --shadow-btn-secondary-press: inset 0 1.5px 3px rgba(0, 0, 0, 0.42);
+  --shadow-overlay: 0 20px 44px -8px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}

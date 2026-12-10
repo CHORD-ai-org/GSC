@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>对话系统设计方案 v3（研究版） · GSC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Noto+Serif+SC:wght@500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4f1e9;
+  --paper-2:#faf8f2;
+  --surface:#fffdf9;
+  --ink:#1b1917;
+  --ink-2:#3f3b35;
+  --muted:#726c61;
+  --line:#e4ded1;
+  --line-strong:#cec5b4;
+  --accent:#c15f3c;
+  --accent-2:#9f4928;
+  --accent-soft:#f3e3da;
+  --accent-wash:#faf2ec;
+  --code-bg:#211f1c;
+  --code-ink:#f3eee4;
+  --serif:"Source Serif 4","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+  --sans:"Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"SFMono-Regular",monospace;
+  --maxw:1280px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16.5px;line-height:1.8;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+::selection{background:var(--accent-soft);color:var(--ink)}
+a{color:var(--accent-2);text-decoration:none;border-bottom:1px solid rgba(193,95,60,.28);transition:border-color .18s,color .18s}
+a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:200;border-radius:0 0 8px 0}
+.skip:focus{left:0}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--accent);z-index:100;transition:width .08s linear}
+
+/* ---------- header ---------- */
+.site-header{position:sticky;top:0;z-index:60;background:rgba(244,241,233,.82);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid rgba(206,197,180,.55)}
+.site-header-inner{max-width:var(--maxw);margin:0 auto;height:62px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;border:0;color:var(--ink)}
+.brand:hover{border:0;color:var(--ink)}
+.brand-mark{font-family:var(--serif);font-weight:600;font-size:17px;letter-spacing:.14em}
+.brand-divider{width:1px;height:16px;background:var(--line-strong)}
+.brand-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.header-actions{display:flex;align-items:center;gap:14px}
+.header-meta{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.btn{font:500 13px/1 var(--sans);padding:10px 18px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.btn:hover{border-color:var(--ink);background:rgba(27,25,23,.04)}
+.btn:active{transform:translateY(1px)}
+.btn.small{padding:8px 14px;font-size:12.5px}
+.btn-primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- hero ---------- */
+.hero{
+  background:
+    radial-gradient(1100px 520px at 18% -12%, #fbf2ea 0%, rgba(251,242,234,0) 62%),
+    radial-gradient(900px 460px at 88% 0%, #f6eee2 0%, rgba(246,238,226,0) 58%),
+    var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.hero-inner{max-width:var(--maxw);margin:0 auto;padding:72px 32px 48px}
+.eyebrow{font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 22px}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5vw,68px);line-height:1.06;letter-spacing:-.028em;margin:0;max-width:18ch;color:var(--ink)}
+.dek{font-size:clamp(17px,1.5vw,20px);line-height:1.65;color:var(--ink-2);max-width:62ch;margin:22px 0 0;font-weight:400}
+.meta-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:32px;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.meta-item{padding:16px 20px 16px 0;border-left:1px solid var(--line)}
+.meta-item:first-child{border-left:0;padding-left:0}
+.meta-item dt{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:5px}
+.meta-item dd{margin:0;font-size:14px;font-weight:500;color:var(--ink)}
+.status-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2)}
+.hero-actions{display:flex;align-items:center;gap:22px;margin-top:26px}
+.text-link{font-size:14px;font-weight:500;color:var(--ink);border:0;display:inline-flex;align-items:center;gap:8px}
+.text-link:hover{color:var(--accent);border:0}
+.docmeta{margin-top:22px;max-width:80ch;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.docmeta p{margin:3px 0}
+.docmeta code{font-family:var(--mono);font-size:11.5px;background:rgba(27,25,23,.05);padding:1px 5px;border-radius:4px;color:var(--ink-2)}
+
+/* ---------- layout ---------- */
+.page{max-width:var(--maxw);margin:0 auto;padding:56px 32px 110px;display:grid;grid-template-columns:236px minmax(0,840px);gap:58px;justify-content:center}
+aside.toc{position:relative}
+.toc-inner{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+.toc-label{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 14px}
+aside.toc ul{list-style:none;margin:0;padding:0}
+aside.toc ul ul{padding-left:12px;margin:2px 0 6px}
+aside.toc li{margin:0}
+aside.toc a{display:block;padding:5px 10px;border-left:2px solid transparent;color:var(--muted);font-size:13px;line-height:1.5;border-bottom:0;border-radius:0 6px 6px 0;transition:color .15s,border-color .15s,background .15s}
+aside.toc a:hover{color:var(--ink);background:rgba(27,25,23,.035);border-bottom:0}
+aside.toc a.active{color:var(--accent-2);border-left-color:var(--accent);background:var(--accent-wash);font-weight:600}
+.toc-mobile{display:none}
+
+.article-col{min-width:0}
+article.content{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(28px,4.6vw,68px);box-shadow:0 1px 0 rgba(27,25,23,.03),0 18px 50px -30px rgba(27,25,23,.18)}
+.content{font-size:16.5px;line-height:1.85}
+.content h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,2.7vw,34px);line-height:1.25;letter-spacing:-.018em;margin:64px 0 18px;padding-top:28px;border-top:1px solid var(--line);scroll-margin-top:84px}
+.content h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.content h3{font-family:var(--sans);font-weight:600;font-size:18.5px;line-height:1.45;letter-spacing:-.006em;margin:34px 0 10px;scroll-margin-top:84px;color:var(--ink)}
+.content h4{font-size:15px;font-weight:650;margin:24px 0 6px;color:var(--ink)}
+.content p{margin:13px 0;color:var(--ink-2)}
+.content strong{font-weight:650;color:var(--ink)}
+.content em{font-style:italic}
+.content ul,.content ol{margin:12px 0;padding-left:1.35em}
+.content li{margin:5px 0;color:var(--ink-2)}
+.content li::marker{color:var(--line-strong)}
+.content hr{border:0;border-top:1px solid var(--line);margin:46px 0}
+.content code{font-family:var(--mono);font-size:.86em;background:#f4efe6;color:#7a3b24;padding:2px 6px;border-radius:5px;word-break:break-word}
+.content pre{position:relative;background:var(--code-bg);color:var(--code-ink);border:1px solid #322d27;border-radius:14px;padding:22px 22px;overflow-x:auto;line-height:1.66;margin:22px 0;box-shadow:0 10px 30px -24px rgba(0,0,0,.5)}
+.content pre code{background:transparent;color:inherit;padding:0;font-size:12.5px;border-radius:0}
+.copy-btn{position:absolute;top:10px;right:10px;font:500 11px/1 var(--sans);color:#cfc7b9;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:5px 9px;cursor:pointer;opacity:0;transition:opacity .15s,color .15s,border-color .15s}
+pre:hover .copy-btn{opacity:1}
+.copy-btn:hover{color:#fff;border-color:rgba(255,255,255,.35)}
+.content blockquote{margin:24px 0;padding:18px 22px;background:var(--accent-wash);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;color:var(--ink-2)}
+.content blockquote p{margin:7px 0;color:var(--ink-2)}
+.content blockquote p:first-child{margin-top:0}
+.content blockquote p:last-child{margin-bottom:0}
+
+.table-wrap{margin:22px 0;overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.content table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+.content th{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;vertical-align:bottom;padding:12px 16px;border-bottom:1px solid var(--line-strong);white-space:nowrap;background:transparent}
+.content td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2);line-height:1.65}
+.content tbody tr:last-child td{border-bottom:0}
+.content tbody tr:hover td{background:var(--accent-wash)}
+.content th code,.content td code{font-size:12px;white-space:nowrap}
+.anchor{margin-left:.4em;font-size:.62em;color:var(--accent);border:0;opacity:0;transition:opacity .15s;font-weight:400}
+h2:hover .anchor,h3:hover .anchor{opacity:1;border:0}
+.anchor:hover{border:0;color:var(--accent-2)}
+
+.article-footer{margin-top:34px;padding:22px 4px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:12px;line-height:1.6}
+.article-footer b{color:var(--ink);font-weight:600}
+.to-top{position:fixed;right:26px;bottom:26px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;box-shadow:0 8px 24px -12px rgba(27,25,23,.4);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s,background .2s}
+.to-top.visible{opacity:1;transform:none;pointer-events:auto}
+.to-top:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,820px);gap:24px;padding:34px 20px 80px}
+  aside.toc{display:none}
+  .toc-mobile{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:20px}
+  .toc-mobile summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:14px 0;list-style:none}
+  .toc-mobile summary::-webkit-details-marker{display:none}
+  .toc-mobile summary::after{content:"＋";float:right;color:var(--muted)}
+  .toc-mobile[open] summary::after{content:"－"}
+  .toc-mobile ul{list-style:none;margin:0 0 12px;padding:0}
+  .toc-mobile ul ul{padding-left:14px}
+  .toc-mobile a{display:block;padding:4px 0;font-size:13px;border:0;color:var(--muted)}
+  .meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meta-item:nth-child(3){border-left:0;padding-left:0}
+  .hero-inner{padding:52px 20px 36px}
+  .site-header-inner{padding:0 18px;height:56px}
+  .header-meta{display:none}
+}
+@media (max-width:560px){
+  .hero h1{font-size:38px}
+  .content{font-size:16px;border-radius:14px}
+  .content h2{font-size:25px}
+  .article-footer{flex-direction:column}
+}
+
+@media print{
+  @page{size:A4;margin:15mm}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  .site-header,.progress,aside.toc,.toc-mobile,.to-top,.hero-actions,.header-actions,.copy-btn,.article-footer{display:none!important}
+  .hero{background:#fff;border:0}
+  .hero-inner{max-width:none;padding:0 0 18px}
+  .hero h1{font-size:30pt;max-width:none}
+  .dek{font-size:12pt;margin-top:10px}
+  .meta-grid{margin-top:18px}
+  .page{display:block;max-width:none;padding:0}
+  article.content{border:0;box-shadow:none;border-radius:0;padding:0;background:#fff}
+  .content h2{break-after:avoid;border-top:0;padding-top:0;margin-top:24pt}
+  .content h3{break-after:avoid}
+  .content table{min-width:0;font-size:8.5pt}
+  .content th,.content td{padding:5pt 7pt}
+  .table-wrap,.content pre,.content blockquote,.content table{break-inside:avoid}
+  .content pre{background:#f4f4f4;color:#111;border:1px solid #ddd;box-shadow:none}
+  .content a{color:#000;border:0}
+  .content code{background:#f2f2f2;color:#111}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-content">跳到正文</a>
+<div class="progress" id="progress"></div>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">GSC</span>
+      <span class="brand-divider"></span>
+      <span class="brand-label">Design Document</span>
+    </a>
+    <div class="header-actions">
+      <span class="header-meta">v3 · 2026-12-07</span>
+      <button class="btn small" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">GSC · Conversation Workspace · Design v3</p>
+      <h1>对话系统设计方案 v3（研究版）</h1>
+      <p class="dek">把「可见的操作」做成机制：计划可局部审阅、界面受控生成、用户操作回流、帮助时机可配置、执行可恢复。</p>
+      <div class="meta-grid"><div class="meta-item"><dt>状态</dt><dd><span class="status-pill">PROPOSED</span></dd></div><div class="meta-item"><dt>日期</dt><dd>2026-12-07</dd></div><div class="meta-item"><dt>规模</dt><dd>15 节 · 17 表</dd></div><div class="meta-item"><dt>文献 / 阅读</dt><dd>16 篇 · 约 27 分钟</dd></div></div>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="window.print()">保存为 PDF</button>
+        <a class="text-link" href="#main-content">开始阅读 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="docmeta"><p><strong>Status: <code>PROPOSED</code></strong> — 2026-12-07</p><p>承接：<code>GSC_CHAT_DESIGN.md</code> v2（2026-11-25，<code>PROPOSED</code>）· <code>D-110~D-113</code>（<code>DECIDED</code>，G7 V1+V2+V3 已落）· <code>GOALS_2026-11-23.md</code> G7 / 「对话——理解口径」</p><p>相邻：<code>CHAT_BENCHMARK_PLAN.md</code>（评分卡）· <code>AGENT_ACCESS_DESIGN.md</code>（读取边界）· <code>PRESENTATION_RESEARCH.md</code>（认知负荷）· <code>DESIGN_BOUNDARIES.md</code>（GSC/Thylas 边界）</p><p>方法：文献检索（2026-12-07，alphaXiv / DOI）+ 本仓库真实代码上的本地实验（确定性，无 LLM key）。</p><p>口径：本报告是<strong>下一阶段（v3）设计提案</strong>；不推翻任何 <code>DECIDED</code>（D-042 提案制、D-110 边界、D-111 薄编排器、D-113 已落地骨架）。新增设计一律 <code>PROPOSED</code>；标 <code>OPEN</code> 的需创始人拍板。</p></div>
+    </div>
+  </section>
+
+  <div class="page">
+    <aside class="toc"><div class="toc-inner"><p class="toc-label">On this page</p><div class="toc">
+<ul>
+<li><a href="#0">0. 一页结论</a></li>
+<li><a href="#1">1. 问题定义</a><ul>
+<li><a href="#11-0">1.1 真实场面（沿用原型 §0）</a></li>
+<li><a href="#12">1.2 现状（代码事实，不是空白）</a></li>
+<li><a href="#13-v3">1.3 三个瓶颈（v3 要打的点）</a></li>
+<li><a href="#14-does-not-own">1.4 设计边界（Does not own）</a></li>
+</ul>
+</li>
+<li><a href="#2">2. 设计原则（九条，逐条有锚）</a></li>
+<li><a href="#3">3. 文献基础</a><ul>
+<li><a href="#31">3.1 总表</a></li>
+<li><a href="#32">3.2 生成式界面：不是更花，是更省认知</a></li>
+<li><a href="#33-ui">3.3 声明式 UI：目录约束是小模型可行的关键</a></li>
+<li><a href="#34">3.4 计划审阅：结构化会增加审阅时间，但减少返工</a></li>
+<li><a href="#35">3.5 混合主动：时机与方式本身是设计变量</a></li>
+<li><a href="#36">3.6 直接操作与呈现</a></li>
+</ul>
+</li>
+<li><a href="#4">4. 系统架构</a><ul>
+<li><a href="#41-v2">4.1 四层分离（沿用并强化 v2）</a></li>
+<li><a href="#42-jsonb">4.2 数据模型增量（最小、显式列，不塞 JSONB）</a></li>
+<li><a href="#43-schemav31">4.3 计划图 schema（v3.1）</a></li>
+<li><a href="#44-v32">4.4 界面规格 + 组件目录（v3.2）</a></li>
+<li><a href="#45-v33">4.5 执行与状态机（v3.3）</a></li>
+<li><a href="#46-v2">4.6 双时间线与渐进披露（保留 v2）</a></li>
+</ul>
+</li>
+<li><a href="#5-screen-by-screen">5. 关键交互（screen by screen）</a><ul>
+<li><a href="#51">5.1 发指令 → 计划卡 → 局部审阅 → 授权</a></li>
+<li><a href="#52-stage-review-confirm">5.2 stage 推进 → 提案 → review → confirm → 写入</a></li>
+<li><a href="#53-patch">5.3 卡内「还有想添加的？」（自然语言 PATCH）</a></li>
+<li><a href="#54-check-in">5.4 可选 check-in（混合主动）</a></li>
+<li><a href="#55">5.5 历史回放</a></li>
+</ul>
+</li>
+<li><a href="#6">6. 与现有决策/文档的关系</a></li>
+<li><a href="#7">7. 实验</a><ul>
+<li><a href="#71">7.1 实验设计</a></li>
+<li><a href="#72-e1">7.2 E1：现有对话链基线</a></li>
+<li><a href="#73-e2-dsl-40">7.3 E2：界面 DSL 一致性基准（40 例）</a></li>
+<li><a href="#74-e3">7.4 E3：交互表面审计</a></li>
+<li><a href="#75-e4">7.5 E4：未执行的实验（诚实声明）</a></li>
+<li><a href="#76">7.6 效度限制</a></li>
+<li><a href="#77">7.7 实验 → 设计映射</a></li>
+</ul>
+</li>
+<li><a href="#8-v3">8. 评估计划（v3）</a></li>
+<li><a href="#9-v3">9. 分期（v3）</a></li>
+<li><a href="#10-v31-agentsmd-3">10. 任务卡（V3.1 最小件，AGENTS.md §3 七项）</a></li>
+<li><a href="#11">11. 风险与对策</a></li>
+<li><a href="#12-open">12. 开放问题（OPEN）</a></li>
+<li><a href="#13">13. 参考文献</a></li>
+<li><a href="#14-agentsmd-6">14. 手递手报告（AGENTS.md §6）</a><ul>
+<li><a href="#completed">Completed</a></li>
+<li><a href="#modified-files">Modified Files</a></li>
+<li><a href="#design-decisions">Design Decisions</a></li>
+<li><a href="#assumptions">Assumptions</a></li>
+<li><a href="#known-issues">Known Issues</a></li>
+<li><a href="#next-steps">Next Steps</a></li>
+<li><a href="#verification">Verification</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div></aside>
+    <div class="article-col">
+      <details class="toc-mobile"><summary>本页目录</summary><div class="toc">
+<ul>
+<li><a href="#0">0. 一页结论</a></li>
+<li><a href="#1">1. 问题定义</a><ul>
+<li><a href="#11-0">1.1 真实场面（沿用原型 §0）</a></li>
+<li><a href="#12">1.2 现状（代码事实，不是空白）</a></li>
+<li><a href="#13-v3">1.3 三个瓶颈（v3 要打的点）</a></li>
+<li><a href="#14-does-not-own">1.4 设计边界（Does not own）</a></li>
+</ul>
+</li>
+<li><a href="#2">2. 设计原则（九条，逐条有锚）</a></li>
+<li><a href="#3">3. 文献基础</a><ul>
+<li><a href="#31">3.1 总表</a></li>
+<li><a href="#32">3.2 生成式界面：不是更花，是更省认知</a></li>
+<li><a href="#33-ui">3.3 声明式 UI：目录约束是小模型可行的关键</a></li>
+<li><a href="#34">3.4 计划审阅：结构化会增加审阅时间，但减少返工</a></li>
+<li><a href="#35">3.5 混合主动：时机与方式本身是设计变量</a></li>
+<li><a href="#36">3.6 直接操作与呈现</a></li>
+</ul>
+</li>
+<li><a href="#4">4. 系统架构</a><ul>
+<li><a href="#41-v2">4.1 四层分离（沿用并强化 v2）</a></li>
+<li><a href="#42-jsonb">4.2 数据模型增量（最小、显式列，不塞 JSONB）</a></li>
+<li><a href="#43-schemav31">4.3 计划图 schema（v3.1）</a></li>
+<li><a href="#44-v32">4.4 界面规格 + 组件目录（v3.2）</a></li>
+<li><a href="#45-v33">4.5 执行与状态机（v3.3）</a></li>
+<li><a href="#46-v2">4.6 双时间线与渐进披露（保留 v2）</a></li>
+</ul>
+</li>
+<li><a href="#5-screen-by-screen">5. 关键交互（screen by screen）</a><ul>
+<li><a href="#51">5.1 发指令 → 计划卡 → 局部审阅 → 授权</a></li>
+<li><a href="#52-stage-review-confirm">5.2 stage 推进 → 提案 → review → confirm → 写入</a></li>
+<li><a href="#53-patch">5.3 卡内「还有想添加的？」（自然语言 PATCH）</a></li>
+<li><a href="#54-check-in">5.4 可选 check-in（混合主动）</a></li>
+<li><a href="#55">5.5 历史回放</a></li>
+</ul>
+</li>
+<li><a href="#6">6. 与现有决策/文档的关系</a></li>
+<li><a href="#7">7. 实验</a><ul>
+<li><a href="#71">7.1 实验设计</a></li>
+<li><a href="#72-e1">7.2 E1：现有对话链基线</a></li>
+<li><a href="#73-e2-dsl-40">7.3 E2：界面 DSL 一致性基准（40 例）</a></li>
+<li><a href="#74-e3">7.4 E3：交互表面审计</a></li>
+<li><a href="#75-e4">7.5 E4：未执行的实验（诚实声明）</a></li>
+<li><a href="#76">7.6 效度限制</a></li>
+<li><a href="#77">7.7 实验 → 设计映射</a></li>
+</ul>
+</li>
+<li><a href="#8-v3">8. 评估计划（v3）</a></li>
+<li><a href="#9-v3">9. 分期（v3）</a></li>
+<li><a href="#10-v31-agentsmd-3">10. 任务卡（V3.1 最小件，AGENTS.md §3 七项）</a></li>
+<li><a href="#11">11. 风险与对策</a></li>
+<li><a href="#12-open">12. 开放问题（OPEN）</a></li>
+<li><a href="#13">13. 参考文献</a></li>
+<li><a href="#14-agentsmd-6">14. 手递手报告（AGENTS.md §6）</a><ul>
+<li><a href="#completed">Completed</a></li>
+<li><a href="#modified-files">Modified Files</a></li>
+<li><a href="#design-decisions">Design Decisions</a></li>
+<li><a href="#assumptions">Assumptions</a></li>
+<li><a href="#known-issues">Known Issues</a></li>
+<li><a href="#next-steps">Next Steps</a></li>
+<li><a href="#verification">Verification</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+      <article class="content" id="main-content"><h2 id="0">0. 一页结论</h2>
+<p><strong>一句话</strong>：GSC 的对话不是聊天，是<strong>信息工作的操作面</strong>；v3 要解决的不是「怎么多聊两句」，而是让 <strong>计划可局部审阅、界面受控生成、用户操作回流成上下文、帮助时机可配置、执行可恢复</strong>——把「可见的操作」从口号做成可验证的机制。</p>
+<p><strong>v2 → v3 的五个设计位移</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>从（v2 已落）</th>
+<th>到（v3 提案）</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>计划=平面任务卡（4 段线性）</td>
+<td><strong>分层计划图</strong>：phase → stage（step 作为文本），每段带假设/验收标准，可挂局部评论</td>
+<td>Waypoint（N=16：结构化可编辑计划让用户更常、更局部地指出问题）[L7]；flat plan 难以定位错误假设 [L7]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>界面=自由行式 DSL</td>
+<td><strong>组件目录约束的界面规格</strong>：从白名单组件选型 + 数据绑定，六词只表意图</td>
+<td>A2UI/Macaron（75.6 分、无 schema hint 超前沿基线）[L2]；4B 小模型达 ~98% 语义/~97% 视觉质量、成本低一个数量级 [L4]</td>
+</tr>
+<tr>
+<td>3</td>
+<td>界面→表单值（单向）</td>
+<td><strong>双向上下文环</strong>：用户在界面上的直接操作回流为计划/模型更新</td>
+<td>DuetUI：界面 scaffold + 直接操作互为上下文 [L6]</td>
+</tr>
+<tr>
+<td>4</td>
+<td>被动等指令</td>
+<td><strong>混合主动</strong>：默认 on-demand，可选定时 check-in，用户动作重置计时</td>
+<td>定时协助在同一任务表现下带来更正面评价 [L10]；混合主动原则 [L12]</td>
+</tr>
+<tr>
+<td>5</td>
+<td>执行=跑完再说</td>
+<td><strong>任务状态 VM</strong>：检查点/回滚/不可逆动作守卫</td>
+<td>Task-State Governance：可验证、可恢复的 GUI 执行 [L9]；既有状态转移表</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关键数字（文献，均论文原文）</strong>：生成式界面相对纯聊天最多 <strong>+72%</strong> 人类偏好 [L1]；Macaron-A2UI <strong>75.6</strong>（A2UI-Bench，无 schema hint 超最强全 schema 前沿基线）[L2]；4B 学生模型恢复教师 <strong>~98% 语义 / ~97% 视觉</strong>质量、成本低 <strong>&gt;10×</strong> [L4]；Waypoint 受控组内研究 <strong>N=16</strong>，结构化计划让用户更常做局部验证、控制感更强（但审阅时间增加）[L7]；电子表格 Plan Mode <strong>N=24</strong>，任务结果相近但<strong>返工减少、工具评价更好</strong> [L8]；定时协助模式在<strong>任务表现相同</strong>时评价更正面 [L10]。</p>
+<p><strong>关键数字（本仓库实验，2026-12-07）</strong>：对话相关 4 个测试文件 <strong>21/21 通过</strong>（11.06s）；自建 DSL 一致性基准 <strong>40 例 / 92.5% 符合 / 0 崩溃</strong>，非降级用例一次通过 <strong>12/12</strong>，round-trip <strong>12/12</strong>，200 次解析确定，p50 <strong>~1.8µs</strong> / p95 <strong>2.8–5.6µs</strong>（两次运行）；发现 <strong>3 个真实缺陷</strong>（值校验、空参数、选项静默截断）。</p>
+<p><strong>最重要的反直觉结论</strong>：<strong>结构化计划会增加审阅时间，而不是减少</strong>（Waypoint 明确报告用户花更多时间 review）[L7]。这不是缺点，是「把隐性返工前移成显性审阅」的代价；设计必须让审阅<strong>局部且低成本</strong>（点在某条假设上评论），否则用户会跳过。——这也决定了 v3 不把计划做成更长文档，而是做成可定位的小节点。</p>
+<hr />
+<h2 id="1">1. 问题定义</h2>
+<h3 id="11-0">1.1 真实场面（沿用原型 §0）</h3>
+<p>用户：「你把我关于『智能床垫』项目的所有数据都整理一下，记住先弄一个 onboarding 让我修改关键信息。」
+Agent：任务卡（查找数据 → 分析融合 → 撰写计划 → Onboarding）→ 卡内「还有想添加的？」→ 生成 onboarding UI（右侧大部）→ 确认写入 → 提案落库。</p>
+<p>今天 G7 已能跑通这条链（D-113），但三个问题没有答案：</p>
+<ol>
+<li><strong>计划够好吗？</strong> 四段管线是默认回退，不是从指令理解出来的；用户要改「第二阶段不该融合、应该先分类」，只能整段重说。</li>
+<li><strong>界面安全/便宜吗？</strong> 自由行式 DSL 由 LLM 直出，安全靠解析器兜底；质量、成本、延迟随模型波动。</li>
+<li><strong>什么时候该主动帮？</strong> 现在只有用户开口才动；长任务中途失焦、假设漂移没有机制接住。</li>
+</ol>
+<h3 id="12">1.2 现状（代码事实，不是空白）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>面</th>
+<th>已有</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>消息模型</td>
+<td>块序列 5 类：<code>text / operation / flow / reference / note</code></td>
+<td><code>server/persistence/migrations/0016_chat_workspace.sql:11</code></td>
+</tr>
+<tr>
+<td>任务/阶段</td>
+<td>stage 4 类 <code>collect / synthesize / compose / confirm</code>；状态 5 个 <code>pending/running/awaiting_user/done/failed</code></td>
+<td>同上 :32-36；<code>server/repo/chat.ts:16,57-62</code></td>
+</tr>
+<tr>
+<td>计划生成</td>
+<td>LLM 结构化计划 + <strong>无 key 时 <code>defaultPipeline</code> 回退</strong>（固定四段）</td>
+<td><code>server/agent/orchestrator.ts:73-106</code></td>
+</tr>
+<tr>
+<td>界面 DSL</td>
+<td>行式六词解析、白名单 confirm 动作（8 类）、节点/字段/值上限</td>
+<td><code>src/lib/uiflow.ts:38-46,114-173</code></td>
+</tr>
+<tr>
+<td>界面生成</td>
+<td>LLM best-effort，失败落模板（选择优先）</td>
+<td><code>server/agent/uispec.ts:24-52</code></td>
+</tr>
+<tr>
+<td>执行</td>
+<td>薄编排器 <code>runStages</code>、重试、<code>awaiting_user</code> 停点、<code>resumeTask</code></td>
+<td><code>server/agent/orchestrator.ts:217-263</code>；D-111/D-112</td>
+</tr>
+<tr>
+<td>测试</td>
+<td>对话相关 4 文件 21 测试全过</td>
+<td>见 §7.2</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="13-v3">1.3 三个瓶颈（v3 要打的点）</h3>
+<ul>
+<li><strong>B1 计划不可局部修改</strong>：平面 4 段，改一处只能整卡重说；没有「这条假设错了」的落点。</li>
+<li><strong>B2 界面生成不可控</strong>：自由行式 DSL 的语义正确性依赖 LLM 与解析器；值级校验有漏洞（§7.3 实测）。</li>
+<li><strong>B3 帮助时机单一</strong>：只有 on-demand；长任务无检查点、无主动提醒、无可恢复快照。</li>
+</ul>
+<h3 id="14-does-not-own">1.4 设计边界（Does not own）</h3>
+<ul>
+<li>不是通用聊天/会话运营（通用会话与展示归 Thylas，D-110 边界恒守）。</li>
+<li>不是 agent framework（D-111：不搭框架，薄编排器 + 计划内执行）。</li>
+<li>不是自由画布或通用前端 DSL（只服务信息工作流）。</li>
+<li>不绕过提案制（D-042）：任何写入仍走提案/确认。</li>
+<li>不拥有：权限系统、跨产品共享、语音输入、实时协同编辑。</li>
+</ul>
+<hr />
+<h2 id="2">2. 设计原则（九条，逐条有锚）</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>原则</th>
+<th>含义</th>
+<th>锚</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><strong>可见的操作</strong></td>
+<td>每步先投影成 UI，可改可确认，再执行</td>
+<td>v2 §1；D-110</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>计划是工件</strong></td>
+<td>计划有结构、有版本、可局部评论，不是一段文本</td>
+<td>Waypoint [L7]</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><strong>界面受控生成</strong></td>
+<td>生成的是「组件选型 + 数据绑定」，不是任意前端</td>
+<td>A2UI [L2][L4]；LEGOUI [L5]</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><strong>操作即上下文</strong></td>
+<td>用户在界面上的动作回流为计划/模型更新</td>
+<td>DuetUI [L6]</td>
+</tr>
+<tr>
+<td>P5</td>
+<td><strong>写前确认</strong></td>
+<td>落库前必须显式确认，diff 可见</td>
+<td>D-042；Amershi G9（高效纠正）/G16（传达后果）[L13]</td>
+</tr>
+<tr>
+<td>P6</td>
+<td><strong>帮助时机可配</strong></td>
+<td>默认 on-demand，可选定时 check-in，动作重置计时</td>
+<td>混合主动 [L12][L10]</td>
+</tr>
+<tr>
+<td>P7</td>
+<td><strong>状态可恢复</strong></td>
+<td>阶段检查点、幂等 PATCH、不可逆动作守卫</td>
+<td>Task-State VM [L9]</td>
+</tr>
+<tr>
+<td>P8</td>
+<td><strong>一级渐进披露</strong></td>
+<td>消息 → 任务卡 → DSL 面 → 证据；不加更深的常驻层级</td>
+<td>Shneiderman [L14]；v2 §5.4</td>
+</tr>
+<tr>
+<td>P9</td>
+<td><strong>失败要诚实</strong></td>
+<td>回退可见（注记）、答不了说答不了、不静默降级</td>
+<td>D-112；实验 §7.3</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">3. 文献基础</h2>
+<blockquote>
+<p>本节区分「论文结论」（有原文/数字）与「本设计推断」（我们的综合）。引用编号见 §13。</p>
+</blockquote>
+<h3 id="31">3.1 总表</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>研究线</th>
+<th>代表工作</th>
+<th>关键结论</th>
+<th>对本设计的约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成式界面</td>
+<td>Generative Interfaces [L1]；Macaron-A2UI [L2]；Solaris [L3]</td>
+<td>生成式 UI 优于纯聊天；个人 agent 需要收集/细化/确认/组织四类界面动作</td>
+<td>界面是独立输出模态，不是消息贴图</td>
+</tr>
+<tr>
+<td>声明式 UI / DSL</td>
+<td>A2UI 小模型 [L4]；LEGOUI [L5]</td>
+<td>组件目录 + props 绑定可兼顾安全与一致性；小模型可达前沿质量</td>
+<td>用目录约束生成，不生成任意代码</td>
+</tr>
+<tr>
+<td>双向协作</td>
+<td>DuetUI [L6]</td>
+<td>用户直接操作是 agent 下一步的隐式上下文</td>
+<td>界面动作要回流，不只存表单值</td>
+</tr>
+<tr>
+<td>计划审阅</td>
+<td>Waypoint [L7]；Plan Mode [L8]；Plover [L15]</td>
+<td>平面文本计划难定位错误假设；结构化计划提升控制感；计划为中心可纠偏</td>
+<td>计划要分层、可评论、可授权</td>
+</tr>
+<tr>
+<td>执行治理</td>
+<td>Task-State Governance [L9]</td>
+<td>状态机 + 检查点 + 回滚 + 不可逆守卫</td>
+<td>阶段要有 VM 语义</td>
+</tr>
+<tr>
+<td>混合主动</td>
+<td>Horvitz [L12]；感知研究 [L10]；委派偏好 [L11]</td>
+<td>协助的「时机与方式」本身影响体验；委派边界因域而异</td>
+<td>提供 on-demand + 可选定时</td>
+</tr>
+<tr>
+<td>直接操作 / 呈现</td>
+<td>Shneiderman [L14]；DirectGPT [L16]</td>
+<td>overview→zoom→details；直接操作提升可控性</td>
+<td>保持两级导航与右侧工作面板</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32">3.2 生成式界面：不是更花，是更省认知</h3>
+<p>Generative Interfaces [L1] 让 LLM 直接产出任务专用界面，报告<strong>最多 72% 的人类偏好提升</strong>（相对对话式）。Macaron-A2UI [L2] 把个人 agent 需要的界面动作明确为四类——<strong>信息收集、偏好细化、确认、多目标组织</strong>——并用 A2UI-Bench 训练/评测，最佳模型 <strong>75.6</strong>（无 schema hint，超过最强全 schema 前沿基线）。这直接支撑 v3 的六词意图（collect/review/choose/confirm/note/reference）不是拍脑袋，而是「界面动作类型」的收敛。</p>
+<p>Solaris [L3] 走得更远：界面<strong>逐帧生成</strong>、以鼠标交互为条件。我们不采用「生成像素」的路线（不可审计、成本高），但它证明「界面是模型的输出空间」这一方向成立。</p>
+<h3 id="33-ui">3.3 声明式 UI：目录约束是小模型可行的关键</h3>
+<p>A2UI 小模型研究 [L4] 给出最实用的一组数字：<strong>4B 微调学生模型恢复教师 ~98% 语义质量、~97% 视觉质量，成本低一个数量级以上</strong>；且 Perturbed-catalog / Constrained-GT 两种增强都 Pareto 优于全目录基线。含义：<strong>不必用前沿大模型生成界面</strong>，把「可选组件目录」做小、把「props 绑定」做严，小模型即可；同时目录本身是安全边界。LEGOUI [L5] 用「UI-DSL 积木」提升生成过程的透明与可控，与我们「六词 + 白名单」同向。</p>
+<p><strong>本设计推断</strong>：v3 的 DSL 从「自由行」升级为 <strong>规格（spec）+ 目录（catalog）</strong> 两层：LLM 只选组件、填 props、绑数据路径；渲染器只认目录内的组件。这样 ① 安全性从「解析器兜底」前移到「目录不存在即非法」；② 质量可用小模型；③ 可对组件做版本与灰度。</p>
+<h3 id="34">3.4 计划审阅：结构化会增加审阅时间，但减少返工</h3>
+<p>Waypoint [L7] 的形成性研究（N=10）发现：agent 的计划是<strong>扁平对话文本</strong>时，开发者难以<strong>定位错误假设、附加局部反馈、验证修订是否回应了意见</strong>。其受控组内研究（N=16）显示：结构化、可编辑的计划让用户<strong>更频繁、更局部地</strong>处理软件行为与验证，<strong>控制感更强</strong>，但<strong>审阅时间更多</strong>。Plan Mode 电子表格研究 [L8]（N=24）则显示：任务结果相近，但<strong>返工减少、创造力支持与人机协作评价更好</strong>。Plover [L15] 进一步把「计划」做成 GUI agent 的 steer 界面，减少漂移。</p>
+<p><strong>本设计推断</strong>：v3 的计划图不是「更长的计划文档」，而是<strong>可定位的小节点</strong>——每个 stage 带 <code>assumption</code> 与 <code>acceptance</code>，评论挂在节点上；审阅成本靠「只展开你关心的节点 + 默认折叠」控住。</p>
+<h3 id="35">3.5 混合主动：时机与方式本身是设计变量</h3>
+<p>Horvitz [L12] 的混合主动原则强调：系统应在<strong>不确定性高、收益大、打扰成本低</strong>时介入，并让用户可纠正。感知研究 [L10] 的结论更反直觉：<strong>定时（pre-scheduled）协助与按需（on-demand）协助任务表现相同，但定时模式让参与者对 AI 的评价更正面</strong>（即使最终预算更低）。委派偏好调查 [L11]（289 名美国成年人、45 个用例、9 个生活域）显示：自动化偏好随<strong>信任、期望的 AI 主导度、既往使用、预期省钱</strong>上升，随「担心失去个人成就感」下降——<strong>委派边界因域而异，不能一刀切</strong>。</p>
+<p><strong>本设计推断</strong>：默认 <strong>on-demand</strong>（尊重控制感），提供<strong>可选、可配置、动作重置</strong>的 check-in；check-in 只给「继续 / 先审阅 / 停止」三个低成本选项，<strong>绝不自动写</strong>。</p>
+<h3 id="36">3.6 直接操作与呈现</h3>
+<p>Shneiderman [L14]：overview first, zoom and filter, then details on demand。DirectGPT [L16] 把直接操作原则用于 LLM 交互：连续表示、可操作对象、即时反馈。v3 保留 v2 的「消息流 + 右侧 Drawer（60–70%）」与双时间线，不引入自由画布。</p>
+<hr />
+<h2 id="4">4. 系统架构</h2>
+<h3 id="41-v2">4.1 四层分离（沿用并强化 v2）</h3>
+<pre><code class="language-text">对话层  messages / message_blocks（text·operation·flow·reference·note）
+   │  operation 块 = 计划卡投影
+   ▼
+计划层  task（目标·状态·版本） + task_stages（phase/stage/step·假设·验收·状态机）
+   │  stage 触发引擎；confirm 停 awaiting_user
+   ▼
+界面层  uiflow（spec: 组件选型 + props 绑定 + 六词意图）+ uiflow_events（操作回流）
+   │  用户确认 → 提案
+   ▼
+执行层  既有引擎：items 查询 / Light Up / titler / 采集（G2）
+</code></pre>
+<p><strong>不改的</strong>：stage 语义四类、<code>awaiting_user</code> 一等状态、任务卡=计划投影、执行归既有引擎（D-111）。</p>
+<p><strong>新增的（PROPOSED）</strong>：计划图的层次字段、界面规格的目录层、操作回流表、检查点。</p>
+<h3 id="42-jsonb">4.2 数据模型增量（最小、显式列，不塞 JSONB）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>变更</th>
+<th>列（显式）</th>
+<th>阶段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tasks</code></td>
+<td>加</td>
+<td><code>plan_version INTEGER DEFAULT 1</code>、<code>goal_type TEXT</code></td>
+<td>V3.1</td>
+</tr>
+<tr>
+<td><code>task_stages</code></td>
+<td>加</td>
+<td><code>phase TEXT</code>（阶段标签，非节点）、<code>assumption TEXT</code>、<code>acceptance TEXT</code>、<code>checkpoint_id TEXT NULL</code></td>
+<td>V3.1</td>
+</tr>
+<tr>
+<td><code>uiflows</code></td>
+<td>加</td>
+<td><code>spec_version TEXT</code>、<code>catalog_version TEXT</code></td>
+<td>V3.2</td>
+</tr>
+<tr>
+<td><code>uiflow_events</code></td>
+<td>新</td>
+<td><code>id, uiflow_id, node_key, event_kind[change|select|confirm|cancel], value, created_at</code></td>
+<td>V3.2</td>
+</tr>
+<tr>
+<td><code>task_checkpoints</code></td>
+<td>新</td>
+<td><code>id, task_id, stage_id, state_hash, snapshot_ref, created_at, reversible BOOLEAN</code></td>
+<td>V3.3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>纪律</strong>（AGENTS.md §7）：不建「大 JSONB 记录系统」；<code>steps</code> 已是受限字符串数组（现有），新增语义字段用独立列；<code>snapshot_ref</code> 指向文件/受控快照，不把整份状态塞进一列。</p>
+<h3 id="43-schemav31">4.3 计划图 schema（v3.1）</h3>
+<pre><code class="language-ts">type PlanNode = {
+  id: string;                 // ps_...
+  phase: string;              // 粗粒度阶段标题（≤3 个）
+  kind: 'collect'|'synthesize'|'compose'|'confirm';
+  name: string;               // ≤12 字，语义名
+  steps: string[];            // ≤8，各自 ≤120 字
+  assumption?: string;        // 「我假设 X」——可被评论/推翻
+  acceptance?: string;        // 怎样算完成——可勾选
+  status: 'pending'|'running'|'awaiting_user'|'done'|'failed';
+};
+</code></pre>
+<p>约束：阶段数 1–12（沿用 <code>validatePlan</code>）、phase ≤3、深度 ≤2（phase→stage；step 不再是节点）。理由：Waypoint 的「可定位」需要层级，但渐进披露（[L14]）反对无限嵌套。</p>
+<h3 id="44-v32">4.4 界面规格 + 组件目录（v3.2）</h3>
+<p>六词意图 → 目录组件（示例）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>意图词</th>
+<th>目录组件 ID</th>
+<th>作用</th>
+<th>props（绑定到数据路径）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collect</code></td>
+<td><code>form.fields</code></td>
+<td>收集新输入</td>
+<td><code>fields[{name,type,required}]</code></td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td><code>table.review</code></td>
+<td>审阅并改写预填值</td>
+<td><code>rows[{key,label,value,editable}]</code></td>
+</tr>
+<tr>
+<td><code>choose</code></td>
+<td><code>choice.single</code> / <code>choice.multi</code></td>
+<td>候选选择</td>
+<td><code>options[]</code>, <code>min/max</code></td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td><code>confirm.write</code></td>
+<td>写前确认（diff + 勾选）</td>
+<td><code>proposals[]</code>, <code>diff</code></td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td><code>callout.note</code></td>
+<td>播报/说明</td>
+<td><code>text</code>, <code>tone</code></td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td><code>chips.refs</code></td>
+<td>引用条目</td>
+<td><code>item_ids[]</code>（服务端校验可见性）</td>
+</tr>
+</tbody>
+</table></div>
+<p>规格示例：</p>
+<pre><code class="language-json">{
+  &quot;spec_version&quot;: &quot;ui-v1&quot;,
+  &quot;catalog_version&quot;: &quot;cat-2026-12&quot;,
+  &quot;title&quot;: &quot;关键信息确认&quot;,
+  &quot;nodes&quot;: [
+    { &quot;intent&quot;: &quot;review&quot;, &quot;component&quot;: &quot;table.review&quot;, &quot;props&quot;: { &quot;rows&quot;: [
+      { &quot;key&quot;: &quot;project&quot;, &quot;label&quot;: &quot;项目名&quot;, &quot;value&quot;: &quot;Lemma&quot;, &quot;editable&quot;: true }
+    ] } },
+    { &quot;intent&quot;: &quot;confirm&quot;, &quot;component&quot;: &quot;confirm.write&quot;, &quot;props&quot;: {
+      &quot;proposals&quot;: [{ &quot;kind&quot;: &quot;metadata&quot;, &quot;arg&quot;: &quot;plan&quot; }]
+    } }
+  ]
+}
+</code></pre>
+<p>规则：
+- 渲染器<strong>只认目录内组件</strong>；未知组件 = 整份规格降级为纯表单 + note（不丢输入）。
+- <code>reference</code> 的 <code>item_ids</code> 由服务端按可见性过滤；未授权 id 丢弃并计数，不泄露存在。
+- 组件目录版本化；新增组件走白名单评审，不允许 LLM 自造组件。</p>
+<p><strong>与现有行式 DSL 的关系</strong>：行式 DSL 仍是人类可读的<strong>序列化/降级格式</strong>（<code>renderFlow</code>），spec 是内部权威表示；两者可互相转换。这样 v2 的解析器与测试继续有效。</p>
+<h3 id="45-v33">4.5 执行与状态机（v3.3）</h3>
+<ul>
+<li>阶段生命周期沿用 <code>TRANSITIONS</code>（<code>server/repo/chat.ts:57-62</code>）：<code>pending→running→awaiting_user→…</code>。</li>
+<li><strong>检查点</strong>：每次 stage 进入 <code>running</code>/<code>awaiting_user</code>/<code>done</code> 各存一次 <code>state_hash</code>；恢复时从最近可逆检查点续跑。</li>
+<li><strong>不可逆动作守卫</strong>：标记 <code>reversible=false</code> 的 stage（如「发布/删除」）必须二次确认；失败回滚到前一检查点。</li>
+<li><strong>幂等</strong>：PATCH 算子 <code>op_hash</code> 已幂等（D-113）；v3 扩展 stage 级操作同样带 hash。</li>
+</ul>
+<h3 id="46-v2">4.6 双时间线与渐进披露（保留 v2）</h3>
+<p>顶部「最近」= 全类型信息时间；底部「最近」= 对话时间。阅读路径：根消息 → 任务卡（计划）→ 右侧 DSL 面 → 证据/原文。不在消息流里塞第二层常驻索引。</p>
+<hr />
+<h2 id="5-screen-by-screen">5. 关键交互（screen by screen）</h2>
+<h3 id="51">5.1 发指令 → 计划卡 → 局部审阅 → 授权</h3>
+<ol>
+<li>用户发指令（可 @ 引用材料）。</li>
+<li>Agent 先回一条 text（「好的，我先查找相关组件」）+ operation 块（计划卡，默认只展开 phase 标题）。</li>
+<li>用户点某个 stage → 展开 <code>assumption / acceptance / steps</code>；可直接在该节点评论「这里不该先融合，先按主题分类」。</li>
+<li>评论 = 对 task 的 PATCH：产出 <code>update_stage</code>/<code>move_stage</code> 提案；卡内显示 diff（旧→新）。</li>
+<li>用户点「授权执行」；授权记 <code>task_events</code>（带 actor）。</li>
+</ol>
+<h3 id="52-stage-review-confirm">5.2 stage 推进 → 提案 → review → confirm → 写入</h3>
+<ul>
+<li>collect：跑 items 查询/采集，产 reference 块。</li>
+<li>synthesize：Light Up/提案器产候选，右侧弹 <code>review</code> 组件（可改值）。</li>
+<li>compose：组装草稿（reference 块），可审阅。</li>
+<li>confirm：<code>confirm.write</code> 组件显示<strong>将写入的 diff</strong>；用户勾选后提交提案 → 既有 accept 流程落库。</li>
+</ul>
+<h3 id="53-patch">5.3 卡内「还有想添加的？」（自然语言 PATCH）</h3>
+<p>输入框语义=对 task 的补丁：解析成 <code>add_stage</code>/<code>update_stage</code>；<strong>纯增步骤即时应用</strong>（不触写入），<strong>修改/删除已确认段走提案</strong>（沿用 D-113 规则）。v3 增加：补丁前先显示<strong>计划 diff 预览</strong>（+ 一段 / ~ 改名 / − 删除）。</p>
+<h3 id="54-check-in">5.4 可选 check-in（混合主动）</h3>
+<ul>
+<li>设置里可开「进度提醒」，粒度 15/30/60 分钟；用户任何操作<strong>重置计时</strong>（[L10] 的 Timer 模式）。</li>
+<li>check-in 是一条 note 块 + 三个按钮：<strong>继续 / 先审阅 / 停止</strong>；选择「先审阅」只打开计划卡，不自动改任何内容。</li>
+<li>默认关闭；开启后在设置页明示「我们会在你长时间无操作时提醒一次」。</li>
+</ul>
+<h3 id="55">5.5 历史回放</h3>
+<p>对话列表每行=一次工作对话；打开回放消息块序列 + 任务卡最终状态 + 每条 stage 的 actor/时间。产物回溯看条目痕迹，不在聊天记录里（沿用 G7 口径）。</p>
+<hr />
+<h2 id="6">6. 与现有决策/文档的关系</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文档/决策</th>
+<th>关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GSC_CHAT_DESIGN.md</code> v2</td>
+<td>v2 记录<strong>已落地</strong>的骨架（D-113）；本报告是 <strong>v3 增量提案</strong>，不重写 v2。若批准，v3 成为 G7.2 的执行蓝本。</td>
+</tr>
+<tr>
+<td>D-110 边界</td>
+<td>不改：信息工作对话与任务编排归 GSC，通用会话/展示归 Thylas。</td>
+</tr>
+<tr>
+<td>D-111 薄编排器</td>
+<td>不改：v3 仍不搭 agent framework；计划图只是更强的计划表示。</td>
+</tr>
+<tr>
+<td>D-042 提案制</td>
+<td>不改：所有写入仍走提案/确认；UI confirm 只是提案的对话化入口。</td>
+</tr>
+<tr>
+<td><code>CHAT_BENCHMARK_PLAN.md</code></td>
+<td>v3 §8 在其 D1–D7 上增加 D8 计划局部性、D9 界面安全。</td>
+</tr>
+<tr>
+<td>项目卷宗设计（G10）</td>
+<td>独立：卷宗是「信息输出形态」，对话是「操作入口」；两者共享提案/证据链，不合并。</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="7">7. 实验</h2>
+<blockquote>
+<p>时间：2026-12-07。环境：Windows / Node v24.13.0 / vitest 5 / PGlite。<strong>无有效 LLM key</strong>（<code>GSC_LLM_API_KEY</code> 未配置，既有链走 fallback）。全部实验为本地确定性运行，不联网、不调用 LLM。</p>
+</blockquote>
+<h3 id="71">7.1 实验设计</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>问题</th>
+<th>方法</th>
+<th>是否依赖 LLM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>已落地的对话链是否稳定？</td>
+<td>跑对话相关 vitest（4 文件）+ 全量套件</td>
+<td>否（fallback）</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>界面 DSL 解析器是否安全、确定、够快？边界在哪？</td>
+<td>自建 40 例一致性基准，直跑 <code>src/lib/uiflow.ts</code></td>
+<td>否</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>对话系统的「交互表面」有多大？</td>
+<td>静态审计迁移/枚举/上限</td>
+<td>否</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>计划/界面<strong>生成质量</strong>、延迟、成本</td>
+<td>需真 LLM；本环境 401，未执行</td>
+<td>是</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="72-e1">7.2 E1：现有对话链基线</h3>
+<p><strong>对话相关 4 个测试文件全部通过：</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>覆盖</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>server/orchestrator.test.ts</code></td>
+<td>stage 状态机、PATCH 幂等、并发 ord、播报回放</td>
+<td>通过</td>
+</tr>
+<tr>
+<td><code>server/chat_workspace.test.ts</code></td>
+<td>数据层 CHECK 约束、仓储、V3 黄点/回放</td>
+<td>通过</td>
+</tr>
+<tr>
+<td><code>server/chat_api.test.ts</code></td>
+<td>POST/GET messages、PATCH 409、advance 422、@ 引用、@ 提案裁决</td>
+<td>通过</td>
+</tr>
+<tr>
+<td><code>src/lib/uiflow.test.ts</code></td>
+<td>DSL 解析/降级/白名单</td>
+<td>通过</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td><strong>4 文件 / 21 测试通过 / 11.06s</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>全量套件（同环境，跑了两次）</strong>：文件级 52/10 与 50/12（通过/失败，共 62 个文件，疑似环境抖动（PGlite 并发 / 缺 key））；测试级两次均为 <strong>9 个失败</strong>（261 与 254 通过、14/21 跳过，总计 284）。失败集中在 <code>pipeline / repo.items / repo.outline / repo.payments</code>（套件级）与 <code>attribution / authz / engagement / ingest / router / sharing / spatial / views-projections</code> 中的 9 条——<strong>均不在上述 4 个对话文件内</strong>（对话文件两次全绿）。本报告不据这些失败评价对话设计。<strong>说明</strong>：文档旧口径「266 通过」是更早快照，本次以实测为准。</p>
+<p><strong>结论</strong>：对话链的<strong>结构正确性</strong>（状态机、幂等、停点、块模型）在无 LLM 时成立；<code>awaiting_user</code> 停点、提案落库、@ 引用均可回归。</p>
+<h3 id="73-e2-dsl-40">7.3 E2：界面 DSL 一致性基准（40 例）</h3>
+<p><strong>基准构成</strong>：10 组、40 例，覆盖 6 个合法流、2 个 choose、2 个 note/reference、5 个版本/头、5 个非法 confirm、6 个注入行、2 个注入值、7 个上限、4 个畸形、1 个引用。</p>
+<p><strong>结果</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用例数 / 崩溃</td>
+<td>40 / <strong>0</strong></td>
+</tr>
+<tr>
+<td>规格符合率</td>
+<td><strong>92.5%</strong>（37/40）</td>
+</tr>
+<tr>
+<td>非降级用例一次通过（含 title/值边界正例）</td>
+<td><strong>12/12</strong>（100%）</td>
+</tr>
+<tr>
+<td>round-trip 保真（parse→render→parse，同一批）</td>
+<td><strong>12/12</strong>（100%）</td>
+</tr>
+<tr>
+<td>确定性（同输入 200 次）</td>
+<td><strong>一致</strong></td>
+</tr>
+<tr>
+<td>解析延迟（5000 次，两次运行）</td>
+<td>p50 <strong>~1.8µs</strong> · p95 <strong>2.8–5.6µs</strong> · p99 <strong>9–14µs</strong> · max &lt;350µs</td>
+</tr>
+<tr>
+<td>注入行拦截</td>
+<td><strong>8/8 行降级为 note</strong>，无 confirm/choose 节点</td>
+</tr>
+<tr>
+<td>引用存在性</td>
+<td><code>checkReferences</code> 正确返回缺失 id</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>发现的 3 个真实缺陷</strong>（均复现于 <code>experiments/conversation/dsl-bench.json</code>）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>缺陷</th>
+<th>位置</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td><code>SAFE_VALUE</code> 用 <code>RegExp.test</code>（任意字符匹配）而非全串匹配；含 ASCII 的 review 值即使夹带 <code>&lt;img onerror=...&gt;</code> 也通过</td>
+<td><code>src/lib/uiflow.ts:46,78</code></td>
+<td>值级注入面；若前端按 HTML 渲染则危险</td>
+</tr>
+<tr>
+<td>D2</td>
+<td><code>confirm write: meta_tag()</code> 空参数被接受</td>
+<td><code>src/lib/uiflow.ts:52-65</code></td>
+<td>产生无目标提案动作，下游可能报错或写错</td>
+</tr>
+<tr>
+<td>D3</td>
+<td><code>choose</code> 超过 12 个选项被<strong>静默截断</strong>且 <code>degraded=false</code></td>
+<td><code>src/lib/uiflow.ts:92</code></td>
+<td>用户看到不完整选项，且无提示</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>这些缺陷正好支撑 v3 的两个设计位移</strong>：D1/D2 → 用目录 + 严格 props 校验取代自由值（§4.4）；D3 → 所有截断必须显式 <code>degraded</code> 并在界面显示（§5.2）。</p>
+<p><strong>实验脚本与原始数据</strong>：<code>experiments/conversation/dsl-bench.mjs</code>、<code>experiments/conversation/out/dsl-bench.json</code>（可复跑：<code>node experiments/conversation/dsl-bench.mjs</code>）。</p>
+<h3 id="74-e3">7.4 E3：交互表面审计</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>计数</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>消息块类型</td>
+<td>5（text/operation/flow/reference/note）</td>
+<td>0016 迁移 :11</td>
+</tr>
+<tr>
+<td>stage 类型</td>
+<td>4（collect/synthesize/compose/confirm）</td>
+<td>0016 :32</td>
+</tr>
+<tr>
+<td>stage 状态</td>
+<td>5（pending/running/awaiting_user/done/failed）</td>
+<td>0016 :35-36；chat.ts:16</td>
+</tr>
+<tr>
+<td>uiflow 状态</td>
+<td>4（draft/active/done/abandoned）</td>
+<td>0016 :50-51</td>
+</tr>
+<tr>
+<td>PATCH 算子</td>
+<td>4（add/update/remove/move_stage）</td>
+<td>0016 :64</td>
+</tr>
+<tr>
+<td>DSL 意图词</td>
+<td>6（collect/review/choose/confirm/note/reference）</td>
+<td>uiflow.ts:18-24</td>
+</tr>
+<tr>
+<td>confirm 提案动作</td>
+<td>8（meta_tag…pending_definition）</td>
+<td>uiflow.ts:38-40</td>
+</tr>
+<tr>
+<td>上限</td>
+<td>30 节点 / 40 字段 / 2000 值 / 80 标题</td>
+<td>uiflow.ts:42-45</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="75-e4">7.5 E4：未执行的实验（诚实声明）</h3>
+<p>以下必须真 LLM，本环境无 key（既有 <code>llm.check</code> 401），<strong>未执行</strong>：计划结构合法率、DSL 生成一次合规率、提案质量、任务卡 P50/P95、token/调用成本。设计文档不据未跑数据下结论；§8 给出复跑方法，换 key 后执行。</p>
+<h3 id="76">7.6 效度限制</h3>
+<ul>
+<li>单机、合成用例、解析器级；不含人类可用性研究。</li>
+<li>E2 的「规格符合率」是<strong>对指定行为的符合</strong>，不是「产品好不好用」。</li>
+<li>E1 全量套件两次运行均有 9 个测试失败（套件级另有 pipeline/items/outline/payments 加载失败），均不在对话 4 文件内；不影响对话结论，但不等于全仓健康，也说明本机测试环境有抖动。</li>
+</ul>
+<h3 id="77">7.7 实验 → 设计映射</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>实验发现</th>
+<th>设计响应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>值级校验有洞（D1）</td>
+<td>界面规格用组件 + 强类型 props；值按组件类型校验（§4.4）</td>
+</tr>
+<tr>
+<td>空参数被接受（D2）</td>
+<td>confirm 动作参数必填校验；空参数即 <code>degraded</code></td>
+</tr>
+<tr>
+<td>静默截断（D3）</td>
+<td>所有上限触发必须 <code>degraded=true</code> + 界面提示</td>
+</tr>
+<tr>
+<td>解析 p95 &lt; 6µs、确定性强</td>
+<td>保留行式 DSL 作为序列化/降级层，不推倒重来</td>
+</tr>
+<tr>
+<td>自由 DSL 质量依赖 LLM</td>
+<td>目录化后可用小模型（[L4]）；质量与成本解耦</td>
+</tr>
+<tr>
+<td>平面计划难局部改</td>
+<td>计划图 + 节点评论（[L7]）</td>
+</tr>
+<tr>
+<td>停点/幂等已验证</td>
+<td>在此基础上加检查点/回滚（[L9]）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-v3">8. 评估计划（v3）</h2>
+<p>在 <code>CHAT_BENCHMARK_PLAN.md</code> 的 D1–D7 上增加两维：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>维度</th>
+<th>指标</th>
+<th>目标线（v3 提案）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>计划质量</td>
+<td>结构合法率、phase 意图覆盖</td>
+<td>≥90%</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>界面质量</td>
+<td>规格一次合规率、降级率、组件召回</td>
+<td>≥95% 合规；降级 ≤5%（合法输入）</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>LLM 任务层</td>
+<td>一次通过 / 修复后过 / 回退</td>
+<td>回退 ≤5%</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>管线执行</td>
+<td>停点正确、续跑正确、误停/漏停</td>
+<td>停点 100% 在 confirm</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>提案质量</td>
+<td>精准/召回/采纳</td>
+<td>精准 ≥0.8</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>延迟</td>
+<td>任务卡 P50/P95、停点 P50/P95</td>
+<td>P95 ≤8s（真 LLM）</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>成本</td>
+<td>token/指令、调用数/指令</td>
+<td>报告并设预算</td>
+</tr>
+<tr>
+<td><strong>D8</strong></td>
+<td><strong>计划局部性</strong></td>
+<td>用户能否在 ≤2 次点击内把反馈挂到具体节点；定位正确率</td>
+<td>≥90%</td>
+</tr>
+<tr>
+<td><strong>D9</strong></td>
+<td><strong>界面安全</strong></td>
+<td>注入用例 0 执行节点；值级危险字符 0</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>基线纪律</strong>：首轮分数入库 <code>bench/baseline.json</code>；此后 <code>bench:compare</code> 任一维下降即红（建议留 1 分容差，<code>OPEN</code>）。E2 的 40 例可直接作为 D2/D9 的确定性回归集。</p>
+<hr />
+<h2 id="9-v3">9. 分期（v3）</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>期</th>
+<th>交付</th>
+<th>出口</th>
+<th>依赖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>V3.1 计划图</strong></td>
+<td><code>tasks.plan_version</code>、<code>task_stages</code> 的 phase/assumption/acceptance、节点评论（复用 message_blocks ref_id）、计划 diff 预览</td>
+<td>用户能在计划卡上对某节点评论并生成 PATCH；旧四段计划向后兼容</td>
+<td>无（不依赖 LLM）</td>
+</tr>
+<tr>
+<td><strong>V3.2 目录化界面</strong></td>
+<td>组件目录 + spec 渲染器 + <code>uiflow_events</code> + 值/参数严格校验（修 D1–D3）</td>
+<td>六词全部映射目录组件；旧行式 DSL 仍可解析；E2 40 例回归绿</td>
+<td>V3.1</td>
+</tr>
+<tr>
+<td><strong>V3.3 恢复与主动</strong></td>
+<td><code>task_checkpoints</code>、不可逆守卫、可选 check-in</td>
+<td>失败可回滚；check-in 三选项可用且默认关</td>
+<td>V3.1</td>
+</tr>
+<tr>
+<td><strong>V3.4 真 LLM 基线</strong></td>
+<td><code>bench:llm</code> 跑 D1–D9；baseline 入库</td>
+<td>首份真分 scorecard；无回归</td>
+<td>换有效 key</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>不做（本期）</strong>：agent framework（D-111 不变）· 自由画布 / 任意代码生成 · CRDT 实时协同 · 多用户云同步 · 语音 · 会话运营。</p>
+<hr />
+<h2 id="10-v31-agentsmd-3">10. 任务卡（V3.1 最小件，AGENTS.md §3 七项）</h2>
+<ol>
+<li><strong>Purpose</strong> — 让计划第一次成为「可局部审阅与授权」的工件，解决 B1；为 V3.2 的目录化界面提供稳定的计划节点。</li>
+<li><strong>Scope</strong> — <code>tasks.plan_version</code>；<code>task_stages</code> 增 <code>phase/assumption/acceptance</code>；计划卡节点展开/评论（复用 <code>message_blocks</code> 的 <code>ref_id</code> 指向 stage）；计划 diff 预览；旧数据迁移默认值。</li>
+<li><strong>Interacts with</strong> — <code>server/persistence/migrations</code>（新迁移）· <code>server/repo/chat.ts</code>（stage 读写、PATCH 算子）· <code>server/agent/orchestrator.ts</code>（计划 schema）· <code>server/router.ts</code>（计划/PATCH 端点）· <code>src/views/chat/ChatView.tsx</code>（计划卡渲染）。</li>
+<li><strong>Does not own</strong> — LLM 计划生成质量（V3.4 评估）· 目录化界面（V3.2）· 检查点（V3.3）· 权限/共享 · 实时协同。</li>
+<li><strong>User flow</strong> — 发指令 → 计划卡（默认折叠）→ 点 stage 展开假设/验收 → 在某节点评论 → 看到 diff 预览 → 授权执行 → 旧四段流仍可跑。</li>
+<li><strong>Minimum implementation</strong> — 迁移 + repo 字段 + 计划卡节点组件 + 评论转 PATCH + diff 预览；不改 execution engine。</li>
+<li><strong>Test method</strong> — vitest：迁移默认值、stage 读写含新字段、评论→PATCH 幂等、旧计划兼容（plan_version=1 渲染不变）；手动：对「先弄 onboarding」在 confirm 节点加一条评论并看到 diff。</li>
+</ol>
+<hr />
+<h2 id="11">11. 风险与对策</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>风险</th>
+<th>影响</th>
+<th>对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM key 401</td>
+<td>生成质量/延迟无法评估</td>
+<td>V3.1 不依赖 LLM；E4 待 key；诚实标注未跑</td>
+</tr>
+<tr>
+<td>计划图过度复杂</td>
+<td>用户更累</td>
+<td>深度 ≤2、默认折叠、只展开关心节点（[L7] 的代价控制）</td>
+</tr>
+<tr>
+<td>生成式界面变花哨</td>
+<td>认知负荷升高</td>
+<td>目录组件固定、无装饰；[L14] 渐进披露</td>
+</tr>
+<tr>
+<td>小模型质量不稳</td>
+<td>界面错</td>
+<td>目录 + props 强校验；降级链保留（[L4] 增强策略）</td>
+</tr>
+<tr>
+<td>主动提醒变打扰</td>
+<td>反感</td>
+<td>默认关、可配、动作重置、只给三选项</td>
+</tr>
+<tr>
+<td>检查点存储膨胀</td>
+<td>成本</td>
+<td>仅存 state_hash + 受控快照引用；定期清理</td>
+</tr>
+<tr>
+<td>值级注入（D1）</td>
+<td>安全</td>
+<td>V3.2 组件化 + 严格值校验；E2 回归</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="12-open">12. 开放问题（<code>OPEN</code>）</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>问题</th>
+<th>选项</th>
+<th>默认（若批准）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1</td>
+<td>计划图深度</td>
+<td>phase→stage / 再加 step</td>
+<td>phase→stage；step 仅文本</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>评论载体</td>
+<td>复用 <code>message_blocks(ref_id)</code> / 新表</td>
+<td>复用，避免新表</td>
+</tr>
+<tr>
+<td>O3</td>
+<td>组件目录规模</td>
+<td>6 个意图组件 / 更细</td>
+<td>每意图 1–2 个，先小</td>
+</tr>
+<tr>
+<td>O4</td>
+<td>check-in 默认</td>
+<td>开 / 关</td>
+<td>关</td>
+</tr>
+<tr>
+<td>O5</td>
+<td>检查点粒度</td>
+<td>每 stage / 每状态迁移</td>
+<td>每状态迁移</td>
+</tr>
+<tr>
+<td>O6</td>
+<td>计划 diff 粒度</td>
+<td>节点级 / 字段级</td>
+<td>节点级 + 字段变更列表</td>
+</tr>
+<tr>
+<td>O7</td>
+<td>行式 DSL 去留</td>
+<td>保留为序列化 / 弃用</td>
+<td>保留（兼容与降级）</td>
+</tr>
+<tr>
+<td>O8</td>
+<td>D8/D9 基线由谁终审</td>
+<td>创始人 / 我起草你审</td>
+<td>我起草，创始人终审</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="13">13. 参考文献</h2>
+<blockquote>
+<p>检索日期 2026-12-07。链接为 alphaXiv 论文页或 DOI；数字均取自原文/摘要。</p>
+</blockquote>
+<ul>
+<li><strong>[L1]</strong> Chen, J., Zhang, Y., Zhang, Y., Shao, Y., Yang, D. <em>Generative Interfaces for Language Models.</em> arXiv:2508.19227. https://www.alphaxiv.org/abs/2508.19227 —— 生成式界面相对对话式最多 <strong>+72%</strong> 人类偏好。</li>
+<li><strong>[L2]</strong> Kong, F., Zheng, C., Zhuang, M., et al. <em>Macaron-A2UI: A Model for Generative UI in Personal Agents.</em> arXiv:2605.24830. https://www.alphaxiv.org/abs/2605.24830 —— A2UI-Bench <strong>75.6</strong>；界面动作四类：信息收集/偏好细化/确认/多目标组织。</li>
+<li><strong>[L3]</strong> Alaluf, Y., Avrahami, O., Bukchin Leshem, G., et al. <em>Solaris: Towards Interfaces That Are Generated, Not Coded.</em> arXiv:2609.00776. https://www.alphaxiv.org/abs/2609.00776 —— 界面逐帧生成、以鼠标交互为条件。</li>
+<li><strong>[L4]</strong> Yang, Y., Xiao, W., Bullough, B., Deshpande, T., Agarwal, N. <em>Toward Frontier-Quality Declarative UI Generation at Small-Model Cost.</em> arXiv:2609.04184. https://www.alphaxiv.org/abs/2609.04184 —— 4B 学生恢复 <strong>~98% 语义 / ~97% 视觉</strong>，成本低 <strong>&gt;10×</strong>。</li>
+<li><strong>[L5]</strong> Zhou, Y., Yuan, M., Xu, H., et al. <em>LEGOUI: Designing with UI-DSL Bricks to Balance Transparency and Controllability.</em> arXiv:2608.04293. https://www.alphaxiv.org/abs/2608.04293</li>
+<li><strong>[L6]</strong> Xu, Y., Xiang, S., Song, Y., Sun, R., Tong, X. <em>DuetUI: A Bidirectional Context Loop for Human-Agent Co-Generation of Task-Oriented Interfaces.</em> arXiv:2509.13444. https://www.alphaxiv.org/abs/2509.13444 —— CHI '26。</li>
+<li><strong>[L7]</strong> Felder, L., Cena, L., Chen, C. <em>Waypoint: Collaborative Planning and Authorising with Coding Agents.</em> arXiv:2611.36197. https://www.alphaxiv.org/abs/2611.36197 —— 形成性 N=10；受控组内 N=16；结构化计划使局部验证更频繁、控制感更强、审阅时间更多。</li>
+<li><strong>[L8]</strong> Kumar, A., Dutta, A., Gulwani, S., Soares, G., Sarkar, A., Murphy-Hill, E. <em>Plans Work in Mysterious Ways: Evaluating a Plan Mode for Spreadsheet Agents.</em> arXiv:2607.23670. https://www.alphaxiv.org/abs/2607.23670 —— N=24；任务结果相近，返工减少、评价更好。</li>
+<li><strong>[L9]</strong> Yang, W., Hao, Y., Zhou, K., et al. <em>Task-State Governance: A Virtual Machine for Verifiable and Recoverable GUI Agent Execution.</em> arXiv:2610.20100. https://www.alphaxiv.org/abs/2610.20100</li>
+<li><strong>[L10]</strong> Luo, Y., Caetano, A., Nargund, A. A., Höllerer, T., Sra, M. <em>How Users Perceive Mixed-Initiative AI: Attitudes Toward Assistance in Problem Solving.</em> arXiv:2602.01481. https://www.alphaxiv.org/abs/2602.01481 —— 定时协助在任务表现相同时评价更正面。</li>
+<li><strong>[L11]</strong> Wheeler, S., Rammouz, V., Qian, Y., et al. <em>What to Delegate, What to Preserve: Human Preferences for Agentic AI Across Everyday Life and Work.</em> arXiv:2611.09730. https://www.alphaxiv.org/abs/2611.09730 —— N=289、45 用例、9 域。</li>
+<li><strong>[L12]</strong> Horvitz, E. <em>Principles of Mixed-Initiative User Interfaces.</em> CHI '99. DOI: https://doi.org/10.1145/302979.303030</li>
+<li><strong>[L13]</strong> Amershi, S., Weld, D., Vorvoreanu, M., et al. <em>Guidelines for Human-AI Interaction.</em> CHI '19. DOI: https://doi.org/10.1145/3290605.3300233</li>
+<li><strong>[L14]</strong> Shneiderman, B. <em>The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations.</em> 1996. DOI: https://doi.org/10.1109/VL.1996.545307</li>
+<li><strong>[L15]</strong> Venkatesan, M., Wen, S., Liu, D., Guo, J., Ono, J. P., Ren, L. <em>Plover: Steering GUI Agents through Plan-Centric Interaction.</em> arXiv:2607.15193. https://www.alphaxiv.org/abs/2607.15193</li>
+<li><strong>[L16]</strong> Masson, D., et al. <em>DirectGPT: A Direct Manipulation Interface to Interact with Large Language Models.</em> CHI '24. arXiv:2310.03691. https://www.alphaxiv.org/abs/2310.03691</li>
+</ul>
+<p><strong>引用说明</strong>：直接引文/数字来自实际阅读的论文全文或摘要；标注「本设计推断」的句子是综合，不是论文原话。E2 数字来自本仓库实测脚本，可复跑。</p>
+<hr />
+<h2 id="14-agentsmd-6">14. 手递手报告（AGENTS.md §6）</h2>
+<h3 id="completed">Completed</h3>
+<ul>
+<li>完成 <code>CONVERSATION_SYSTEM_DESIGN.md</code> v3：五位移、四层架构、数据模型增量、计划图/目录化界面/状态 VM、混合主动、实验（E1–E4）、评估 D1–D9、分期、任务卡、风险、开放问题、16 条文献。</li>
+<li>在真实代码上跑了两组实验：对话链 21 测试全过；自建 40 例 DSL 基准（92.5% 符合、3 缺陷、p95 5.6µs）。</li>
+<li>产出可复跑脚本与原始数据：<code>experiments/conversation/dsl-bench.mjs</code>、<code>experiments/conversation/out/dsl-bench.json</code>。</li>
+</ul>
+<h3 id="modified-files">Modified Files</h3>
+<ul>
+<li><code>CONVERSATION_SYSTEM_DESIGN.md</code>（新增）</li>
+<li><code>experiments/conversation/dsl-bench.mjs</code>（新增，实验脚本）</li>
+<li><code>experiments/conversation/out/dsl-bench.json</code>（新增，实验结果）</li>
+<li><code>DECISION_LOG.md</code>（新增 D-122，<code>PROPOSED</code>）</li>
+<li><code>GOALS_2026-11-23.md</code>（G7 行引用 + 进度记录）</li>
+<li><code>IMPLEMENTATION_STATUS.md</code>（状态登记）</li>
+<li><code>DOCS_MAP.md</code>（文档地图登记）</li>
+</ul>
+<h3 id="design-decisions">Design Decisions</h3>
+<ol>
+<li>计划升级为分层图（phase→stage），节点带 assumption/acceptance，可局部评论；不做更深嵌套。</li>
+<li>界面从自由行式 DSL 升级为「组件目录 + props 绑定」规格；行式 DSL 保留为序列化/降级。</li>
+<li>用户界面操作回流为 <code>uiflow_events</code>，驱动计划更新（双向上下文环）。</li>
+<li>混合主动：默认 on-demand，可选定时 check-in，动作重置、只给三选项、绝不自动写。</li>
+<li>执行加检查点/回滚/不可逆守卫；状态机沿用现有转移表。</li>
+<li>不引入 agent framework、自由画布、CRDT、多用户；D-042/D-110/D-111 不变。</li>
+</ol>
+<h3 id="assumptions">Assumptions</h3>
+<ul>
+<li>现有 message_blocks / task_stages / uiflows 可作为 v3 的承载，不需要重建数据层。</li>
+<li>目录组件可先做 6–10 个覆盖六词；小模型可行性有 [L4] 支撑，但本环境未验证。</li>
+<li>计划图的审阅收益（[L7]）在 GSC 的信息整理场景可迁移，需 V3.1 后做可用性验证。</li>
+</ul>
+<h3 id="known-issues">Known Issues</h3>
+<ul>
+<li><strong>LLM 401 未解决</strong>：D1/D2/D5/D6/D7 与计划/界面生成质量未测（E4）。</li>
+<li>E2 只测解析器，不测渲染与真实用户；40 例为合成用例。</li>
+<li>全量套件 9 个失败未逐一定位（不在对话 4 文件内）。</li>
+<li>3 个解析器缺陷已在实验复现，修复排入 V3.2；当前生产仍存在值级注入面（若前端按 HTML 渲染）。</li>
+<li>本报告为设计提案，未改生产代码。</li>
+</ul>
+<h3 id="next-steps">Next Steps</h3>
+<ol>
+<li>创始人确认 O1–O8（至少 O1 深度、O2 评论载体、O4 check-in 默认）。</li>
+<li>按 V3.1 任务卡开迁移 + 计划卡节点评论；不跳过 P0 直接做目录化。</li>
+<li>换有效 LLM key 后跑 <code>bench:llm</code>，建立 D1–D9 真基线。</li>
+<li>把 E2 的 40 例并入 CI 作为 D2/D9 回归集。</li>
+</ol>
+<h3 id="verification">Verification</h3>
+<ul>
+<li>实验：<code>node experiments/conversation/dsl-bench.mjs</code> → 40 例、92.5%、3 缺陷、p50 1.8µs/p95 5.6µs；<code>npx vitest run server/orchestrator.test.ts server/chat_workspace.test.ts server/chat_api.test.ts src/lib/uiflow.test.ts</code> → 4 文件 21 测试通过（11.06s）。</li>
+<li>文献：16 条来源，关键数字（72%、75.6、98%/97%、N=16、N=24、N=289）取自原文/摘要。</li>
+<li>代码：核对 0016 迁移、<code>repo/chat.ts</code> 状态机、<code>orchestrator.ts</code> 计划回退、<code>uiflow.ts</code> 解析器与上限。</li>
+<li>测试：设计文档无生产代码改动；实验脚本可复跑。</li>
+</ul></article>
+      <footer class="article-footer">
+        <span>GSC — Give Information a Persistent Identity.</span>
+        <span>由 <b>CONVERSATION_SYSTEM_DESIGN.md</b> 生成 · 2026-12-07</span>
+      </footer>
+    </div>
+  </div>
+</main>
+
+<button class="to-top" id="toTop" aria-label="回到顶部">↑</button>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  var toTop=document.getElementById('toTop');
+  function onScroll(){
+    var h=document.documentElement, max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    if(h.scrollTop>640){toTop.classList.add('visible')}else{toTop.classList.remove('visible')}
+  }
+  document.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  toTop.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
+
+  // heading anchors
+  document.querySelectorAll('.content h2, .content h3').forEach(function(h){
+    if(!h.id)return;
+    var a=document.createElement('a');
+    a.href='#'+h.id;a.className='anchor';a.textContent='#';a.setAttribute('aria-label','链接到本节');
+    h.appendChild(a);
+  });
+
+  // code copy buttons
+  document.querySelectorAll('.content pre').forEach(function(pre){
+    var btn=document.createElement('button');
+    btn.className='copy-btn';btn.type='button';btn.textContent='复制';
+    btn.addEventListener('click',function(){
+      var code=pre.querySelector('code');var text=code?code.innerText:pre.innerText;
+      if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){btn.textContent='已复制';setTimeout(function(){btn.textContent='复制'},1400)})}
+    });
+    pre.appendChild(btn);
+  });
+
+  // active TOC
+  var links=Array.prototype.slice.call(document.querySelectorAll('aside.toc a'));
+  var map={};
+  links.forEach(function(a){
+    var id=decodeURIComponent((a.getAttribute('href')||'').slice(1));
+    var el=document.getElementById(id);if(el&&!map[id])map[id]=a;
+  });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting&&map[e.target.id]){
+          links.forEach(function(x){x.classList.remove('active')});
+          map[e.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-12% 0px -72% 0px',threshold:0});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)obs.observe(el)});
+  }
+  // close mobile toc after click
+  document.querySelectorAll('.toc-mobile a').forEach(function(a){
+    a.addEventListener('click',function(){var d=a.closest('details');if(d)d.open=false});
+  });
+})();
+</script>
+</body>
+</html>

@@ -2284,3 +2284,28 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   新旧令牌并存过渡，新代码禁用旧令牌名。已记录一处待修正：`--gsc-amber` 色值实际为 indigo。
 - **Related:** `docs/design-system/*` · `FRONTEND_INTEGRATION_PLAN.md` §6。
 - **Status:** `DECIDED`（建立本身由用户指示）；文档内容仍可按评审迭代。
+
+## D-158 — FI-0：新前端入库 + 决策落定（2026-12-10，`DECIDED`）
+
+- **Decision（Q1/Q2/Q3 由创始人确认）:** ① 换装方式=**并存迁移**；② 数据层=**后端为唯一事实源**；
+  ③ **放行 Tailwind v4 + motion，移除 `@google/genai` 前端直调**。据此执行 FI-0。
+- **执行内容:**
+  - 新前端导入本仓 `frontend/`（173 文件 / 13.9 MB，排除 `node_modules`/`dist`）；保留其自带
+    `package-lock.json`（依赖声明与锁一起提交）。
+  - **移除残留**：`@google/genai`、`express`、`@types/express`、`esbuild`（源码零引用；`esbuild`
+    的显式固定还导致与 Vite 8 的 peer 冲突）；`metadata.json` 去掉 `SERVER_SIDE_GEMINI_API` 声明，
+    `.env.example` 改为「无前端密钥、经后端代理」的中性说明。
+  - **联调代理**：`frontend/vite.config.ts` 增加 `/api → http://127.0.0.1:8788`（`changeOrigin:false`，
+    与根 `vite.config.ts` 一致），使旧前端(:5174)与新前端(:3000)共用同一后端。
+  - **工具链隔离**：根 `eslint.config.mjs` 忽略 `frontend/**`（新前端有独立 tsc lint），
+    使并存期根 `npm run lint` 不被新目录干扰；根 `tsconfig`/`vitest` 的 `include` 本就不含 `frontend/`。
+  - 新增 `FRONTEND_RECONCILIATION.md`：§3 并集矩阵的可勾选工作台（A/B/C/D 全部编号）。
+- **Verification:** 新前端 `npm install` 成功（63 包）；`npm run lint`（tsc --noEmit）**0 错**；
+  `npm run build` 成功（1767 模块，`dist/` 产出）。根 `npm run check`（tsc）**0 错**；
+  根 `npm run lint` 报 **3 个既有错误**（`server/repo/automations.ts`、`server/repo/search.ts`、
+  `scripts/check-deploy.mjs`），均在本次未改动文件、与 FI-0 无关（记 KNOWN_ISSUES）。
+- **Consequences:** 并存期两套前端 + 两套样式体系（CSS Modules / Tailwind）并存；下一步 FI-1 复核
+  视觉标准、FI-2 建数据桥（`store` → 真实 `/api/*`，先通 items/clusters/proposals/contexts/events）。
+- **Related:** `FRONTEND_INTEGRATION_PLAN.md`（状态 → IN PROGRESS）· `FRONTEND_RECONCILIATION.md` ·
+  `eslint.config.mjs` · `frontend/package.json` · `frontend/vite.config.ts`。
+- **Status:** `DECIDED` — 2026-12-10。FI-0 完成。
