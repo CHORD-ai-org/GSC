@@ -1374,4 +1374,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 
 **补（D-168）D12 卷宗质量基准**：`bench/dossier.ts`（8 检查，离线 + 脚本化模型）——structure / traceability / gap-clarity / no-buzzwords / definition-used / entities-section / **narrative-grounded**（模型引用的《…》必须是真实材料）/ **narrative-fallback**（无 key 回退且结构完整）。`bench:mock` 总 100（**D12 8/8**）；`server/bench.test.ts` 断言 D11/D12=100。自然度本身仍需人评；D12 量的是可自动化的代理指标。
 
+## G6 信息模型 v1 完成（2026-12-10, D-169, DONE）
+
+- **对表**：`MODEL_CONFORMANCE.md` 18 行（spec 行为 → 实现 → 证据）。
+- **context 投影同构（P1-1 本体）**：`buildScopeProjection` 一套实现供 cluster 与 context；`/api/clusters/:id/profile` 与 `/api/contexts/:id/profile` 同形；`server/model_v1.test.ts` 断言四问与边界键一致；MCP `gsc_get_cluster`/`gsc_get_context` 同源。
+- **四轴显式化**：迁移 `0048` 预置 meta group `四轴` + 4 轴标签（info/trajectory/vision/position），复用 G5 提案/筛选；投影 `four_asks` 仍现算。
+- **§7 缺口**：`relation_removed` 已在 `deleteRelation` 落地并被 `model_v1.test.ts` 钉住。
+- **spec 修订**：`INFORMATION_MODEL.md` §6（outdated+软删除）· §9（基础权限已落地）· §11（Meta Tag 已落地 + 节点级语义名 + 四轴投影/锚点）+ §14 修订记录。
+- **Verification**：`tsc=0`；`model_v1.test.ts` 3/3；迁移 `0048` 已应用应用库。
+
 

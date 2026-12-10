@@ -68,9 +68,11 @@ Type-specific content fields are defined only in the taxonomy documents. Do not 
 | Applies to | Values | Meaning |
 |---|---|---|
 | Raw Information | `active`, `archived` | Whether the source is currently in use. Archiving never deletes content |
-| Structured Objects | `draft`, `active`, `superseded` | Lifecycle of the object. `superseded` means a newer object replaced it; the old one stays addressable |
+| Structured Objects | `draft`, `active`, `superseded`, `outdated` | Lifecycle of the object. `superseded` means a newer object replaced it; the old one stays addressable. `outdated` added by G4 (semantic titles) — spec previously listed three; recorded here 2026-12-10 |
 
 Status is lifecycle, not epistemic verification. A Hypothesis has no "verified" state in the MVP. An object created by an agent starts `draft` unless a user explicitly changes it. No text becomes verified knowledge automatically.
+
+Soft deletion note (2026-12-10): a separate **trash/purge** lifecycle exists (`items.deleted_at`) for user-initiated deletion, orthogonal to status; archived/superseded still preserve content.
 
 ## 7. Provenance and modification history — `DECIDED`
 
@@ -106,7 +108,7 @@ Membership is never inferred from tags, embeddings, or relation traversal. A Con
 
 - Preserve origin and history on every create and update.
 - Do not mark agent-generated text as verified.
-- No permission system in MVP. `domain` and `origin` exist so permissions can be added later without a concept rewrite.
+- No permission system in MVP. `domain` and `origin` exist so permissions can be added later without a concept rewrite. **(Revised 2026-12-10: a basic permission layer is now landed — PAT scopes, owner scoping, `shares(scope_type, scope_id, role)`, and an authz module. `domain`/`origin` still exist as designed; this is a superset, not a rewrite.)**
 - "Shared Context" means shared among authorized participants, not everyone.
 
 ## 10. Closed and open items
@@ -122,11 +124,13 @@ Closed in Phase 02: inline form layout (D-019), literal substring keyword filter
 | Vision term | Maps to | Rule |
 |---|---|---|
 | **Chunk** | any persisted item (`raw.*` or `object.*`) | Umbrella product term for an information unit. The raw/object duality is the internal structure that enforces "Preserve Before Interpreting": raw content is immutable and never replaced by interpretation |
-| **Semantic Name** | `items.title` | One name per Chunk (D-043). Machine-proposed names arrive as proposals (§13) and land via normal updates on acceptance |
+| **Semantic Name** | `items.title` | One name per Chunk (D-043). Machine-proposed names arrive as proposals (§13) and land via normal updates on acceptance. **(Extended: D-107 adds outline-node-level titles — one Chunk may carry several node-scoped headers.)** |
 | **Cluster** | §12 below | New structure; not a Context |
 | **Context** | §8 | unchanged |
-| **Meta Tag** | future (PLAN-8); today `domain` is the only descriptor | Three layers (definition / value / scope) are planned, not present |
+| **Meta Tag** | `tag_definitions` / `tag_values` / `meta_groups` (+ assignment params) | **(Landed 2026-11-24, G5 / D-105, D-106): the three layers (definition / value / scope) plus typed params are implemented; `domain` is no longer the only descriptor. The 四轴 anchor group (`grp_axis` = info/trajectory/vision/position) is seeded 2026-12-10.)** |
 | **Light Up / Sync (acquisition)** | item creation paths (user / import / agent) | Pipeline stages beyond ingestion live in PLAN-2/3 |
+
+**Four-ask projection (2026-12-10, G6 v1).** The `info` / `trajectory` / `vision` / `position` reading is a **query-time projection** over items/relations/events/tag_values (`server/agent/projection.ts`), computed identically for a Cluster and a Context (E5). It adds no storage; `vision` is marked `inferred` and `position` only asserts `confirmed` tag values. The same four terms are also available as an explicit **anchor** layer (tag group `四轴`).
 
 ## 12. Cluster — `DECIDED` (2026-11-20, D-045)
 
@@ -161,3 +165,12 @@ Rules:
 - Agent interprets and proposes; Detector observes and marks candidates. Neither writes user data directly (Vision §10-4).
 - Accepting a proposal applies it through the normal update path, so history records one ordinary event; rejecting leaves data untouched. Proposals are append-only; resolution stamps `resolved_at`.
 - Original content is never in a proposal's authority — proposals enrich identity and organization, not source text.
+
+## 14. Revision log
+
+| Date | Change | Decision |
+|---|---|---|
+| 2026-12-10 | §6: document `outdated` object status + the trash/purge soft-delete lifecycle | D-169 |
+| 2026-12-10 | §9: permissions are now landed (PAT scopes / owner scoping / shares / authz) — superset of the original "no permission system" stance | D-169 |
+| 2026-12-10 | §11: Meta Tag three layers landed (G5); node-level semantic names noted; four-ask projection (cluster≡context) + 四轴 anchor group recorded | D-169 |
+| 2026-12-10 | §7 event vocabulary confirmed in code: `relation_removed` is emitted on relation deletion | D-169 |

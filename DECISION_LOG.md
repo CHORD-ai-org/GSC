@@ -2465,5 +2465,28 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status**: `DECIDED`.
 
 
+## D-169 — G6 information model v1 completed (2026-12-10, `DECIDED`)
+
+- **Decision**: execute `INFORMATION_MODEL_V1_PLAN.md` (batches A/B/C) and close the P1-1 gap. Four-axis
+  carrier taken per plan §3 decision 1: reuse the G5 meta-group facility.
+- **A 对表+补缺**: `MODEL_CONFORMANCE.md` (18 behaviour rows → implementation → evidence). The §7
+  `relation_removed` gap is already closed in code (`server/repo/relations.ts` emits it on delete) and is now
+  pinned by `server/model_v1.test.ts`.
+- **B 四轴显式化**: migration `0048_axis_group.sql` seeds meta group `四轴` (`grp_axis`) + four axis tags
+  (info/trajectory/vision/position); zero new storage, reuses G5 proposal/filter channels.
+- **C spec 修订**: `INFORMATION_MODEL.md` §6 (adds `outdated` + trash/purge note), §9 (basic permissions now
+  landed), §11 (Meta Tag landed, node-level semantic names, four-ask projection + 四轴 anchor) and a new §14
+  Revision log.
+- **E5 context isomorphism (the actual P1-1)**: `server/agent/projection.ts` already exposes one
+  `buildScopeProjection` shared by `buildClusterProjection` and `buildContextProjection`;
+  `/api/clusters/:id/profile` and `/api/contexts/:id/profile` return the same `four_asks + boundary` shape, and
+  MCP `gsc_get_cluster`/`gsc_get_context` read the same endpoints. `server/model_v1.test.ts` asserts the keys are
+  identical for a cluster and a context over the same members (the GOALS G6 row was stale — the "context 未同构"
+  claim no longer held).
+- **Verified**: `tsc=0`; `server/model_v1.test.ts` 3/3; full suite see `IMPLEMENTATION_STATUS.md`; migration
+  `0048` applied to the app DB.
+- **Status**: `DECIDED`.
+
+
 
 

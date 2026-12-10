@@ -24,7 +24,8 @@ describe('META_TAG_SYSTEM_V1', () => {
     const { handle, dir } = await fresh();
     try {
       const groups = await listMetaGroups(handle.db);
-      expect(groups.map((g) => g.key).sort()).toEqual(['个人经历', '日志', '用户画像', '项目'].sort());
+      // 四个创始组是基线；G6 v1（D-169）另加了「四轴」锚点组，故用包含断言。
+      expect(groups.map((g) => g.key)).toEqual(expect.arrayContaining(['个人经历', '日志', '用户画像', '项目']));
 
       const tag = await createTagDefinition(handle.db, {
         name: '技术栈', description: 'tech stack', group_ids: ['grp_profile', 'grp_project'],

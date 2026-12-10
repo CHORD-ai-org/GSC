@@ -197,6 +197,9 @@
 |---|---|---|
 | `USER_PROFILE_PIPELINE_OPTIMIZATION_PLAN.md` | G8 用户画像管线优化/重构：F1–F9 证据 + P0–P3 分期 + 度量 + O1–O6 | ✅ P0–P3 + Next Steps（D-157/159/160/161） |
 | `G2_CAPTURE_LOOP_OPTIMIZATION_PLAN.md` | G2 三端采集闭环 完善/优化/重构：F1–F11 证据 + P0–P3 分期 + 度量 + O1–O7 | ✅ P0–P3 + 完成轮（D-163/164/165）；余 P3-13 桌面复验 |
+| `INFORMATION_MODEL_V1_PLAN.md` | G6 信息模型 v1：对表+relation_removed+四轴显式+spec 修订 | ✅ DONE（D-169） |
+| `MODEL_CONFORMANCE.md` | 信息模型 v1 对表：行为→实现→证据（18 行） | ✅ D-169 |
+| `migrations 0048` | 四轴锚点组（meta group `四轴` + 4 轴标签） | ✅ D-169 |
 | `bench/` | 对话 Flow 基准（mock/llm/compare + baseline-llm） | ✅ D1–D12；llm 基线 100（D-153），D10 画像/D11 采集/D12 卷宗（D-157/164/168） |
 | `migrations 0042/0043` | 目录化界面（spec/events）+ 恢复与主动（checkpoints/授权/check-in） | ✅ D-151 |
 | `migrations 0044/0045` | 画像事实+拒绝记忆（0044）+ 画像多证据子表（0045） | ✅ D-157/D-159 |

@@ -1,6 +1,6 @@
 # INFORMATION_MODEL_V1_PLAN.md — G6 信息模型 v1.0 MVP（对表 + 补缺 + 四轴显式化）
 
-Status: `PROPOSED` — 2026-11-24，待确认后执行。
+Status: `DONE` — 2026-12-10（A/B/C 三批已执行；四轴载体取 G5 meta group `四轴`；context 投影同构 E5 已落）。原 `PROPOSED` — 2026-11-24，待确认后执行。
 验收口径（GOALS G6）：**INFORMATION_MODEL v1 全部行为落地并有实证记录**。本文档是执行计划；
 `INFORMATION_MODEL.md` 仍是唯一权威模型文档（本计划 C 批对它做合规修订）。
 
@@ -65,3 +65,13 @@ Cluster 同名归并，四轴无显式结构）。
 
 Principle/Experience/Taxonomy 类型 · 自动抽取管线 · 层级基础设施 · 权限模型扩展 · 向量检索 ·
 四轴自动归轴（机器归轴走提案制，人确认才落——§13 红线不变）。
+
+---
+
+## 5. 执行结果（2026-12-10, D-169, `DONE`）
+
+- **A 对表+补缺**：`MODEL_CONFORMANCE.md`（18 行行为→实现→证据）；`deleteRelation` 已 append `relation_removed`（`server/repo/relations.ts`）；`server/model_v1.test.ts` 钉住 relation_removed 事件。
+- **B 四轴显式化**：迁移 `0048_axis_group.sql` 预置 meta group `四轴`（`grp_axis`）+ 4 轴标签（info/trajectory/vision/position），复用 G5 提案/筛选通道；投影层 `four_asks` 仍现算。
+- **C spec 修订**：`INFORMATION_MODEL.md` §6（outdated + 软删除注记）· §9（基础权限已落地）· §11（Meta Tag 已落地 + 节点级语义名 + 四轴投影/锚点）+ 新增 §14 修订记录。
+- **E5 context 投影同构**（P1-1 的本体）：`buildScopeProjection` 一套实现供 cluster 与 context；`/api/clusters/:id/profile` 与 `/api/contexts/:id/profile` 同形；`server/model_v1.test.ts` 断言四问与边界键一致；MCP `gsc_get_cluster`/`gsc_get_context` 同源。
+- **验证**：`tsc=0`；`server/model_v1.test.ts` 3/3；全量 vitest 见 `IMPLEMENTATION_STATUS.md`。迁移 `0048` 已应用应用库。
