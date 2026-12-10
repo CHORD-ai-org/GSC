@@ -1,5 +1,7 @@
 # THINKING.md — Active Task
 
+> Status: **旧前端独有功能统一暂缺（2026-12-10，D-165）**：9 项（NewsPanel / ForAgents / ReceiptPrinter / ActivityMap / CanvasTreeView / SemTag / CommandPalette / SketchFrame / 详情页大纲）迁移期不搬，清单落 `FRONTEND-TO-ADD.md`，补一项删一行。下一步 FI-3 页面迁移。
+
 > Status: **FI-2f 机器写落地（2026-12-10，D-164）**：`commit()` 统一拦截本地 `prop_…` 提案 → `POST /api/proposals` 变 `prp_…` pending，失败撤销并报错；端到端实测 semantic_name 采纳后标题真变、events +1。**限制**：`tag`（meta_tag）能提交能裁决但**采纳不改数据**（后端 `isApplicableProposalKind` 既定范围）；style/pipeline_doc/portrait/plan_patch 无后端 kind，仅本地。FI-2 全部完成。
 
 > Status: **FI-2e 写路径完成（2026-12-10，D-163）**：DataSourceWrites 九个写方法全落地；store 走「乐观 → 对账/回滚」，失败不抛异常只回滚 + `lastDataError`；`createCluster` 异步化后 5 处调用点补 `await`+null 处理；契约 `CreateItemBody` 补 `status?`。验证：tsc 0 / vitest 47（含 6 个回滚单测）/ build ✓ / smoke 真后端通过。

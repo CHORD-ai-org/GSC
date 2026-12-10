@@ -215,7 +215,9 @@ Status: `IN PROGRESS` — 2026-12-10。Q1/Q2/Q3 已确认；**FI-0/FI-1 完成�
 
 `NewsPanel` · `ForAgentsView` · `ReceiptPrinter`（注册回执）· `ActivityMap`（密度图）·
 `CanvasTreeView` · `SemTag` · `CommandPalette` · `SketchFrame` · `OutlinePanel` · `Canvas` 预热引擎（缩放）。
-处置：逐个标 `保留 / 合并进新 IA / 明确删除`，写入 §5 的任务卡，不允许静默丢失。
+处置：**`DECIDED`（2026-12-10）统一暂缺**——迁移时不搬，清单、理由与补齐前置条件
+记在 **`FRONTEND-TO-ADD.md`**；补一项就删一行，并在 `DECISION_LOG.md` 记一笔。
+不允许静默丢失，也不允许边迁边搬（旧组件依赖旧样式与旧 store，会带回刚清掉的耦合）。
 
 ---
 

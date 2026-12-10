@@ -2435,3 +2435,16 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `resolve accepted` → 目标条目标题真的从「边界-不做什么」变为「FI-2f 验过的标题」，events 记 3 条；
   测试数据已还原。`tsc` 0 · `vitest` 47 · `build` ✓。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-165 — 旧前端独有功能统一暂缺（迁移期不搬）（2026-12-10，`DECIDED`）
+
+- **Decision:** FI-3 页面迁移期间，旧 `src/` 的 9 项独有功能（NewsPanel / ForAgentsView /
+  ReceiptPrinter / ActivityMap / CanvasTreeView / SemTag / CommandPalette / SketchFrame / 详情页内联大纲）
+  **一律暂缺**，清单与补齐前置条件落在 `FRONTEND-TO-ADD.md`，补一项删一行。
+- **Reasoning:** 边迁边搬会把旧组件的 CSS Modules 与旧 store 依赖带回新前端——
+  等于在刚清干净的分层上重新糊一层。先让主线（真数据 + 新 IA）跑通，再按"用户在卡哪一步"逐个补。
+- **Alternatives:** ① 迁移时逐个保留——否决：迁移成本翻倍且带入已废弃耦合；
+  ② 直接删掉不留档——否决：这些功能有真实使用场景（尤其详情页大纲），删了就没人记得。
+- **Consequences:** 迁移后的版本在功能上是"退一步"的（少了 9 项），必须显式告知而不是假装完整；
+  `FRONTEND-TO-ADD.md` 是唯一清单，散落记录一律无效。
+- **Status:** `DECIDED` — 2026-12-10。
