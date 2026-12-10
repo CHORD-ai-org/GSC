@@ -78,6 +78,7 @@
 > → 接入栈 → Cluster 接力 → Research Atlas → 收束），Editorial Computationalism 视觉；零依赖三文件。
 > 验收：22 张 CDP 截图（1440/834/390 + reduced-motion）、0 JS 错误、overflowX 0、页签/复制/步骤/图集真点击通过。
 > 未接部署；图集数据为示意。任务卡与边界见 `SITE_REBUILD_PLAN.md`。
+> Prior: **G2 采集运行事实坐实（2026-12-10，D-170）**：应用库建**真实本地文件夹来源 + 1 条 folder schedule**（`schedules 0→1`），跑通一周期——真实 LLM（deepseek）扫 3 篇笔记**导入 3 + 生成语义/打标提案**，重扫 **0 新增**（幂等），`last_run_at` 已写，`items 61→64`。**清掉 11-28 愿景体检的最后一个 ❌**（采集空转）——三根承重（智能/信息/采集）全部立起。余：三端真实桌面触发（P3-13）本环境不可复验。
 > Prior: **G6 信息模型 v1 完成（2026-12-10，D-169）**：`MODEL_CONFORMANCE.md` 18 行对表；**context 投影同构**（`buildScopeProjection` 供 cluster/context；`/api/contexts/:id/profile` 与 cluster 同形；`model_v1.test.ts` 钉住四问+边界键一致；MCP 两工具同源）；**四轴显式化**（迁移 0048 预置 meta group `四轴` + 4 标签）；`relation_removed` 已落；`INFORMATION_MODEL.md` §6/§9/§11 + 修订记录。`tsc=0`；`model_v1.test.ts` 3/3。修掉 GOALS G6 行「context 未同构」的过期描述。
 > Prior: **D12 卷宗质量基准（2026-12-10，D-168）**：`bench/dossier.ts`（8 检查，离线 + 脚本化模型）——structure / traceability / gap-clarity / no-buzzwords / definition-used / entities-section / **narrative-grounded**（模型引用的《…》必须是真实材料）/ **narrative-fallback**（无 key 回退且结构完整）。「像人话 + 可溯源」进入可回归的 scorecard；`bench:mock` 总 100（**D12 8/8**）。自然度本身仍需人评。
 > Prior: **G10 卷宗 模型成文（2026-12-10，D-167）**：用户要「真的生成出来像人话」。加 `server/agent/dossier.ts`——模型据材料写 `{overview, 每条问题结论}`（严格：只用给定事实、《材料》引用、未答不许编、禁空词）；`export.ts` 只把正文放进概述与逐条结论，骨架/引用/自检仍确定性；`GET /api/clusters/:id/export?narrative=1`（默认关、无 key 静默回退），UI 加勾选。真 key 实测「Lemma 上线」卷宗读感自然、逐条带来源、未答如实说缺口。`export.test` 9/9；全量 vitest **516 过**（仅剩既有 authz）；bench 100。

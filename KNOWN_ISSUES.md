@@ -409,3 +409,14 @@ longer written. The label values are left in `tag_user_profile` (no undo); they 
 - **Eval number drift**: the design doc §9.4 still shows the old E2 = 0%/0%; the current number is the
   `research/eval-reports/2026-12-02-handover.md` value (P 70%/R 70%). Treat the eval report as source of truth.
 
+
+## 2026-12-10 — G2 runtime: app-DB side effects (D-170)
+
+- The app DB now contains **1 folder schedule** (`G2 本地笔记（演示来源）`, `kind=folder`, daily) pointing at
+  `D:/github projects/GSC/.data/watch/g2-demo`, plus **3 demo items** (`sync:folder:sch_…`). The API/worker
+  re-scans it daily. Delete the schedule (and the 3 items) if the demo source is not wanted.
+- **Three-client live triggers (P3-13) remain unverified** here (no desktop; `opencode run`/`codex exec` hang
+  headless). The plumbing is proven (D-104); the per-session desktop push is not.
+- The **two scheduler entry points** (`schedules` tick and `sync/scheduler.ts` frequency timer) still coexist
+  (shared implementation); retiring one is a follow-up.
+

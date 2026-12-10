@@ -1383,4 +1383,12 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - **spec 修订**：`INFORMATION_MODEL.md` §6（outdated+软删除）· §9（基础权限已落地）· §11（Meta Tag 已落地 + 节点级语义名 + 四轴投影/锚点）+ §14 修订记录。
 - **Verification**：`tsc=0`；`model_v1.test.ts` 3/3；迁移 `0048` 已应用应用库。
 
+## G2 采集运行事实坐实（2026-12-10, D-170, DONE）
+
+- 应用库建**真实本地文件夹来源 + 1 条 folder schedule**（`schedules 0→1`），跑通一周期。
+- 实测：首跑 `{scanned:3, imported:3}`（真实 LLM deepseek 生成语义/打标提案）；重扫 `{imported:0}`（幂等）；`last_run_at` 已写；`items 61→64`；3 条带 `sync:folder:sch_…` 溯源。
+- 意义：**清掉 11-28 愿景体检的最后一个 ❌**（采集循环空转）——三根承重（智能/信息/采集）现已全部立起。
+- 副作用（已记）：应用库现有 1 条 folder schedule + `.data/watch/g2-demo` 下 3 条演示条目，worker 每日重扫；不需要可删。
+- 余：三端真实桌面触发（P3-13）本环境仍不可复验。
+
 

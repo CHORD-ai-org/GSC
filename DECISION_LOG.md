@@ -2488,5 +2488,24 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Status**: `DECIDED`.
 
 
+## D-170 — G2 capture runtime established (last 11-28 ❌ cleared) (2026-12-10, `DECIDED`)
+
+- **Decision**: make the capture loop a *runtime fact*, not just code. On the app DB
+  (`D:/github projects/GSC/.data/pglite-api`) create a **real local-folder source + one `folder` schedule** and
+  run a full cycle.
+- **Action**: seeded `D:/github projects/GSC/.data/watch/g2-demo` (3 real notes), created schedule
+  `G2 本地笔记（演示来源）` (`kind=folder`, `interval_min=1440`, `enabled=true`), ran `runScheduleNow`.
+- **Result (measured)**: `schedules` **0 → 1**; first run `{scanned:3, imported:3}` with a **real LLM**
+  (deepseek-flash) producing semantic/classification/meta_tag proposals; rescan `{imported:0}` (idempotent);
+  `last_run_at` written; `items` 61 → 64; the 3 items carry `sync:folder:sch_…` provenance.
+- **Significance**: this clears the **last ❌** from the 2026-11-28 vision audit (采集循环空转); the audit's
+  three load-bearing pillars are now all standing (智能 D-152, 信息 D-155/157, 采集 D-170).
+- **Side effect (recorded)**: the app DB now has 1 folder schedule + 3 demo items under
+  `.data/watch/g2-demo`; the API/worker will re-scan it daily. Delete the schedule/items if undesired.
+- **Not done**: three-client live desktop triggers (P3-13) still unverifiable here; the two scheduler entry
+  points still coexist.
+- **Status**: `DECIDED`.
+
+
 
 
