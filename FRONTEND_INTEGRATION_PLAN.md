@@ -305,7 +305,9 @@ Does not own / User flow / Minimum implementation / Test。
 - **Minimum**：五类实体读写通，机器写入仍为提案。
 - **Test**：真库端到端（创建→列表→详情→裁决→落库）；`vitest` 绿。
 
-### FI-3 · 页面迁移（逐页，按 M3→M4→M5 顺序）
+### FI-3 · 页面迁移（逐页，按 M3→M4→M5 顺序）· 🟡 信息层 3 页已过（D-166）
+
+> 进度与验收证据：`FI3_PAGE_MIGRATION_PROGRESS.md`。每页三件套：数量对后端 / 真实请求 / 截图。
 - **Purpose**：把新前端页面替换旧 `src/` 页面，保留后端接线。
 - **Scope**：信息层 → 工作层 → 系统层。
 - **Interacts with**：`src/views/*`、新前端 `pages/*`、`src/services/api.ts`。

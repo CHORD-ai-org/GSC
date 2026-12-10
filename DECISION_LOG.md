@@ -2448,3 +2448,13 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 迁移后的版本在功能上是"退一步"的（少了 9 项），必须显式告知而不是假装完整；
   `FRONTEND-TO-ADD.md` 是唯一清单，散落记录一律无效。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-166 — FI-3 开跑：页面验收统一三件套（2026-12-10，`IN PROGRESS`）
+
+- **Decision:** 每页验收必须同时具备三份证据：①页面数量与 `/api/*` 真值一致；②CDP 监听到该页
+  真的发出 `/api` 请求；③整页截图。三缺一不算过。进度记在 `FI3_PAGE_MIGRATION_PROGRESS.md`。
+- **Reasoning:** 「看着像真数据」和「真是真数据」在界面上无法区分——seed 残留会长期伪装成可用。
+  数量对数能抓住它，网络监听能抓住「从本地 JSON 读」的退化。
+- **Consequences:** 信息层三页（/raw 44/44、/objects 20/20、/clusters 5）已过三件套；
+  首次加载触发一次 hydrate，切页不重复拉取（FI-2d 的就绪短路，实测符合）。
+- **Status:** `IN PROGRESS` — 2026-12-10。工作层与系统层待验收。

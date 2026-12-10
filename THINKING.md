@@ -1,5 +1,7 @@
 # THINKING.md — Active Task
 
+> Status: **FI-3 页面迁移开跑（2026-12-10，D-166）**：信息层三页过「三件套」验收——`/raw` 44/44、`/knowledge/objects` 20/20（concept7/decision1/cq12）、`/clusters` 5，均与后端真值一致；CDP 抓到 `GET /api/{users,clusters,items?limit=200,proposals}`，首次加载 hydrate 一次、切页不重复。进度表 `FI3_PAGE_MIGRATION_PROGRESS.md`；下一步工作层（开始/概览/最近/对话/自动化）。
+
 > Status: **旧前端独有功能统一暂缺（2026-12-10，D-165）**：9 项（NewsPanel / ForAgents / ReceiptPrinter / ActivityMap / CanvasTreeView / SemTag / CommandPalette / SketchFrame / 详情页大纲）迁移期不搬，清单落 `FRONTEND-TO-ADD.md`，补一项删一行。下一步 FI-3 页面迁移。
 
 > Status: **FI-2f 机器写落地（2026-12-10，D-164）**：`commit()` 统一拦截本地 `prop_…` 提案 → `POST /api/proposals` 变 `prp_…` pending，失败撤销并报错；端到端实测 semantic_name 采纳后标题真变、events +1。**限制**：`tag`（meta_tag）能提交能裁决但**采纳不改数据**（后端 `isApplicableProposalKind` 既定范围）；style/pipeline_doc/portrait/plan_patch 无后端 kind，仅本地。FI-2 全部完成。
