@@ -1,6 +1,6 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `IN PROGRESS` — 2026-12-10。**FI-2a 完成**（客户端 + 契约镜像 + 端点 + 测试）；FI-2b 待启。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b 完成**（客户端/契约镜像/端点 + 适配层与往返测试）；FI-2c 待启。
 属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
@@ -249,6 +249,8 @@ export interface DataSource {
 - **Test**：单测 `http.ts` 的错误分类；联调 `GET /api/items` 200。
 
 ### FI-2b · 适配层（纯函数）
+> ✅ **完成（2026-12-10）**：`adapters/{util,item,relation,cluster,proposal,event,user}.ts` + 18 测
+> （往返 + 边界）。`ItemKind` 扩到与后端 10 类型双射；`ItemRelation` 补 `kind`。
 - **Purpose**：DTO ↔ 域类型双向映射，集中所有 🟡 改名/派生/口径。
 - **Scope**：`adapters/{item,cluster,proposal,relation,event,user}.ts`。
 - **Does not own**：网络、store。

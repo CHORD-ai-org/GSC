@@ -26,7 +26,9 @@ export const TypeIcon: React.FC<TypeIconProps> = ({ kind, size = 16, className =
   switch (kind) {
     case 'document':
     case 'file':
-      // 固定图形 1：文档 / 文件
+    case 'evidence':
+    case 'evidence_reference':
+      // 固定图形 1：文档 / 文件 / 证据
       return (
         <svg {...common} aria-hidden="true">
           <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
@@ -48,6 +50,15 @@ export const TypeIcon: React.FC<TypeIconProps> = ({ kind, size = 16, className =
         <svg {...common} aria-hidden="true">
           <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
           <path d="M12 12v9M12 12l8-4.5M12 12 4 7.5" />
+        </svg>
+      );
+    case 'methodology':
+      // 固定图形 6：方法论（分层步骤）
+      return (
+        <svg {...common} aria-hidden="true">
+          <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" />
+          <path d="m3.5 12 8.5 4.5 8.5-4.5" />
+          <path d="m3.5 16.5 8.5 4.5 8.5-4.5" />
         </svg>
       );
     case 'decision':
@@ -79,6 +90,12 @@ export function getKindLabel(kind: ItemKind, language: 'zh-CN' | 'zh-TW' | 'en-U
       return language === 'en-US' ? 'Chat' : language === 'zh-TW' ? '對話' : '对话';
     case 'file':
       return language === 'en-US' ? 'File' : language === 'zh-TW' ? '檔案' : '文件';
+    case 'evidence':
+      return language === 'en-US' ? 'Evidence' : language === 'zh-TW' ? '證據' : '证据';
+    case 'methodology':
+      return language === 'en-US' ? 'Method' : language === 'zh-TW' ? '方法' : '方法';
+    case 'evidence_reference':
+      return language === 'en-US' ? 'Evidence Ref' : language === 'zh-TW' ? '證據引用' : '证据引用';
     case 'concept':
       return language === 'en-US' ? 'Concept' : '概念';
     case 'decision':

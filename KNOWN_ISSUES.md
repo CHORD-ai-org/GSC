@@ -410,3 +410,18 @@ compose 起套后开发/模拟都不再碰 PGlite。
   仅在 `setAccessToken` 后被带上，暂无人调用它。
 - **worktree 新库为空**：联调用的是本 worktree 的新 PGlite（`.data/`，未接 `.env.local`），`GET /api/items`
   返回空数组——验证的是**形状**，不是数据内容。
+
+## FI-2b 适配层新增（2026-12-10，D-160）
+
+- **`domain` 有损降级（未解）**：前端种子的 `domain` 是中文自由文本（`用户研究`/`产品策略`/`Agent 架构`…），
+  后端 `domain` 是受控枚举（`knowledge/work/user/coworker/artifact`）。适配层写回时把非枚举值降级为
+  `knowledge`——**会丢原始领域标签**。需要在 FI-3/产品层裁定：是把前端 domain 改为枚举 + 单独存领域标签，
+  还是后端采纳自由 domain。见对账表 C 类。
+- **`summary` 是派生**：前端 `summary` 由内容首行派生（后端无该字段），因此**刷新/重建后可能变化**，
+  不等于用户编辑过的摘要。
+- **`fields` 键是英文**：适配层原样保留后端字段键（`definition/claim/statement…`）。种子数据用的是中文键
+  （`定义/主张`），两者会在界面上并存直到 FI-3 统一。
+- **`ItemKind` 被扩容**：新增 `evidence` / `methodology` / `evidence_reference`。任何**穷举** `ItemKind` 的
+  代码（今有 `TypeIcon`/`getKindLabel`，已补）若将来新增分支遗漏，会静默渲染空——新增 kind 时须同步。
+- **Proposal 分类学不互逆**：多对一映射，`style/pipeline_doc/portrait/plan_patch` 无后端 kind（写回返回 null），
+  `dedupe/metadata/entity_map/classification` 无前端独立 type（归入最近 type）。裁决 UI（FI-5）需按真实 kind 呈现。

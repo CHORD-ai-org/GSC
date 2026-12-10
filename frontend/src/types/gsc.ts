@@ -1,3 +1,5 @@
+import type { RelationKind } from '../api/contracts';
+
 export type UserRole = 'owner' | 'editor' | 'viewer';
 
 export interface User {
@@ -10,8 +12,14 @@ export interface User {
   bio: string;
 }
 
-export type RawItemKind = 'document' | 'conversation' | 'file';
-export type StructuredItemKind = 'concept' | 'decision' | 'hypothesis' | 'cq';
+export type RawItemKind = 'document' | 'conversation' | 'file' | 'evidence';
+export type StructuredItemKind =
+  | 'concept'
+  | 'decision'
+  | 'hypothesis'
+  | 'cq'
+  | 'methodology'
+  | 'evidence_reference';
 export type ItemKind = RawItemKind | StructuredItemKind;
 
 export type AxisType = '信息' | '轨迹' | '方向' | '立场';
@@ -19,6 +27,8 @@ export type AxisType = '信息' | '轨迹' | '方向' | '立场';
 export interface ItemRelation {
   targetId: string;
   label: string;
+  /** FI-2b：后端关系类型（derived_from / references / …）。旧数据可能缺失。 */
+  kind?: RelationKind;
 }
 
 export type MaterialStorageMode =

@@ -2328,3 +2328,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 数据桥的访问层就绪，但**尚未接进 store**（页面仍读假数据）——那是 FI-2b/2c/2d。
 - **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `FRONTEND_RECONCILIATION.md` · `frontend/src/api/*`。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-160 — FI-2b：适配层（DTO ↔ 域类型）（2026-12-10，`DECIDED`）
+
+- **Decision:** 实现数据桥的纯函数映射层，集中 Item/Relation/Cluster/Proposal/Event/User 的改名、
+  派生与口径；用往返测试兜住两侧分类学差异。
+- **执行内容（`frontend/src/adapters/`）:**
+  - `util.ts`（FNV 散列/取色/摘要派生）· `item.ts` · `relation.ts` · `cluster.ts` · `proposal.ts` ·
+    `event.ts` · `user.ts`；`adapters.test.ts`（18 测）。
+  - **类型面变更**：`types/gsc.ts` 的 `ItemKind` 由 7 种扩到 **10 种**（补 `evidence` / `methodology` /
+    `evidence_reference`），与后端 `ItemType` 构成**双射**（D4 默认）；`ItemRelation` 补可选 `kind`
+    （承载后端 9 种关系类型）；`TypeIcon.tsx` 补齐新 kind 的图形与标签。
+- **口落实测结论（写进 KNOWN_ISSUES / 对账表 C）:**
+  - 前端 `domain`（种子用中文自由文本）≠ 后端受控枚举 → 写回非枚举值降级为 `knowledge`（**有损**，未解）。
+  - 前端 `summary` 后端无 → 由内容首行**派生展示**，不落库。
+  - 后端 `fields` 用英文键、前端种子用中文键 → 适配层**原样保留后端键**（无损），中文化留给 FI-3。
+  - 前端 `Cluster.symbol/tintHex`、`Proposal.type`、`TraceEvent.narrative` 等均为**派生/映射**，非后端字段。
+- **Verification:** 前端 `tsc` **0 错** · `vitest` **25/25**（http 7 + adapters 18）· `npm run build` **成功**。
+- **Consequences:** 映射层就绪且被测试锁住；仍未接进 store（页面读假数据）——FI-2c/2d 接数据源与读路径。
+- **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/adapters/*` · `frontend/src/types/gsc.ts` · `TypeIcon.tsx`。
+- **Status:** `DECIDED` — 2026-12-10。
