@@ -11,8 +11,6 @@ node_modules
 .data
 ui-prototype
 site
-docs
-!docs/agents/**
 output
 plans
 research
