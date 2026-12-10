@@ -118,6 +118,11 @@ export type CreateItemBody = {
   domain: Domain;
   origin: Origin;
   source_label?: string;
+  /**
+   * 创建时也能带初始状态：后端 `isItemBody` 已接受（合法枚举内），
+   * 前端用它表达「心智草稿(draft) / 正常(active)」。此前契约漏写，导致适配层编译不过。
+   */
+  status?: Status;
   fields?: ItemFields;
 };
 

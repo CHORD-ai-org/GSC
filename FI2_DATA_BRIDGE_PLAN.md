@@ -1,6 +1,6 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b、FI-2c、FI-2d 完成**（客户端/契约镜像/端点 + 适配层 + DataSource + store 读路径 hydrate）；FI-2e 待启。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a…FI-2e 完成**（客户端/契约镜像/端点 → 适配层 → DataSource → store 读路径 hydrate → 写路径乐观+回滚）；FI-2f（机器写提案制）待做。
 属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
@@ -278,7 +278,7 @@ export interface DataSource {
 - **Minimum**：Raw/Objects/Clusters/提案队列显示真库数据。
 - **Test**：起真 API，页面数据 = API 数据；断 API，页面显示错误空态而非假数据。
 
-### FI-2e · 写路径（人类 CRUD + 裁决）
+### FI-2e · 写路径（人类 CRUD + 裁决）· ✅ 完成（D-163）
 - **Purpose**：写动作落库。
 - **Scope**：`createItem`/`updateItem`/`createCluster`/`addClusterMember`/`resolveProposal`；乐观 + 对账 + 回滚。
 - **Minimum**：新建条目、挂材料、裁决提案后刷新仍在。

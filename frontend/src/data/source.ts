@@ -10,7 +10,7 @@
  *   - 开发：可用 `VITE_GSC_DATA_SOURCE=local` 强制走种子数据。
  */
 import type { Cluster, Item, Proposal, TraceEvent, User } from '../types/gsc';
-import type { ProposalStatus } from '../api/contracts';
+import type { ProposalStatus, RelationKind } from '../api/contracts';
 import { remoteDataSource } from './remote.ts';
 
 export type DataSourceKind = 'remote' | 'local';
@@ -24,8 +24,35 @@ export interface ItemQuery {
   q?: string;
 }
 
+export type ClusterWriteInput = { name: string; definition: string };
+export type ClusterPatch = { name?: string; definition?: string };
+export type RelationWrite = {
+  fromId: string;
+  toId: string;
+  kind: RelationKind;
+  note?: string;
+};
+
+/**
+ * FI-2e：写路径。接口同样只谈**域类型**，DTO 与端点细节留在 `remote.ts`。
+ * 约定：方法成功即代表后端已受理；失败抛错，调用方负责回滚与报错。
+ */
+export interface DataSourceWrites {
+  createItem(item: Item): Promise<Item>;
+  updateItem(item: Item): Promise<Item>;
+  deleteItem(id: string): Promise<void>;
+  createCluster(input: ClusterWriteInput): Promise<Cluster>;
+  updateCluster(id: string, patch: ClusterPatch): Promise<Cluster>;
+  addClusterItem(clusterId: string, itemId: string): Promise<Cluster>;
+  removeClusterItem(clusterId: string, itemId: string): Promise<Cluster>;
+  addRelation(input: RelationWrite): Promise<void>;
+  removeRelation(input: Omit<RelationWrite, 'note'>): Promise<void>;
+  resolveProposal(id: string, status: 'accepted' | 'rejected'): Promise<Proposal>;
+}
+
 export interface DataSource {
   readonly kind: DataSourceKind;
+  readonly writes: DataSourceWrites;
   listItems(query?: ItemQuery): Promise<Item[]>;
   getItem(id: string): Promise<ItemDetail>;
   listClusters(): Promise<Cluster[]>;

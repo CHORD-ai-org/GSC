@@ -1,6 +1,8 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-09
+> Status: **FI-2e 写路径完成（2026-12-10，D-163）**：DataSourceWrites 九个写方法全落地；store 走「乐观 → 对账/回滚」，失败不抛异常只回滚 + `lastDataError`；`createCluster` 异步化后 5 处调用点补 `await`+null 处理；契约 `CreateItemBody` 补 `status?`。验证：tsc 0 / vitest 47（含 6 个回滚单测）/ build ✓ / smoke 真后端通过。
+
+> Last updated: 2026-12-10
 > Standing instruction: read this file before every answer in this workspace.
 > Status: **FI-2d 完成：store 读路径接管（2026-12-10，D-162）**：实体默认空，`hydrateWorkspace()` 并行 hydrate users/clusters/items/proposals（单飞+短路），`dataStatus`/`lastDataError` 分片 + `DataStatusBanner`（加载/错误/重试）；localStorage 改**白名单**（实体不落盘）。实测修正适配层：后端按 `fieldKeysFor(type)` 裁字段，正文须写类型主键（concept→definition…）。验证：tsc 0 错 · vitest 41/41 · build 成（产包无种子实体文本）· 真 API 冒烟通过（建→读回→删）。**写路径未接**（改名/新建刷新即丢，FI-2e 补）。
 > Prior: **FI-2c 完成：DataSource 双实现（2026-12-10，D-161）**：`frontend/src/data/{source,remote,local}.ts` + 11 测。接口返回**域类型**，`remote` = endpoints + adapters（含 `itemId→clusterIds` 反查、CQ 支撑关系推导），`local` = 种子深拷贝；`VITE_GSC_DATA_SOURCE=local` **仅 DEV** 生效。验证：tsc 0 错 · vitest 36/36 · build 成。**store 未接**；种子仍被 store 静态 import 而留在产包（FI-2d 清）。下一步 FI-2d store 读路径 hydrate。

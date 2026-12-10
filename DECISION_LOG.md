@@ -2396,3 +2396,23 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/store/{store,dataBridge}.ts` ·
   `frontend/src/components/shell/DataStatusBanner.tsx` · `frontend/src/adapters/item.ts`。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-163 — FI-2e：写路径接管（人类 CRUD + 裁决）（2026-12-10，`DECIDED`）
+
+- **Decision:** 新前端的写动作落到真后端：`DataSourceWrites` 九个方法全实现（createItem / updateItem /
+  deleteItem / createCluster / updateCluster / addClusterItem / removeClusterItem / addRelation /
+  removeRelation / resolveProposal）；store 侧统一走「乐观 → 发送 → 对账或回滚」，
+  失败**不抛异常**（UI 事件处理器里抛错会变成未捕获 rejection），只回滚 + 写 `lastDataError`。
+- **Reasoning:** 读路径（FI-2d）只解决「看到真数据」；写路径不落库的话，用户新建的条目刷新即消失，
+  等于演示。乐观更新的价值在于点击后立刻有反馈，但**必须能回滚**——否则失败时界面会留着一份
+  服务端并不存在的数据，比不更新更糟。
+- **Alternatives:** ① 不做乐观更新（等后端返回再改 UI）——否决：本地/远端延迟下点击像失灵；
+  ② 失败时抛异常让上层 catch——否决：store 的 action 是 React 事件处理器，未捕获 rejection 静默且难定位。
+- **Consequences:** `createCluster` 由同步改异步，5 处调用点必须 `await` 并处理 `null`（失败不假装成功）；
+  契约 `CreateItemBody` 补 `status?`（后端 `isItemBody` 早已接受，类型滞后）。
+- **Verification:** `tsc` 0 · `vitest` 47 passed（含 6 个回滚单测）· `build` ✓ ·
+  `smoke:data` 真后端通过（create/read/update/addClusterItem/removeClusterItem/cleanup）。
+- **Changed:** `frontend/src/data/{remote,local,source}.ts` · `frontend/src/store/{store,writeBridge}.ts` ·
+  `frontend/src/adapters/item.ts` · `frontend/src/api/contracts.ts` · 5 处页面调用点 ·
+  `frontend/scripts/smoke-data-bridge.ts`。
+- **Status:** `DECIDED` — 2026-12-10。

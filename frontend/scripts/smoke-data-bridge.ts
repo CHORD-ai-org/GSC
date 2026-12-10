@@ -73,6 +73,19 @@ try {
 
   const proposals = await source.listProposals();
   console.log(`listProposals ✓ count=${proposals.length}`);
+
+  /* ---- FI-2e 写路径 ---- */
+  const updated = await source.writes.updateItem({ ...detail.item, title: 'FI-2e smoke · 改名' });
+  if (updated.title !== 'FI-2e smoke · 改名') throw new Error('updateItem 未生效');
+  console.log(`updateItem ✓ title=${updated.title}`);
+
+  const clusterId = clusters[0]?.id;
+  if (clusterId) {
+    const withMember = await source.writes.addClusterItem(clusterId, id);
+    if (!withMember.itemIds.includes(id)) throw new Error('addClusterItem 未生效');
+    await source.writes.removeClusterItem(clusterId, id);
+    console.log(`addClusterItem ✓ 成员数=${withMember.itemIds.length}（已移除，可逆）`);
+  }
 } finally {
   await call(`/api/items/${id}`, { method: 'DELETE' });
   console.log('cleaned up');

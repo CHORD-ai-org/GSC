@@ -1,6 +1,6 @@
 # FRONTEND_INTEGRATION_PLAN.md — 新前端集成计划（并集口径）
 
-Status: `IN PROGRESS` — 2026-12-10。Q1/Q2/Q3 已由创始人确认（见 §1/§10）；FI-0 执行中。
+Status: `IN PROGRESS` — 2026-12-10。Q1/Q2/Q3 已确认；**FI-0/FI-1 完成，FI-2a…FI-2e 完成（D-159～D-163）**，下一步 FI-2f。
 
 依据文档（按 AGENTS.md 顺序）：`THINKING.md` · `README.md` · `PROJECT_CONTEXT.md` ·
 `DESIGN_BOUNDARIES.md` · `DEVELOPMENT_ROADMAP.md` · `IMPLEMENTATION_STATUS.md` ·

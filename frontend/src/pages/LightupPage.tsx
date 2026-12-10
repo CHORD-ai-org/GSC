@@ -96,10 +96,12 @@ export const LightupPage: React.FC<LightupPageProps> = ({ embedded = false }) =>
     setCompletedBanner(false);
   };
 
-  const handleCreateInlineCluster = () => {
+  const handleCreateInlineCluster = async () => {
     const clean = newClusterName.trim();
     if (!clean) return;
-    const created = gscActions.createCluster(clean, '', { withTemplateQuestions: true });
+    /* FI-2e：失败返回 null，错误已上报；此时不要清空输入、不要让用户以为建成了 */
+    const created = await gscActions.createCluster(clean, '', { withTemplateQuestions: true });
+    if (!created) return;
     setTargetClusterId(created.id);
     setNewClusterName('');
     setCreatingCluster(false);

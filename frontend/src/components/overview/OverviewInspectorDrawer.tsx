@@ -219,14 +219,16 @@ export const OverviewInspectorDrawer: React.FC<OverviewInspectorDrawerProps> = (
     );
   };
 
-  const handleCreateProject = (e: React.FormEvent) => {
+  const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newName.trim();
     if (!cleanName) return;
-    const created = gscActions.createCluster(cleanName, newDef.trim(), {
+    const created = await gscActions.createCluster(cleanName, newDef.trim(), {
       templateId: newTemplate,
       withTemplateQuestions: newTemplate !== 'blank',
     });
+    /* FI-2e：落库失败返回 null；错误已进 lastDataError，别弹"已创建" */
+    if (!created) return;
     emitTactileToast(
       L({
         'zh-CN': `已创建 Cluster「${created.name}」`,

@@ -841,13 +841,15 @@ export const StartPage: React.FC<StartPageProps> = ({
     navigate(`/chat/${chatId}`);
   };
 
-  const handleQuickCreateCluster = (e: React.FormEvent) => {
+  const handleQuickCreateCluster = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClusterName.trim()) return;
-    const created = gscActions.createCluster(newClusterName, newClusterDef, {
+    /* FI-2e：createCluster 已落库；失败时返回 null（错误已进 lastDataError），这里不再假装成功 */
+    const created = await gscActions.createCluster(newClusterName, newClusterDef, {
       withTemplateQuestions: newClusterTpl !== 'blank',
       templateId: newClusterTpl,
     });
+    if (!created) return;
     setCreateClusterOpen(false);
     setNewClusterName('');
     setNewClusterDef('');

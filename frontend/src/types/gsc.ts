@@ -84,6 +84,8 @@ export interface Item {
   createdAt: string;
   lastTouchedAt: string;
   authorId: string;
+  /** FI-2e：后端乐观锁版本号（种子条目没有）。 */
+  version?: number;
   /** Tiered governance: lightweight auto-captured or quick-dropped draft */
   isDraft?: boolean;
   /** Source web URL for browser extension deduplication and jump-back */

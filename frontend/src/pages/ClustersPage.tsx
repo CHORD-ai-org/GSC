@@ -177,13 +177,14 @@ export const ClustersPage: React.FC = () => {
       });
   }, [store.clusters, store.proposals, searchText, onlyPending, sortMode]);
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    const created = gscActions.createCluster(newName, newDef, {
+    const created = await gscActions.createCluster(newName, newDef, {
       withTemplateQuestions: templateId !== 'blank',
       templateId,
     });
+    if (!created) return;   /* 失败：保留输入，不清表单 */
     setNewName('');
     setNewDef('');
     setShowCreate(false);

@@ -16,6 +16,7 @@ import type {
   ItemFields,
   Domain,
   Origin,
+  Status,
   CreateItemBody,
   UpdateItemBody,
   RelationKind,
@@ -149,6 +150,9 @@ export function itemFromDto(dto: ItemDTO, side: ItemSideData = {}): Item {
     createdAt: dto.created_at,
     lastTouchedAt: dto.updated_at,
     authorId: side.ownerId ?? '',
+    version: dto.version,
+    // 后端「草稿」只存在于对象类型；raw 只有 active/archived。
+    isDraft: dto.status === 'draft' ? true : undefined,
   };
 }
 
@@ -162,6 +166,14 @@ function fieldsForWrite(item: Item): ItemFields {
   return fields;
 }
 
+/** `isDraft` → 后端 status（对象可 draft；raw 只有 active/archived，无法表达草稿）。 */
+function statusForWrite(item: Item): Status | undefined {
+  const type = kindToType(item.kind);
+  if (item.isDraft === true) return typeCategory(type) === 'object' ? 'draft' : undefined;
+  if (item.isDraft === false) return 'active';
+  return undefined;
+}
+
 export function itemToCreateBody(
   item: Item,
   opts: { origin?: Origin } = {},
@@ -172,6 +184,7 @@ export function itemToCreateBody(
     domain: toBackendDomain(item.domain),
     origin: opts.origin ?? 'user',
     source_label: item.sourceName || undefined,
+    status: statusForWrite(item),
     fields: fieldsForWrite(item),
   };
 }
@@ -187,6 +200,7 @@ export function itemToUpdateBody(
     title: item.title,
     domain: toBackendDomain(item.domain),
     source_label: item.sourceName,
+    status: statusForWrite(item),
     fields: fieldsForWrite(item),
   };
 }

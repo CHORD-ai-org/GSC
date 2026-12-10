@@ -14,8 +14,16 @@
 import * as api from '../api/endpoints.ts';
 import type { ItemDTO } from '../api/contracts.ts';
 import type { Cluster, Item, Proposal, TraceEvent, User } from '../types/gsc';
-import type { DataSource, ItemDetail, ItemQuery } from './source.ts';
-import { itemFromDto } from '../adapters/item.ts';
+import type {
+  ClusterPatch,
+  ClusterWriteInput,
+  DataSource,
+  DataSourceWrites,
+  ItemDetail,
+  ItemQuery,
+  RelationWrite,
+} from './source.ts';
+import { itemFromDto, itemToCreateBody, itemToUpdateBody } from '../adapters/item.ts';
 import { relationFromDto } from '../adapters/relation.ts';
 import { capabilityQuestionFromItem, clusterFromDto } from '../adapters/cluster.ts';
 import { proposalFromDto } from '../adapters/proposal.ts';
@@ -57,8 +65,93 @@ function itemFrom(dto: ItemDTO, index: ClusterIndex): Item {
   return itemFromDto(dto, { clusterIds: index.get(dto.id) ?? [] });
 }
 
+/** 写回后重建域条目时，沿用本地只在 join 里存在的字段（后端不返回它们）。 */
+function sideOf(item: Item) {
+  return {
+    tags: item.tags,
+    clusterIds: item.clusterIds,
+    relations: item.relations,
+    evidenceItemIds: item.evidenceItemIds,
+    ownerId: item.authorId || undefined,
+  };
+}
+
+function clusterFromMutation(dto: api.ClusterMutationResponse['cluster']): Cluster {
+  return clusterFromDto(dto, {
+    members: dto.owner_id ? [{ userId: dto.owner_id, role: 'owner' }] : [],
+  });
+}
+
+const writes: DataSourceWrites = {
+  async createItem(item) {
+    const { item: dto } = await api.createItem(itemToCreateBody(item));
+    return itemFromDto(dto, sideOf(item));
+  },
+
+  async updateItem(item) {
+    const { item: dto } = await api.updateItem(item.id, itemToUpdateBody(item));
+    return itemFromDto(dto, sideOf(item));
+  },
+
+  async deleteItem(id) {
+    await api.deleteItem(id);
+  },
+
+  async createCluster(input: ClusterWriteInput) {
+    const { cluster } = await api.createCluster({
+      title: input.name,
+      description: input.definition,
+    });
+    return clusterFromMutation(cluster);
+  },
+
+  async updateCluster(id: string, patch: ClusterPatch) {
+    const { cluster } = await api.updateCluster(id, {
+      ...(patch.name !== undefined ? { title: patch.name } : {}),
+      ...(patch.definition !== undefined ? { description: patch.definition } : {}),
+    });
+    return clusterFromMutation(cluster);
+  },
+
+  async addClusterItem(clusterId, itemId) {
+    const { cluster } = await api.addClusterMember(clusterId, itemId);
+    return clusterFromMutation(cluster);
+  },
+
+  async removeClusterItem(clusterId, itemId) {
+    const { cluster } = await api.removeClusterMember(clusterId, itemId);
+    return clusterFromMutation(cluster);
+  },
+
+  async addRelation(input: RelationWrite) {
+    await api.createRelation({
+      kind: input.kind,
+      from_id: input.fromId,
+      to_id: input.toId,
+      note: input.note,
+      created_by: 'user',
+    });
+  },
+
+  async removeRelation(input) {
+    // 端点只支持按关系 id 删除，所以先按 (from,to,kind) 找到那一条。
+    const { relations } = await api.listRelationsFor([input.fromId]);
+    const match = relations.find(
+      (r) => r.from_id === input.fromId && r.to_id === input.toId && r.kind === input.kind,
+    );
+    if (!match) return;
+    await api.deleteRelation(match.id);
+  },
+
+  async resolveProposal(id, status) {
+    const { proposal } = await api.resolveProposal(id, status);
+    return proposalFromDto(proposal);
+  },
+};
+
 export const remoteDataSource: DataSource = {
   kind: 'remote',
+  writes,
 
   async listItems(query: ItemQuery = {}): Promise<Item[]> {
     const [{ items }, index] = await Promise.all([

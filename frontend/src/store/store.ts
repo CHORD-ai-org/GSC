@@ -1,8 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import initialChats from '../data/chats.json';
 import { createDataSource } from '../data/source.ts';
-import type { DataSource } from '../data/source.ts';
+import type { DataSource, DataSourceWrites, RelationWrite } from '../data/source.ts';
 import { describeDataError, mergeHydration, toPersistedWorkspace } from './dataBridge.ts';
+import {
+  patchClusterList,
+  patchItemList,
+  removeItemFromList,
+  replaceItemList,
+  writeWithRollback,
+} from './writeBridge.ts';
 import type {
   AgentRuleConfig,
   ApiScope,
@@ -1390,6 +1397,7 @@ export async function loadProposals(): Promise<void> {
   setDataStatus({ proposals: 'loading' }, null);
   try {
     const proposals = await (await getDataSource()).listProposals();
+    trackBackendProposals(proposals);
     commit({
       ...state,
       proposals,
@@ -1469,12 +1477,212 @@ async function runHydration(): Promise<void> {
     proposals: proposalsR,
   });
 
+  if (proposalsR.status === 'fulfilled') trackBackendProposals(proposalsR.value);
+
   commit({
     ...state,
     ...patch,
     dataStatus: { ...state.dataStatus, ...status },
     lastDataError: errors.length > 0 ? errors.join('；') : null,
   });
+}
+
+/* ── 数据桥（FI-2e）：写路径 ───────────────────────────────────────
+ * 规则：
+ *   - 更新类：先乐观改内存 → 发请求 → 用服务端实体对账；失败回到改动前的实体并报错。
+ *   - 创建类：等后端返回真实 id 再插入内存（临时 id 一旦被路由记住就会悬空）。
+ *   - 不做假成功：任何失败都写 `lastDataError`，由 `DataStatusBanner` 显示。
+ *   - 不传 `expected_version`（D-163）：前端仍有大量只改内存的动作，强行乐观锁会把
+ *     它们变成假冲突；版本化冲突处理留到写路径全部落库之后。
+ */
+
+/** 后端提案 id（`loadProposals` 时登记）：只有它们能被 `/resolve` 受理。 */
+let backendProposalIds = new Set<string>();
+
+function trackBackendProposals(proposals: Proposal[]): void {
+  backendProposalIds = new Set(proposals.map((p) => p.id));
+}
+
+/**
+ * 写路径失败上报（FI-2e）。写动作不像读那样能整片降级——必须让用户看到
+ * 「哪一步失败了、为什么」，否则乐观更新被回滚后用户只会觉得"点了没反应"。
+ */
+function reportWriteError(label: string, error: unknown): void {
+  commit({ ...state, lastDataError: `${label}：${describeDataError(error)}` });
+}
+
+export function dismissDataError(): void {
+  if (state.lastDataError === null) return;
+  commit({ ...state, lastDataError: null });
+}
+
+async function getWrites(): Promise<DataSourceWrites> {
+  return (await getDataSource()).writes;
+}
+
+/** 能力问题在后端就是 `object.competency_question` 条目；这里构造创建体。 */
+function createCapabilityQuestionItem(
+  clusterId: string,
+  clusterName: string,
+  question: { axis: AxisType; prompt: string; answerSummary?: string },
+): Item {
+  const now = nowIsoString();
+  const prompt = question.prompt.trim();
+  return {
+    id: makeId('cq'),
+    title: prompt.length > 60 ? `${prompt.slice(0, 57)}…` : prompt,
+    category: 'object',
+    kind: 'cq',
+    domain: clusterName,
+    axis: question.axis,
+    sourceName: `沉淀自「${clusterName}」`,
+    sourceType: '能力问题',
+    summary: prompt,
+    content: prompt,
+    tags: [],
+    clusterIds: [clusterId],
+    fields: {
+      question: prompt,
+      ...(question.answerSummary?.trim() ? { notes: question.answerSummary.trim() } : {}),
+    },
+    createdAt: now,
+    lastTouchedAt: now,
+    authorId: state.loggedInUserId,
+  };
+}
+
+/** 条目乐观更新后的落库与对账（失败回到 `previous`）。 */
+function persistItemUpdate(next: Item, previous: Item | undefined, label: string): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      if (previous) commit({ ...state, items: replaceItemList(state.items, previous) });
+      return;
+    }
+    const saved = await writeWithRollback(() => writes.updateItem(next), {
+      label,
+      rollback: () => {
+        if (previous) commit({ ...state, items: replaceItemList(state.items, previous) });
+      },
+      onError: (message) => commit({ ...state, lastDataError: message }),
+    });
+    if (saved) commit({ ...state, items: replaceItemList(state.items, saved) });
+  })();
+}
+
+/** 集群乐观更新后的落库与对账（只对 `name`/`definition` 有意义）。 */
+function persistClusterUpdate(
+  next: Cluster,
+  previous: Cluster | undefined,
+  label: string,
+): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      if (previous) commit({ ...state, clusters: replaceCluster(state.clusters, previous) });
+      return;
+    }
+    const saved = await writeWithRollback(
+      () => writes.updateCluster(next.id, { name: next.name, definition: next.definition }),
+      {
+        label,
+        rollback: () => {
+          if (previous) commit({ ...state, clusters: replaceCluster(state.clusters, previous) });
+        },
+        onError: (message) => commit({ ...state, lastDataError: message }),
+      },
+    );
+    if (saved) commit({ ...state, clusters: replaceCluster(state.clusters, saved) });
+  })();
+}
+
+function replaceCluster(clusters: Cluster[], next: Cluster): Cluster[] {
+  return clusters.map((cluster) => (cluster.id === next.id ? next : cluster));
+}
+
+/** 把条目挂进集群（乐观状态已提交），失败时回滚条目与集群。 */
+function persistClusterItemAdd(
+  clusterId: string,
+  itemId: string,
+  previous: { item?: Item; cluster?: Cluster },
+  label: string,
+): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    const restore = () => {
+      if (previous.item) commit({ ...state, items: replaceItemList(state.items, previous.item) });
+      if (previous.cluster)
+        commit({ ...state, clusters: replaceCluster(state.clusters, previous.cluster) });
+    };
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      restore();
+      return;
+    }
+    await writeWithRollback(() => writes.addClusterItem(clusterId, itemId), {
+      label,
+      rollback: restore,
+      onError: (message) => commit({ ...state, lastDataError: message }),
+    });
+  })();
+}
+
+/** 把条目移出集群（乐观状态已提交），失败时回滚条目与集群。 */
+function persistClusterItemRemove(
+  clusterId: string,
+  itemId: string,
+  previous: { item?: Item; cluster?: Cluster },
+  label: string,
+): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    const restore = () => {
+      if (previous.item) commit({ ...state, items: replaceItemList(state.items, previous.item) });
+      if (previous.cluster)
+        commit({ ...state, clusters: replaceCluster(state.clusters, previous.cluster) });
+    };
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      restore();
+      return;
+    }
+    await writeWithRollback(() => writes.removeClusterItem(clusterId, itemId), {
+      label,
+      rollback: restore,
+      onError: (message) => commit({ ...state, lastDataError: message }),
+    });
+  })();
+}
+
+/** 关系写入（能力问题 ↔ 材料）。 */
+function persistRelation(input: RelationWrite, label: string): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      return;
+    }
+    await writeWithRollback(() => writes.addRelation(input), {
+      label,
+      onError: (message) => commit({ ...state, lastDataError: message }),
+    });
+  })();
+}
+
+function persistRelationRemoval(input: Omit<RelationWrite, 'note'>, label: string): void {
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    if (!writes) {
+      reportWriteError(label, new Error('数据源不可用'));
+      return;
+    }
+    await writeWithRollback(() => writes.removeRelation(input), {
+      label,
+      onError: (message) => commit({ ...state, lastDataError: message }),
+    });
+  })();
 }
 
 const chatTimers = new Map<string, number>();
@@ -2690,15 +2898,13 @@ export const gscActions = {
   // --------------------------------------------------------------------------
   // Cluster & Capability Question Actions
   // --------------------------------------------------------------------------
-  createCluster(
+  async createCluster(
     name: string,
     definition: string,
     options?: { withTemplateQuestions?: boolean; templateId?: ClusterTemplateId }
-  ): Cluster {
-    const id = makeId('cluster');
-    const now = nowIsoString();
-    const actorName = getActiveActorName(state);
+  ): Promise<Cluster | null> {
     const cleanName = name.trim();
+    if (!cleanName) return null;
     const tpl = options?.templateId ?? (options?.withTemplateQuestions ? 'research' : 'blank');
 
     const buildQuestionsForTemplate = (): CapabilityQuestion[] => {
@@ -2793,25 +2999,57 @@ export const gscActions = {
 
     const templateQuestions = buildQuestionsForTemplate();
 
+    const writes = await getWrites().catch((error) => {
+      reportWriteError('新建 Cluster', error);
+      return null;
+    });
+    if (!writes) return null;
+
+    let created: Cluster;
+    try {
+      created = await writes.createCluster({
+        name: cleanName,
+        definition: definition.trim() || '等待补充 Cluster 一句话定义与首批材料。',
+      });
+    } catch (error) {
+      reportWriteError('新建 Cluster', error);
+      return null;
+    }
+
+    // 模板问题 = 真正的 CQ 条目（后端分配 id）并挂进新 Cluster。
+    const questions: CapabilityQuestion[] = [];
+    for (const question of templateQuestions) {
+      try {
+        const saved = await writes.createItem(
+          createCapabilityQuestionItem(created.id, created.name, question)
+        );
+        await writes.addClusterItem(created.id, saved.id);
+        questions.push({
+          id: saved.id,
+          axis: question.axis,
+          prompt: question.prompt,
+          supportingItemIds: [],
+        });
+      } catch (error) {
+        reportWriteError('创建能力问题', error);
+      }
+    }
+
+    const now = nowIsoString();
+    const actorName = getActiveActorName(state);
     const newCluster: Cluster = {
-      id,
-      name: cleanName,
-      definition: definition.trim() || '等待补充 Cluster 一句话定义与首批材料。',
-      symbol: 'default',
-      tintHex: '#F4F4F2',
-      darkTintHex: '#1E1E1C',
-      members: [{ userId: state.loggedInUserId, role: 'owner' }],
-      itemIds: [],
-      selectedSourceIds: [],
-      needsRecompute: false,
-      questions: templateQuestions,
-      sharedPublic: false,
+      ...created,
+      members:
+        created.members.length > 0
+          ? created.members
+          : [{ userId: state.loggedInUserId, role: 'owner' }],
+      questions,
       lastTouchedAt: now,
     };
 
     const evt: TraceEvent = {
       id: makeId('evt'),
-      clusterId: id,
+      clusterId: newCluster.id,
       actorId: state.loggedInUserId,
       actorName,
       narrative: `${actorName} 新建了 Cluster「${newCluster.name}」`,
@@ -2887,9 +3125,7 @@ export const gscActions = {
     if (!target) return;
     const now = nowIsoString();
     const actorName = getActiveActorName(state);
-    const clusters = state.clusters.map((c) =>
-      c.id === clusterId ? { ...c, definition, lastTouchedAt: now } : c
-    );
+    const clusters = patchClusterList(state.clusters, clusterId, { definition, lastTouchedAt: now });
     const evt: TraceEvent = {
       id: makeId('evt'),
       clusterId,
@@ -2900,6 +3136,8 @@ export const gscActions = {
       createdAt: now,
     };
     commit({ ...state, clusters, events: [evt, ...state.events] });
+    const next = clusters.find((c) => c.id === clusterId);
+    if (next) persistClusterUpdate(next, target, '更新 Cluster 定义');
   },
 
   updateQuestionSummary(clusterId: string, cqId: string, summary: string) {
@@ -2927,6 +3165,17 @@ export const gscActions = {
       createdAt: now,
     };
     commit({ ...state, clusters, events: [evt, ...state.events] });
+
+    // 结论摘要落到 CQ 条目的 notes 字段（后端没有单独的 answer_summary）。
+    const cqItem = state.items.find((i) => i.id === cqId);
+    if (cqItem) {
+      const nextItem: Item = {
+        ...cqItem,
+        fields: { ...(cqItem.fields ?? {}), notes: summary.trim() },
+      };
+      commit({ ...state, items: replaceItemList(state.items, nextItem) });
+      persistItemUpdate(nextItem, cqItem, '更新能力问题结论');
+    }
   },
 
   toggleClusterShare(clusterId: string) {
@@ -3034,6 +3283,11 @@ export const gscActions = {
       createdAt: now,
     };
     commit({ ...state, clusters, events: [evt, ...state.events] });
+    // 支撑关系在后端是 (CQ → 材料) 的 references 边。
+    persistRelation(
+      { fromId: cqId, toId: itemId, kind: 'references', note: 'capability question evidence' },
+      '挂载实证材料',
+    );
   },
 
   detachEvidenceFromCQ(clusterId: string, cqId: string, itemId: string) {
@@ -3063,9 +3317,10 @@ export const gscActions = {
       createdAt: now,
     };
     commit({ ...state, clusters, events: [evt, ...state.events] });
+    persistRelationRemoval({ fromId: cqId, toId: itemId, kind: 'references' }, '撤下实证材料');
   },
 
-  addCapabilityQuestion(
+  async addCapabilityQuestion(
     clusterId: string,
     payload: { axis: AxisType; prompt: string; answerSummary?: string }
   ) {
@@ -3074,8 +3329,30 @@ export const gscActions = {
     if (!target || !cleanPrompt) return;
     const now = nowIsoString();
     const actorName = getActiveActorName(state);
+
+    const writes = await getWrites().catch((error) => {
+      reportWriteError('新增能力问题', error);
+      return null;
+    });
+    if (!writes) return;
+
+    let saved: Item;
+    try {
+      saved = await writes.createItem(
+        createCapabilityQuestionItem(clusterId, target.name, {
+          axis: payload.axis,
+          prompt: cleanPrompt,
+          answerSummary: payload.answerSummary,
+        })
+      );
+      await writes.addClusterItem(clusterId, saved.id);
+    } catch (error) {
+      reportWriteError('新增能力问题', error);
+      return;
+    }
+
     const newQuestion: CapabilityQuestion = {
-      id: makeId('cq'),
+      id: saved.id,
       axis: payload.axis,
       prompt: cleanPrompt,
       supportingItemIds: [],
@@ -3095,7 +3372,12 @@ export const gscActions = {
       sourceIcon: 'cq',
       createdAt: now,
     };
-    commit({ ...state, clusters, events: [evt, ...state.events] });
+    commit({
+      ...state,
+      items: replaceItemList(state.items, saved),
+      clusters,
+      events: [evt, ...state.events],
+    });
   },
 
   updateCapabilityQuestion(
@@ -3136,6 +3418,35 @@ export const gscActions = {
       createdAt: now,
     };
     commit({ ...state, clusters, events: [evt, ...state.events] });
+
+    const cqItem = state.items.find((i) => i.id === cqId);
+    if (cqItem) {
+      const nextQuestion = clusters
+        .find((c) => c.id === clusterId)
+        ?.questions.find((q) => q.id === cqId);
+      if (nextQuestion) {
+        const nextItem: Item = {
+          ...cqItem,
+          axis: nextQuestion.axis,
+          title: nextQuestion.prompt.length > 60
+            ? `${nextQuestion.prompt.slice(0, 57)}…`
+            : nextQuestion.prompt,
+          summary: nextQuestion.prompt,
+          content: nextQuestion.prompt,
+          fields: {
+            ...(cqItem.fields ?? {}),
+            question: nextQuestion.prompt,
+            axis: nextQuestion.axis,
+            ...(nextQuestion.answerSummary !== undefined
+              ? { notes: nextQuestion.answerSummary }
+              : {}),
+          },
+          lastTouchedAt: now,
+        };
+        commit({ ...state, items: replaceItemList(state.items, nextItem) });
+        persistItemUpdate(nextItem, cqItem, '更新能力问题');
+      }
+    }
   },
 
   deleteCapabilityQuestion(clusterId: string, cqId: string) {
