@@ -2348,3 +2348,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Consequences:** 映射层就绪且被测试锁住；仍未接进 store（页面读假数据）——FI-2c/2d 接数据源与读路径。
 - **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/adapters/*` · `frontend/src/types/gsc.ts` · `TypeIcon.tsx`。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-161 — FI-2c：DataSource 双实现（remote / local）（2026-12-10，`DECIDED`）
+
+- **Decision:** 用 `DataSource` 接口统一数据入口，返回**域类型**而非 DTO；`remote` 内部完成
+  「endpoints → adapters」的映射，`local` 复刻种子数据行为，仅作开发态兜底。
+- **执行内容（`frontend/src/data/`）:**
+  - `source.ts`：`DataSource` 接口（`listItems/getItem/listClusters/getCluster/listProposals/listEvents/listUsers`）
+    + `createDataSource()`；`remote` 静态导入，`local` 动态导入。
+  - `remote.ts`：调 `api/endpoints.ts` 并按 FI-2b 适配器映射；由 `cluster.member_ids` 反向建
+    `itemId → clusterIds` 索引；能力问题的支撑材料由关系推导。
+  - `local.ts`：读 `src/data/*.json`，每次深拷贝，支持 `q` 过滤与 `status` 过滤。
+  - `source.test.ts`：本地源 6 测 + 远端源 5 测（`fetch` stub，锁住请求形状与映射结果）。
+- **开关:** `VITE_GSC_DATA_SOURCE=local` 且 `import.meta.env.DEV` 为真时走本地，否则恒 remote。
+- **已知边界（入 `KNOWN_ISSUES.md`）:** 条目级 `tags` 后端不存在 → 远端恒为 `[]`；`Cluster.members`
+  列表接口无 shares → 只有 owner；种子 JSON 仍被 `store.ts` 静态 import，产包仍含离线数据（FI-2d 解决）。
+- **Verification:** 前端 `tsc` **0 错** · `vitest` **36/36**（http 7 + adapters 18 + data 11）· `npm run build` **成功**。
+- **Consequences:** 数据入口可供 store 替换（FI-2d）；页面仍读本地状态，未接。
+- **Related:** `FI2_DATA_BRIDGE_PLAN.md` · `frontend/src/data/*` · `frontend/src/api/endpoints.ts` · `frontend/src/adapters/*`。
+- **Status:** `DECIDED` — 2026-12-10。

@@ -55,6 +55,9 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
 - **FI-2b 完成（D-160）**：`frontend/src/adapters/*`（Item/Relation/Cluster/Proposal/Event/User 映射）+
   18 测；`ItemKind` 扩到与后端 10 类型双射，`ItemRelation` 补 `kind`。验证：前端 tsc 0 错 · vitest 25/25 ·
   build 成。仍未接 store。
+- **FI-2c 完成（D-161）**：`frontend/src/data/{source,remote,local}.ts` + 11 测；统一 `DataSource` 返回域类型，
+  `remote` = endpoints + adapters，`local` = 种子深拷贝（仅 DEV）。验证：前端 tsc 0 错 · vitest 36/36 · build 成。
+  仍未接 store；种子 JSON 仍被打进产包（等 FI-2d 去掉静态 import）。
 
 ## 1. Current phase
 

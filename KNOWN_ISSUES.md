@@ -425,3 +425,16 @@ compose 起套后开发/模拟都不再碰 PGlite。
   代码（今有 `TypeIcon`/`getKindLabel`，已补）若将来新增分支遗漏，会静默渲染空——新增 kind 时须同步。
 - **Proposal 分类学不互逆**：多对一映射，`style/pipeline_doc/portrait/plan_patch` 无后端 kind（写回返回 null），
   `dedupe/metadata/entity_map/classification` 无前端独立 type（归入最近 type）。裁决 UI（FI-5）需按真实 kind 呈现。
+
+## FI-2c 数据源新增（2026-12-10，D-161）
+
+- **`tags` 远端恒为空**：后端没有条目级 tags（标签定义走 `proposals.meta_tag`，且未落库到条目）。远端条目
+  的 `tags` 一律 `[]`，依赖标签的筛选/展示在真数据下会空。需要 FI-3/4 决定标签的存储位置（条目字段？关系？）。
+- **`Cluster.members` 远端只有 owner**：`GET /api/clusters` 不含 shares，`shareRoleToUserRole` 暂时用不上；
+  真正的成员与角色要等 FI-4/5 接 `/api/clusters/:id/shares` 一类接口。
+- **`CapabilityQuestion.supportingItemIds` 是关系推导**：取 CQ 出发的 `answers/references/supports/related_to/mentions`。
+  若机器用了别的关系类型，支撑材料会漏——属启发式，非契约。
+- **种子 JSON 仍进产包**：`store.ts` 仍静态 import `src/data/*.json`，所以 `dist` 里有离线数据。`local.ts`
+  的动态 import 不能改变这一点；FI-2d 移除 store 的种子 import 后才真正剥离。
+- **`local` 与 `remote` 语义不完全等价**：本地源按种子原样返回，远端源派生 `summary/clusterIds` 等。
+  单测只保证**形状**同构，不保证字段值相同。

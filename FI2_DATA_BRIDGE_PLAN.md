@@ -1,6 +1,6 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b 完成**（客户端/契约镜像/端点 + 适配层与往返测试）；FI-2c 待启。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a、FI-2b、FI-2c 完成**（客户端/契约镜像/端点 + 适配层与往返测试 + DataSource 双实现）；FI-2d 待启。
 属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
@@ -258,6 +258,10 @@ export interface DataSource {
 - **Test**：**往返测试**（`dto → 域 → dto` 幂等）+ 边界（前端缺的后端类型不丢）。
 
 ### FI-2c · DataSource + 本地兜底
+> ✅ **完成（2026-12-10）**：`data/{source,remote,local}.ts` + 11 测。`source` 返回**域类型**（不是 DTO），
+> `remote` 内部调 endpoints + adapters；`local` 读种子 JSON（深拷贝）。开关：`VITE_GSC_DATA_SOURCE=local`
+> **仅 DEV** 生效，生产恒为 remote。⚠️ 种子 JSON 目前仍被 `store.ts` 静态 import，因此**仍会打进产包**——
+> FI-2d 去掉 store 的种子 import 后才真正剥离线数据。
 - **Purpose**：统一数据入口。
 - **Scope**：`data/source.ts` · `data/remote.ts` · `data/local.ts`。
 - **Minimum**：`remote` 与 `local` 可切换（env 开关）。
