@@ -2252,3 +2252,35 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `DEPLOY_PLAN.md` · `scripts/deploy-site.sh` · `scripts/deploy-rewrite.mjs` · `scripts/check-deploy.mjs` ·
   `site/index.html` / `site/en/index.html`（hreflang 改指向 `https://gsc.chordai.it.com/`）。
 - **Status:** `DECIDED` — 2026-12-10。生产验收 19/20 通过（唯一未过：`http://` 未跳 https，GitHub 未签发证书前正常）。
+
+## D-156 — 新前端集成计划（2026-12-10，`PROPOSED`）
+
+- **Decision:** 立项把团队交付的新前端（工作区 `frontend/`，React 19 + Vite + Tailwind v4 + motion，
+  纯前端 localStorage 演示）集成为项目正式前端，替换现有 `src/` 界面层，并接回真实后端。
+  计划落在 `FRONTEND_INTEGRATION_PLAN.md`：含现状盘点、**并集矩阵**（前端有后端无 A 类 /
+  后端有前端无 B 类 / 口径不一致 C 类 / 旧前端回归 D 类）、数据层桥设计、`FI-0…FI-7` 分阶段任务卡、
+  风险、验收、开放决策 Q1–Q7。**仅计划，未动实现代码。**
+- **Reasoning:** 后端已是一门完整真实 API（`API_CONTRACT.md` 冻结 v1，`ROUTES` 近 90 条路径），
+  新前端却是零网络请求的演示态；任务本质是「换装 + 求并集 + 定标准」三件叠加，必须逐项对账，
+  否则会出现前端 UI 有而后端无支撑的「假活」，或后端能力无入口的「哑能力」。
+- **Alternatives:** ① 直接把新前端当成品替换（否决：它不接后端、含前端 LLM 直调、演示数据非真实）；
+  ② 只补新前端缺失页面、保留旧 UI（否决：用户目标就是换新前端）；③ 先补后端再换前端（否决：后端非瓶颈）。
+- **Consequences:** 需先拍板 §10 的 Q1–Q7（并存迁移 vs 整体替换、后端为唯一事实源、是否放行 Tailwind+移除
+  `@google/genai` 直调、`homeStyle` 入库与否、扩展是否本轮、B 类补 UI 范围、D 类保留清单）。
+  未确认前不进入 FI-0。
+- **Related:** `FRONTEND_INTEGRATION_PLAN.md` · `docs/design-system/`（D-157）· `THINKING.md` ·
+  `API_CONTRACT.md` · `DESIGN_BOUNDARIES.md`。
+- **Status:** `PROPOSED` — 2026-12-10。等待 Q1–Q7 确认。
+
+## D-157 — 建立前端视觉风格标准文件夹 `docs/design-system/`（2026-12-10，`DECIDED`）
+
+- **Decision:** 按用户要求，为新前端单独建立标准文件夹 `docs/design-system/`，把新前端的视觉语言
+  固化为后续所有本地前端的强制基线。含 8 份文档：`README`（索引+强制声明）、`01-visual-language`、
+  `02-design-tokens`、`03-components`、`04-motion`、`05-copy-and-terminology`、`06-accessibility`、
+  `07-review-checklist`（合入门禁）。令牌代码真源仍是 `frontend/src/styles/tokens.css`。
+- **Reasoning:** 前端将长期在本地开发；不把色板/字号/动效/文案/无障碍固化为唯一基线，就会每页各写一套，
+  并让本轮并集工作无法验收。
+- **Consequences:** 此后所有前端变更须过 `07-review-checklist.md`（Tier 0 八条 + 反例）；
+  新旧令牌并存过渡，新代码禁用旧令牌名。已记录一处待修正：`--gsc-amber` 色值实际为 indigo。
+- **Related:** `docs/design-system/*` · `FRONTEND_INTEGRATION_PLAN.md` §6。
+- **Status:** `DECIDED`（建立本身由用户指示）；文档内容仍可按评审迭代。

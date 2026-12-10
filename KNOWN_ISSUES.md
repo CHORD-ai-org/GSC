@@ -358,3 +358,25 @@ compose 起套后开发/模拟都不再碰 PGlite。
 
 - **官网 logo 图形缺字母（2026-12-10）**：`site/assets/gsc-logo.svg` 只有 `GS`，右侧 1/3 空白，没有 `C`，
   但 `aria-label` 写的是 "GSC"。放大到 568px 宽渲染确认过，不是 CSS 裁剪。需要设计出正确资产。
+
+## 新前端集成（2026-12-10，D-156/D-157）
+
+- **新前端尚未入库**：团队交付的新前端位于主检出 `D:\github projects\GSC\frontend\`，`git status`
+  显示为**未跟踪（`?? frontend/`）**，不在本仓、也不在本轮 worktree。集成前必须先在 FI-0 决定其
+  入库位置（`src/` 替换 / `src/frontend/` / 独立包），否则计划无法落地。
+- **新前端是纯演示态**：`frontend/docs/PLAN.md` §1 明确「不搭后端、零网络请求、不调真实大模型」；
+  数据为 `src/data/*.json` 假数据，状态在 localStorage（键 `gsc_workspace_demo_v1`）。
+  集成时**不得**把这些 seed 写入生产库（呼应「全真数据红线」）。
+- **前端持有 LLM 直调**：`@google/genai` 出现在 `frontend/package.json`（服务端脚本），
+  需在 Q3 决策中移除前端直调 / 或改后端代理，避免密钥进浏览器。
+- **令牌疑点**：`frontend/src/styles/tokens.css` 的 `--gsc-amber` 明/暗色值实际取的是 indigo
+  （`#4f46e5`/`#818cf8`），与「警示色」语义不符。`docs/design-system/02-design-tokens.md` §4 已标疑，
+  未修正前新代码不得依赖它是黄色。
+- **规格数量差异（来自交付文档）**：`frontend/docs/02-page-map.md` 标题写「15 个视图」但实为 16；
+  `08-data.md` 结构化对象写「8 个」细项合计 9 个。均为交付方自标「待确认」，集成时按实际代码为准。
+- **并集缺口**：前端独有而后端无的能力（用户自定义 webhook、CLI 反向配对、扩展运行时、
+  `Cluster.homeStyle`、三档模型路由/`modelSuggestion`、first-flight 回执）需在 FI-4 逐条「补后端 / 诚实降级 / 删除」；
+  后端独有而前端无入口的能力（watch/recap/ai-links/invite/share_links/connectors/github sync/outline/detect/trash 列表/news/export/entities/conflicts/spatial）需逐条决定是否补 UI。
+  详见 `FRONTEND_INTEGRATION_PLAN.md` §3。
+- **旧前端回归项**：新前端缺少旧 `src/` 的 News 面板、foragents 页、注册回执 ReceiptPrinter、
+  ActivityMap 密度图、CanvasTreeView、SemTag、CommandPalette、OutlinePanel。必须逐条保留/合并/删除，不得静默丢失。

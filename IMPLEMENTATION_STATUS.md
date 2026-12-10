@@ -27,6 +27,23 @@ Updated: 2026-12-04 (official site rebuilt as an editorial scroll narrative — 
 - **前端**：`supabase-js` + `LoginGate`（401 广播触发、邮箱密码、注册/登录切换）；`request()` 与 `uploadFiles()` 自动带 Bearer。
 - **验证**：6 个后端单测通过；配 Supabase 后站点显示登录卡片、应用不渲染；`tsc` 0、`lint` 0。
 
+## 2026-12-10 · 新前端集成计划 + 视觉风格标准（文档，无实现）
+
+- **立项**：团队交付的新前端位于工作区 `frontend/`（当前**未提交、未纳入本仓**），技术栈
+  React 19 + Vite 8 + Tailwind v4 + `motion`；**零网络请求**，状态在 `src/store/store.ts`
+  （`useSyncExternalStore` + localStorage），数据为 `src/data/*.json` 预置。目标：替换现有 `src/`
+  界面层并接回真实后端。
+- **交付（仅文档）**：
+  - `FRONTEND_INTEGRATION_PLAN.md`（`PROPOSED`）——现状盘点 · **并集矩阵**（A 前端有后端无 /
+    B 后端有前端无 / C 口径不一致 / D 旧前端回归）· 数据层桥设计 · `FI-0…FI-7` 任务卡 · 风险 · 验收 · 开放决策 Q1–Q7。
+  - `docs/design-system/`（8 份，见 D-157）——视觉语言 / 令牌 / 组件 / 动效 / 文案术语 / 无障碍 / 评审门禁。
+- **关键发现**：后端并非瓶颈（已实现 items/clusters/proposals/chat/tasks/uiflows/profile/
+  automations/billing/connectors/tokens/trash/search/watch 等）；缺口集中在少数前端独有能力
+  （用户自定义 webhook、CLI 配对、扩展运行时、`Cluster.homeStyle`、三档模型路由）与旧前端回归项
+  （News 面板 / foragents / 注册回执 / ActivityMap / Canvas 树 / SemTag）。
+- **未做**：任何实现代码、依赖变更、前端入库。等待 Q1–Q7 确认后进入 FI-0。
+- **验证**：文档落盘；`git status` 显示新增 docs 与计划文件；未运行构建（无代码改动）。
+
 ## 1. Current phase
 
 | Phase | State | Evidence |
