@@ -294,6 +294,7 @@ Does not own / User flow / Minimum implementation / Test。
 - **Test**：任一新页面可仅凭该文件夹复现同款外观。
 
 ### FI-2 · 数据桥接入（不动 UI）
+> 详细执行计划：`FI2_DATA_BRIDGE_PLAN.md`（FI-2a…FI-2f 分步 + 契约映射 + 开放问题）。
 - **Purpose**：让新前端读到真实数据。
 - **Scope**：`store.ts` → adapter；items/clusters/proposals/contexts/events 五类先通。
 - **Interacts with**：`src/services/api.ts`、`store.ts`、后端 `/api/*`。
