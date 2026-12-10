@@ -337,3 +337,16 @@ compose 起套后开发/模拟都不再碰 PGlite。
 5. **MCP 工具依赖 HTTP 端点**：本仓库 MCP server 是 HTTP 代理，`gsc_assemble_context` 经
    `POST /api/v1/context/assemble`；没有直接库内调用路径。
 6. **PGlite only**：未在 PostgreSQL 验证；无缓存、无增量重建、无 token 精确计数。
+
+## 2026-12-10 · 评估 Harness 的边界（RD-11-001）
+
+1. **指标是代理，不是任务质量**：harness 测「交付的 Context 是否包含任务所需 fact」，不是
+   「Agent 是否完成任务」。必需条件式代理，不能当作 C3 的质量结论；错误决策、关键遗漏尚未测。
+2. **组装条件受益于人工 curation**：Assembled 用显式 Context 成员；朴素基线没有 curation。
+   组装 1.0 覆盖部分来自「成员已被人工挑好」，不全是管线功劳。
+3. **整句检索基线覆盖 0 是产品事实**：`searchAll(task)` 与 `searchItemsFts(task)` 都把整句当查询，
+   自然语言任务串不是任何正文子串 → 0 命中（与 `RD-06-001` 一致）。更公平的 keyword-union 基线
+   覆盖 1.0，但花 786 字符（组装 222.6）。
+4. **规模极小**：5 个合成任务 / 1 个语料；不是 benchmark；`chars` 是 token 代理；无 LLM、无随机性，
+   所以确定性容易满足，不代表真实 Agent 场景稳定。
+5. **无 `Assembled + Boundary` 第四条件**：设计 §11 建议前三组有基线后再加；本片未加。

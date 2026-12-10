@@ -40,7 +40,7 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 | 08 | [Agent-side Context Runtime](../../docs/rd-map/03-agent-integration.md) | P03 | 设计 + 对照 | Local Artifact Contract | 只读 context.md vs 读包 + MCP | 07 | 早期 |
 | 09 | [Context Governance](../../docs/rd-map/04-governance-evolution.md) | P04 | 设计 + 拒绝测试 | Permission Matrix | 未授权 / 越权 / 撤销后访问 = 0 | 01–03（扩展点） | 部分落地 |
 | 10 | [Context Evolution](../../docs/rd-map/04-governance-evolution.md) | P04 | 设计 + 案例 | Change Semantics | Append / Correct / Supersede / Conflict 各一例 | 09 | 部分落地 |
-| 11 | [Context Evaluation](../../docs/rd-map/05-research-validation.md) | P02 | 研究 | Evaluation Harness v0 | 5 任务 × 3 条件，至少 3 次复跑 | 04 / 05 / 06 | 未开始（有评估底座） |
+| 11 | [Context Evaluation](../../docs/rd-map/05-research-validation.md) | P02 | 研究 | Evaluation Harness v0 | 5 任务 × 3 条件，至少 3 次复跑 | 04 / 05 / 06 | Harness 已做（L3 代理）；任务质量待测 |
 | 12 | [Shared Context & Multi-Agent](../../docs/rd-map/05-research-validation.md) | P05 | 研究 | Two-Agent Experiment | 同一 Cluster，两个不同 Agent | 07 / 09 / 10 | 早期 |
 | 13 | [Cognitive Context Infrastructure](../../docs/rd-map/05-research-validation.md) | P06 | 研究 | Position Paper | 3–5 个可证伪问题 + 非目标 | 05 / 07 / 12 | 未开始 |
 
@@ -108,9 +108,12 @@ Source: [`docs/rd-map/`](../../docs/rd-map/README.md) · Last updated: 2026-12-0
 - **已完成**：`RD-05-001` Context Pack v0（规则版 `assembleContext`）：只读、确定性、每个成员有理由、
   高相关落选有 why_not、budget 诚实；交付面 = `POST /api/v1/context/assemble` + MCP 工具
   `gsc_assemble_context`（L3；C12 `IN_PROGRESS`）。边界：不测质量提升。
-- **可以开始设计**：`RD-11-001` Evaluation Harness v0（5 任务 × 3 条件，组装条件已就绪）；或
-  `RD-06-003`（CJK 分词 / 语义检索，仅在 FTS 仍不足时）。
-- **可以并行准备**：11 的 5 个任务与 rubric（06 的查询集与两种检索方法、05 的组装管线已完成）。
+- **已完成**：`RD-11-001` Context 评估 Harness v0（5 任务 × 3 条件 + keyword/FTS 敏感性，零 LLM）：
+  整句检索覆盖 0；keyword 基线覆盖 1.0 @786 字符；组装覆盖 1.0 @222.6 字符、冲突 5/5、边界 5/5；
+  确定性通过（L3 代理；C3 升 `IN_PROGRESS`）。
+- **可以开始设计**：`RD-11-002`（Agent / LLM judge + 错误决策指标 → 任务质量 L4）；或 07/08 宿主接入、
+  09/10 治理演化、12 共享。
+- **可以并行准备**：11 的 rubric 与真实任务（06 检索、05 组装已完成）。
 - **需要先评审**：05 的 `CONTEXT_ASSEMBLY_DESIGN.md`（`PROPOSED`）仍有待评审问题；评审前不改代码。
 - **暂不启动**：09/10 的实现（等 01–03 的模型扩展点）、12（等 07/09/10）、13（等 05/07/12 或独立研究）。
 

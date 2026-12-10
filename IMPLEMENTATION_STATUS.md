@@ -1210,3 +1210,15 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 契约：`CONTEXT_ASSEMBLY_DESIGN.md` 由 `PROPOSED` 转 `ACCEPTED`（D-147）；新增 claim C12。
 - 边界：只证结构（确定性/可解释/boundary），不测质量提升；C3 三条件对照留给领域 11。
 - 验证：`npm run check` pass；`npm run rd:check` 13 实验 / 0 error。
+
+## 2026-12-10 · Context 评估 Harness v0（RD-11-001，C3 → IN_PROGRESS）
+
+- 新增 `research/rd/fixtures/RD-11-001/context-eval.json`（1 语料 ~12 材料 + 关系 + Cluster/Context +
+  1 已知冲突 + 5 任务，各带 golden required facts）与 `scripts/rd-eval-harness.ts`
+  （`npm run rd:eval-harness`，零 LLM，3 次复跑）。
+- 结果（`local-2026-12-10-RD-11-001-01`，commit `94ee466`）：No Context / 整句子串 / 整句 FTS 覆盖
+  **0.00**；keyword-union 基线覆盖 **1.00 @786 字符**、冲突 3/5、边界 0/5；**组装覆盖 1.00 @222.6
+  字符**、引用率 0.53、冲突 **5/5**、边界 **5/5**；3 次复跑一致。
+- 结论：整句检索对自然语言任务覆盖 0；组装与 keyword 基线同覆盖，但 chars 约 1/3.5，且额外给冲突与
+  边界。**这是 L3 仪器 + L4 形状的代理对照，不是任务质量结论**；C3 升 `IN_PROGRESS`。
+- 验证：`npm run rd:check` 14 实验 / 0 error；`npm run check` pass。

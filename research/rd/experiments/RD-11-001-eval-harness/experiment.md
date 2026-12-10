@@ -1,6 +1,6 @@
 # RD-11-001 — Context Evaluation Harness v0
 
-Status: `READY`
+Status: `ANSWERED`
 Domain: `11 — Context Evaluation`
 Phase: `P02`
 Track: `research experiment + measurement`
@@ -8,7 +8,7 @@ Owner: `GSC R&D`
 Created: `2026-12-10`
 Last updated: `2026-12-10`
 Branch: `experiment/RD-11-001-eval-harness`
-Commit: `<pre-run sha>`
+Commit: `94ee466` (pre-run commit; result recorded in `result.md`)
 Run command: `npm run rd:eval-harness`
 Environment: `Node v24.13.0; PGlite; zero LLM; substring naive retriever; rule-based assembler`
 
@@ -102,29 +102,35 @@ No Context is not ~0.
 
 | Run ID | Commit | Log / result path | Status |
 |---|---|---|---|
-| pending | pending | `research/rd/experiments/RD-11-001-eval-harness/result.md` | pending |
+| `local-2026-12-10-RD-11-001-01` | `94ee466` | `research/rd/experiments/RD-11-001-eval-harness/result.md` | measured |
 
 Observed:
 
-- pending.
+- No Context / whole-task substring / whole-task FTS: **coverage 0.00** (0/14 facts).
+- Naive-keyword (keyword-union top-10): **coverage 1.00**, **786 chars**, conflicts 3/5, boundary 0/5.
+- Assembled Context: **coverage 1.00**, **222.6 chars**, citation 0.53, conflicts **5/5**, boundary **5/5**.
+- 3 repeats → identical.
 
 Inference:
 
-- pending.
+- L3 harness + L4-shaped proxy comparison: assembly matches keyword coverage at ~3.5× lower cost and
+  adds conflict + boundary; whole-task retrieval covers nothing. Coverage is a proxy, not task
+  quality.
 
 ## 11. Decision
 
-Pending: if the harness is deterministic and shows Assembled ≥ Naive > 0 coverage, record the harness
-and the zero-LLM proxy baseline; keep C3 `IN_PROGRESS` (proxy), with the Agent / LLM-judge slice next.
+Promote the harness; record **C3 `IN_PROGRESS` / L3** (instrument + proxy baseline). Next slice
+`RD-11-002`: Agent/LLM-judge run + wrong-decision metric for a task-quality L4; add
+`Assembled + Boundary` as a 4th condition after the three are baselined.
 
 ## 12. Outputs
 
 | Output | Type | Location | Status |
 |---|---|---|---|
-| Task set + corpus | fixture | `research/rd/fixtures/RD-11-001/context-eval.json` | ready |
-| Harness runner | code | `scripts/rd-eval-harness.ts` | ready |
-| Raw output | result | `research/rd/experiments/RD-11-001-eval-harness/raw-output.json` | pending |
-| Result summary | result | `research/rd/experiments/RD-11-001-eval-harness/result.md` | pending |
+| Task set + corpus | fixture | `research/rd/fixtures/RD-11-001/context-eval.json` | done |
+| Harness runner | code | `scripts/rd-eval-harness.ts` | done |
+| Raw output | result | `research/rd/experiments/RD-11-001-eval-harness/raw-output.json` | done |
+| Result summary | result | `research/rd/experiments/RD-11-001-eval-harness/result.md` | done |
 
 ## 13. Paper contribution
 

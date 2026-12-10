@@ -26,7 +26,7 @@ Parent: [`README.md`](README.md) · Outline: [`OUTLINE.md`](OUTLINE.md)
 | C0 | Context 应作为持久、可寻址的一等对象，而不是一次检索的临时结果。 | 1 Intro / 2 Related | 文献 + 设计 | L1 | `CONCEPTUAL` | — | 立场性主张；不能当实证结论 |
 | C1 | 统一的信息模型可以在不复制原文的前提下表示 Raw / Structured Object / Context / Cluster / Relation，并支持同一对象多 Cluster 归属。 | 3 Design / 6.1 | `RD-01-001` / `RD-01-002` / `RD-01-003`（已完成）；`RD-02-*` / `RD-03-*`（计划） | L3 | `IN_PROGRESS` | Fig 1 | 组合 + 全类型/Raw 不可变 + 生命周期守卫通过；仍 PGlite/L3，未到 L4 |
 | C2 | 带 Subject / Scope / Purpose / Boundary / Freshness / Access 的 Context Contract，能让一个 Context 服务至少两类任务而不复制成员。 | 3.3 / 6.1 | `RD-04-001` / `RD-04-002`（Boundary）/ `RD-04-003`（Freshness L2）/ `RD-04-004`（Access）/ `RD-04-005`（Relations） | L3 | `IN_PROGRESS` | Fig 1 | 9/9 字段已最小实现（Freshness 未接入 DTO/API）；关系无生命周期联动 |
-| C3 | 在 5 个真实任务上，task-aware assembled Context 相对 naive retrieval 提高任务完成质量，且 token 成本在预设预算内。 | 5 / 6.2 | `RD-05-001`（仪器）/ `RD-11-*`（三条件） | L0 | `PLANNED` | Fig 3 / Table 1 | 主 claim；阈值在实验卡写死 |
+| C3 | 在 5 个真实任务上，task-aware assembled Context 相对 naive retrieval 提高任务完成质量，且 token 成本在预设预算内。 | 5 / 6.2 | `RD-05-001` / `RD-11-001`（仪器+代理基线）/ `RD-11-002`（待做：Agent/判官） | L3 | `IN_PROGRESS` | Fig 3 / Table 1 | 代理基线：组装与 keyword 基线同覆盖、chars 1/3.5、额外给冲突+边界；任务质量仍待测 |
 | C4 | 在 20 条真实查询基线上，PostgreSQL FTS 相对子串检索有明确提升；只有 FTS 仍不足时，语义/混合检索才值得引入。 | 5.4 / 6.3 | `RD-06-001`（基线 C11）/ `RD-06-002`（FTS 对比） | L4 | `SUPPORTED` | Table 2 | FTS recall@5 0.30→0.45、precision 同增、护栏通过；「FTS 仍不足→向量」部分仍 `OPEN` |
 | C5 | 六能力 Context Interface（Discover / Read / Search / Write(proposal) / Reference / Freshness）能让至少 3 个宿主完成真实任务，且写操作 100% 走 proposal。 | 3.6 / 6.3 | `RD-07-*` / `RD-08-*` | L0 | `PLANNED` | Table 3 | 宿主差异需记录；越权 = 0 |
 | C6 | Permission Matrix + 拒绝优先测试能把未授权访问降到 0；四种变更语义（Append / Correct / Supersede / Conflict）能保留历史并让冲突可见。 | 3.7 / 6.4 | `RD-09-*` / `RD-10-*` | L0 | `PLANNED` | Table 4 | 治理与演化可分开报告 |
@@ -84,14 +84,15 @@ Figure/Table: Table 1, Fig 3
 
 ## 6. 当前状态
 
-- 13 个实验目录：13 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、
-  `RD-04-001/002/003/004/005`、`RD-05-001`、`RD-06-001`、`RD-06-002`），0 个 `PLANNED`；
+- 14 个实验目录：14 个 `ANSWERED`（`RD-01-001/002/003`、`RD-02-001`、`RD-03-001`、
+  `RD-04-001/002/003/004/005`、`RD-05-001`、`RD-06-001/002`、`RD-11-001`），0 个 `PLANNED`；
   **1 个 `SUPPORTED`（C4）**。
-- C1 / C2 / C9 / C10 / C11 / C12 为 `IN_PROGRESS` / L3；RD-04-003 freshness 为 L2；C4 为
-  `SUPPORTED` / L4；C3 等实证 claim 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
+- C1 / C2 / C3 / C9 / C10 / C11 / C12 为 `IN_PROGRESS`（C3 为 L3 代理）；RD-04-003 freshness 为 L2；
+  C4 为 `SUPPORTED` / L4；C5 / C6 / C7 为 `PLANNED`；C0 / C8 为 `CONCEPTUAL`。
 - 领域 04：九个 Context Contract 字段全部最小实现（C2 仍 `IN_PROGRESS`）。
 - 检索：`RD-06-001` 子串基线 recall@5 = 0.30；`RD-06-002` FTS 0.45（+0.15，L4）。
-- 组装：`RD-05-001` 规则版 `assembleContext` 只读、确定性、可解释、带 boundary（C12，L3）；
-  是 C3 的仪器。
-- 下一个动作：`RD-11-001` Evaluation Harness v0（5 任务 × 3 条件，含 assembled 条件）以测 C3；
-  或 `RD-06-003`（CJK 分词 / 语义检索，仅在 FTS 仍不足时）。
+- 组装：`RD-05-001` 规则版 `assembleContext`（C12，L3）；`RD-11-001` 评估 Harness 5 任务 × 3 条件
+  （+ keyword/FTS 敏感性）：整句检索覆盖 0，keyword 基线覆盖 1.0 @786 字符，组装覆盖 1.0 @222.6 字符
+  且冲突 5/5、边界 5/5（C3 代理，L3）。
+- 下一个动作：`RD-11-002`（Agent / LLM judge + 错误决策指标 → 任务质量 L4）；或 07/08 宿主接入、
+  09/10 治理演化、12 共享。

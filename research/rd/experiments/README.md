@@ -1,6 +1,6 @@
 # Experiments
 
-当前实验数：**13**（13 `ANSWERED` / 0 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
+当前实验数：**14**（14 `ANSWERED` / 0 `PLANNED`）。这里每个目录对应一个 `RD-<domain>-<NNN>` 实验。
 
 ## 索引
 
@@ -17,6 +17,7 @@
 | `RD-04-004` | Context access boundary | 04 | `ANSWERED` | `experiment/RD-04-004-context-access` | C2 | 1 test pass; L3; explicit grant, cluster share no leak |
 | `RD-04-005` | Context relations | 04 | `ANSWERED` | `experiment/RD-04-005-context-relations` | C2 | 1 test pass; L3; typed edges, no member copy |
 | `RD-05-001` | Context Pack v0 (rule-based assembly) | 05 | `ANSWERED` | `experiment/RD-05-001-context-assembly` | C12 | 5/5 pass; L3; deterministic, explainable, boundary; MCP tool |
+| `RD-11-001` | Context evaluation harness v0 (5 tasks × 3 conditions) | 11 | `ANSWERED` | `experiment/RD-11-001-eval-harness` | C3 | deterministic; assembled 1.0 @223 chars vs keyword 1.0 @786; L3 proxy |
 | `RD-06-001` | Retrieval baseline (substring, 20 queries) | 06 | `ANSWERED` | `experiment/RD-06-001-retrieval-baseline` | C11 | recall@5 = precision@5 = MRR = 0.30; L3 |
 | `RD-06-002` | FTS vs substring retrieval | 06 | `ANSWERED` | `experiment/RD-06-002-fts-comparison` | C4 | FTS 0.45 vs string 0.30 (+0.15); L4; C4 SUPPORTED |
 
