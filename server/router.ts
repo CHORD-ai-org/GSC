@@ -2663,7 +2663,11 @@ export const ROUTES: RouteSpec[] = [
   { pattern: /^\/api\/billing\/usage$/, ops: [{ method: 'GET', handler: hBillingUsage, access: { kind: 'session' } }] },
   { pattern: /^\/api\/billing\/checkout$/, ops: [{ method: 'POST', handler: hBillingCheckout, access: { kind: 'session' }, body: true, idem: true }] },
   { pattern: /^\/api\/billing\/capture$/, ops: [{ method: 'POST', handler: hBillingCapture, access: { kind: 'session' }, body: true, idem: true }] },
-  { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook, access: { kind: 'session' } }] },
+  /* PayPal 服务器到服务器回调：没有 GSC 登录态，`session` 会把真回调挡在验签之前。
+       安全性由 handler 内的 provider.verifyWebhook（PayPal 签名 + webhook_id）保证。
+       两条路径：canonical 与部署时配置的别名，指向同一 handler。 */
+  { pattern: /^\/api\/billing\/paypal\/webhook$/, ops: [{ method: 'POST', handler: hBillingWebhook, access: { kind: 'public' } }] },
+  { pattern: /^\/api\/webhooks\/paypal$/, ops: [{ method: 'POST', handler: hBillingWebhook, access: { kind: 'public' } }] },
   { pattern: /^\/api\/meta\/mcp$/, ops: [{ method: 'GET', handler: hMetaMcpGet, access: { kind: 'session' } }] },
   { pattern: /^\/api\/items\/([^/]+)\/outline$/, ops: [{ method: 'GET', handler: hOutlineGet, access: { kind: 'owner', from: 'param0', action: 'read' } }] },
   { pattern: /^\/api\/items\/([^/]+)\/outline\/ensure-titles$/, ops: [{ method: 'POST', handler: hOutlineEnsureTitles, access: { kind: 'owner', from: 'param0', action: 'write' }, body: true, idem: true }] },
