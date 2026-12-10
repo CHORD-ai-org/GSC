@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { log } from '../log.ts';
 import { schema } from './schema.ts';
@@ -75,13 +76,24 @@ function openFromOptions(options: DatabaseOptions): DatabaseHandle {
        该开关在 GSC_ENV=production 下被 config.ts 拒启。 */
     const isLocal = /(^|@)(localhost|127\.0\.0\.1|::1)(:\d+)?\//.test(options.dsn);
     const rejectUnauthorized = process.env.GSC_PG_SSL_NO_VERIFY !== '1';
+    /* Supabase 的 pooler 只发 leaf 证书，链不完整 → Node 报 SELF_SIGNED_CERT_IN_CHAIN。
+       生产禁止 NO_VERIFY 降级，正路是喂 CA：GSC_PG_SSL_CA=/app/certs/supabase-ca.crt */
+    const caPath = process.env.GSC_PG_SSL_CA;
+    let ca: string | undefined;
+    if (caPath) {
+      try {
+        ca = readFileSync(caPath, 'utf8');
+      } catch {
+        throw new Error(`GSC_PG_SSL_CA 指向的文件读不到：${caPath}`);
+      }
+    }
     return wrapPg(new pg.Pool({
       connectionString: options.dsn,
       max: 5,
       keepAlive: true,
       idleTimeoutMillis: 8_000,
       connectionTimeoutMillis: 10_000,
-      ...(isLocal ? {} : { ssl: { rejectUnauthorized } }),
+      ...(isLocal ? {} : { ssl: { rejectUnauthorized, ...(ca ? { ca } : {}) } }),
     }));
   }
   return wrapPglite(options.dataDir ? new PGlite(options.dataDir) : new PGlite());

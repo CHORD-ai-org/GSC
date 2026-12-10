@@ -9,6 +9,7 @@ import type { ProposalDTO } from '../lib/proposals.ts';
 import type { CreateScheduleBody, ScheduleDTO, UpdateScheduleBody } from '../lib/schedules.ts';
 import type { TagDefinitionDTO, TagValueDTO } from '../lib/tags.ts';
 import type { SourceDTO, SyncResult } from '../lib/sources.ts';
+import { currentAccessToken } from '../lib/supabaseAuth.ts';
 
 export type ItemListResponse = {
   ok: true;
@@ -335,13 +336,18 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T extends ApiResponse>(path: string, init?: RequestInit): Promise<T> {
+  /* 登录态由 Supabase Auth 提供；未配置时 currentAccessToken() 为 null，请求与之前一致 */
+  const jwt = await currentAccessToken();
   const res = await fetch(path, {
     ...init,
     headers: {
       'content-type': 'application/json',
+      ...(jwt ? { authorization: `Bearer ${jwt}` } : {}),
       ...(init?.headers ?? {}),
     },
   });
+  /* 401 统一广播：登录遮罩监听它，不必每个调用点各自处理 */
+  if (res.status === 401) window.dispatchEvent(new CustomEvent('gsc-auth-required'));
   const body = (await res.json()) as ApiResponse;
   if (!res.ok || body.ok === false) {
     const msg = body.ok === false ? body.message : `HTTP ${res.status}`;

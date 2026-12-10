@@ -13,6 +13,7 @@ coverage/
 # Environment and secrets
 .env
 .env.*
+!.env.production.example
 !.env.example
 
 # Logs

@@ -163,6 +163,7 @@ import { dirname } from 'node:path';
 import { fetchUrlText, SsrfError } from './ingest/html.ts';
 import { storeTextFile } from './storage/local.ts';
 import { createAuthz } from './authz.ts';
+import { createChordVerifier, hasScope, resolveChordUser } from './auth/chord.ts';
 import type { RouteCtx, RouteResult, RouteSpec } from './pipeline.ts';
 import { dispatch, fail, knownRoutes, ok } from './pipeline.ts';
 import { MultipartError, readMultipart, type MultipartBody } from './http-multipart.ts';
@@ -1489,7 +1490,8 @@ async function hClusterInviteRedeem(ctx: RouteCtx): Promise<RouteResult> {
   const { db, secretsDir, body } = ctx;
   const b = (body ?? {}) as { code?: string; name?: string };
   if (typeof b.code !== 'string' || !b.code) return fail('contract', 'code is required');
-  const result = await redeemInviteCode(db, secretsDir, b.code, b.name ?? '');
+  /* 已登录就用当前身份，不再造幽灵用户 */
+  const result = await redeemInviteCode(db, secretsDir, b.code, { userId: ctx.viewerId, name: b.name ?? '' });
   if (!result.ok) return fail(result.reason === 'invalid' ? 'contract' : result.reason === 'expired' ? 'conflict' : 'internal', result.reason);
   return ok({ ok: true, userId: result.userId, role: result.role, expiresAt: result.expiresAt });
 }
@@ -3016,6 +3018,14 @@ export const ROUTES: RouteSpec[] = [
 export const KNOWN_ROUTES: { pattern: RegExp; methods: string[] }[] = knownRoutes(ROUTES);
 
 export function createApiRouter(config: Config, db: Database) {
+  /* 外部授权服务器（Supabase Auth / CHORD）验签器：进程级一次，JWKS 与 claims 内部缓存。
+     未配置 issuer/jwks 时为 null，鉴权只认本地 PAT——与接入前一致。 */
+  const externalVerifier = createChordVerifier({
+    issuer: config.chordIssuer,
+    jwksUrl: config.chordJwksUrl,
+    audience: config.chordAudience,
+  });
+
   return async function router(
     req: IncomingMessage,
     res: ServerResponse,
@@ -3160,18 +3170,37 @@ export function createApiRouter(config: Config, db: Database) {
     if (config.authRequired) {
       const header = headers.authorization ?? '';
       const presented = header.startsWith('Bearer ') ? header.slice(7) : '';
-      const token = presented ? verifyApiToken(dirname(config.pgliteDir), presented) : null;
       const needsWrite = req.method !== 'GET' && req.method !== 'HEAD';
-      if (!token) {
+
+      /* 两条凭据路：离线 PAT（程序/Agent）与外部 JWT（Supabase Auth / CHORD，人登录） */
+      let resolved: { userId: string; scope: 'read' | 'rw' } | null = null;
+      const token = presented ? verifyApiToken(dirname(config.pgliteDir), presented) : null;
+      if (token) {
+        resolved = { userId: token.userId, scope: token.scope };
+      } else if (presented && externalVerifier) {
+        try {
+          const claims = await externalVerifier.verify(presented);
+          if (claims) {
+            resolved = {
+              userId: await resolveChordUser(db, claims),
+              scope: hasScope(claims, 'propose') ? 'rw' : 'read',
+            };
+          }
+        } catch {
+          resolved = null;
+        }
+      }
+
+      if (!resolved) {
         // O1-1: missing/invalid credentials are 401, not 400
         sendJson(res, 401, apiError('unauthorized', 'Missing or invalid token'));
         return;
       }
-      if (needsWrite && token.scope !== 'rw') {
+      if (needsWrite && resolved.scope !== 'rw') {
         sendJson(res, 403, apiError('forbidden', 'read-only token cannot write'));
         return;
       }
-      viewerId = token.userId;
+      viewerId = resolved.userId;
     }
 
     // O1-5: token-bucket throttle per identity (token id or client IP)

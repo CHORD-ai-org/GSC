@@ -4,6 +4,7 @@ import { readConfig } from './config.ts';
 import { getDatabase } from './persistence/client.ts';
 import { applyPendingMigrations } from './persistence/migrate.ts';
 import { createApiRouter, ROUTES } from './router.ts';
+import { serveStatic } from './static.ts';
 import { assertRouteAccessDeclared } from './pipeline.ts';
 import { sweepStaleIdempotencyHolders } from './idempotency.ts';
 import { runCaptureWorker } from './intel/pipeline.ts';
@@ -55,8 +56,12 @@ if (workersInProcess) {
   }, 60_000);
 }
 
+/* 生产由同一进程托管前端产物（同域免 CORS）。开发态没有 dist/ → 保持原 404。 */
+const staticFiles = serveStatic(process.env.GSC_DIST_DIR ?? 'dist');
+
 createServer((req, res) =>
   router(req, res, () => {
+    if (staticFiles && staticFiles(req, res)) return;
     res.statusCode = 404;
     res.end('Not found');
   }),

@@ -25,10 +25,12 @@
     "llm:check": "node --env-file-if-exists=.env.local scripts/llm-check.mjs",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
-    "gsc": "node scripts/gsc-cli.ts"
+    "gsc": "node scripts/gsc-cli.ts",
+    "token:new": "node --env-file-if-exists=.env.local scripts/mint-token.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
+    "@supabase/supabase-js": "^2.120.0",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "react": "^19.1.0",

@@ -49,7 +49,7 @@ export async function redeemInviteCode(
   db: Database,
   secretDir: string,
   code: string,
-  userName: string,
+  target: string | { userId?: string; name?: string },
 ): Promise<InviteRedeemResult> {
   const [body, mac] = code.split('.');
   if (!body || !mac) return { ok: false, reason: 'invalid' };
@@ -62,11 +62,13 @@ export async function redeemInviteCode(
   catch { return { ok: false, reason: 'invalid' }; }
   if (!payload.exp || payload.exp < Date.now()) return { ok: false, reason: 'expired' };
 
-  // One local identity per invite nonce: redeeming twice re-grants the same
-  // user rather than creating duplicates.
-  const nonceId = `usr_invite_${payload.nonce}`;
-  let user = await getUser(db, nonceId);
-  if (!user) user = await createUser(db, userName.trim().slice(0, 80) || `Invited ${payload.nonce}`);
+  /* 优先用**已登录身份**：原实现忽略登录、每次兑换都新建 user，
+     结果「兑换成功了但我在项目里看不到」。传字符串时保留老行为（无登录态）。 */
+  const t = typeof target === 'string' ? { name: target } : target;
+  let user = t.userId ? await getUser(db, t.userId) : undefined;
+  if (!user) {
+    user = await createUser(db, (t.name ?? '').trim().slice(0, 80) || `Invited ${payload.nonce}`);
+  }
   const grant = await shareCluster(db, payload.clusterId, user.id, payload.role);
   if (!grant.ok) return { ok: false, reason: 'grant_failed' };
   return { ok: true, userId: user.id, role: payload.role, expiresAt: new Date(payload.exp).toISOString() };
