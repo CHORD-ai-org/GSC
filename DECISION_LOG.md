@@ -2252,3 +2252,15 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
 - **Related:** `DEPLOY_PLAN.md` · `scripts/deploy-site.sh` · `scripts/deploy-rewrite.mjs` · `scripts/check-deploy.mjs` ·
   `site/index.html` / `site/en/index.html`（hreflang 改指向 `https://gsc.chordai.it.com/`）。
 - **Status:** `DECIDED` — 2026-12-10。生产验收 19/20 通过（唯一未过：`http://` 未跳 https，GitHub 未签发证书前正常）。
+
+## D-153 — 英文页换用英文产品截图（2026-12-10）
+
+- **Decision:** 英文页的窗口与工作空间卡改用两张英文界面截图（Start / Overview）；「Sources」没有对应英文图，
+  改为示意面板（`.mini`，标 demo），**不再沿用中文界面的截屏**。
+- **Reasoning:** 英文页出现中文 UI 会让「这是给英文用户的产品」打折；与其凑数，不如把没有素材的那一张降级成明确标注的示意。
+- **Alternatives:** ① 继续放中文截图（否决：D-152 已把它记为已知问题）；② 两卡都用同一张 Overview（否决：重复）；
+  ③ 直接删掉 Sources 卡（否决：文案结构由 D-151 定稿，四视图缺一不完整）。
+- **Consequences:** 英文页现在只有 1 张真实截图 + 3 张示意面板，视觉密度低于中文页；补到 Source Explorer 的英文图后应替换回来。
+  新增两张 PNG 让发布包从 1.91MB 涨到 2.62MB。
+- **Related:** `site/en/index.html` · `site/styles.css`（`.view > .shot/.mini`、`.mini li`）· `site/assets/product/en-*.png` · `gsc-site` 提交 `74dcb67`。
+- **Status:** `DECIDED` — 2026-12-10。线上 `/en/` 已验证引用新图，无残留中文截屏。

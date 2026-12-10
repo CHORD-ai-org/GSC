@@ -927,7 +927,7 @@ button { font: inherit; color: inherit; }
   max-width: var(--max);
   margin: clamp(26px, 3vw, 38px) auto 0;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 18px;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, .1);
@@ -947,6 +947,8 @@ button { font: inherit; color: inherit; }
   gap: clamp(16px, 2.2vw, 28px);
 }
 .view { display: flex; flex-direction: column; }
+/* a screenshot and a demo panel must occupy the same box, or the caption rows drift */
+.view > .shot, .view > .mini { height: clamp(200px, 19vw, 268px); }
 .view .shot { flex: none; }
 .view-cap { margin: 12px 0 0; font-size: 9px; letter-spacing: .14em; color: var(--ink-3); }
 .view-t { margin: 6px 0 0; font-size: 16px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
@@ -968,7 +970,7 @@ button { font: inherit; color: inherit; }
 .mini ul { list-style: none; margin: 0; padding: 0; }
 .mini li {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   padding: 9px 0;
   border-top: 1px solid rgba(255, 255, 255, .07);

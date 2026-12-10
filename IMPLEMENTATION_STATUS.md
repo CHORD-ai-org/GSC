@@ -1325,3 +1325,13 @@ awaiting-dot）。**验收结论：PASS**（遗留项见 D-113，均非阻塞）
 - 生产验收：首页/英文页 200，新版含 `#value`、`#infra`；字体、产品图、robots、sitemap 全 200；`shots/` 404；canonical 正确。
 - 未过一项：`http://` 仍 200，未跳 https —— 等 GitHub 签发证书后勾 Enforce HTTPS。
 - 已知缺陷：`assets/gsc-logo.svg` 只画了 GS，缺 C；属资产问题。
+
+## 2026-12-10 · 英文页换用英文产品截图（D-153）
+
+- 新增 `site/assets/product/en-start.png`（2034×1376，Start 视图）与 `en-overview.png`（2008×1358，Workspace 总览）。
+- `/en/` 首屏窗口改用 `en-start.png`；Workspace 段「Contexts」改用 `en-overview.png`。
+- 「Sources」暂无可用的英文截图 → 改成 `.mini` 示意面板（标注 demo），**英文页不再出现任何中文界面**。
+- `.view > .shot, .view > .mini` 统一高度 `clamp(200px,19vw,268px)`，四张卡标题回到同一基线。
+- `.mini li` 左列 84px → 96px，`Repo · README` 不再折行。
+- 发布：`gsc-site` 提交 `74dcb67`；线上 `/en/` 已确认引用 `en-start` / `en-overview`，`/assets/product/en-*.png` 均 200。
+- 中文页保持 `02-overview.png` 不变。
