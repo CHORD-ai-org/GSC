@@ -1,22 +1,12 @@
-# GSC 生产镜像：**同一个镜像**跑 api 与 worker（compose 拓扑不变），
-# 并带上前端产物，让单容器部署（Railway）也能把页面一起服务出去。
+# GSC 生产镜像（单容器：API + 前端产物同进程，同域免 CORS）。
 #
-# 不靠 nixpacks 默认构建：它不跑 `vite build`，镜像里没有 dist/，前端直接 404。
-# 运行时直接跑 TS：Node 22.18+ 默认启用类型剥离。
-# Vite 在 build 时内联 VITE_*，所以前端变量必须是 build arg（运行期再设无效）。
-
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-
-ARG VITE_SUPABASE_URL=""
-ARG VITE_SUPABASE_ANON_KEY=""
-ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
-    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
-
-RUN npm run build
+# 为什么用预构建 dist 而不是在镜像里 build：
+#   Railway 的 Linux 构建里，rollup 的解析器处理 react-dom 的 CJS 包裹时报
+#   「Code is nested too deeply」（Windows 本机构建正常）——平台原生包差异。
+#   产物是纯 JS/CSS 静态文件，跨平台一致，因此改为「构建在本地、镜像只装运行层」。
+#   代价：必须保证 dist 与 commit 同步（发版前跑 npm run build）。
+#
+# 运行时用 `node server/index.ts` 直接跑 TS：Node 22.18+ 默认类型剥离。
 
 FROM node:22-alpine
 WORKDIR /app
@@ -30,8 +20,11 @@ RUN npm ci --omit=dev
 # server 会 import src/lib 里的共享类型与常量，两个目录都要带上
 COPY server ./server
 COPY src ./src
-COPY --from=build /app/dist ./dist
+COPY dist ./dist
 COPY certs ./certs
+
+# agents-tutorial.ts 在模块加载时读这个文件（缺了直接崩）
+COPY docs/agents ./docs/agents
 
 EXPOSE 8788
 

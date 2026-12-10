@@ -1,0 +1,25 @@
+# 只排除「确定不被 tsc/vite 引用」的大块内容。
+# 注意：bench/ 与 integrations/ 被 server/**/*.test.ts 与 router 引用，不能排除。
+# 安全：--no-gitignore 时这些绝不能被上传
+.env
+.env.*
+*.pem
+*.key
+!.env.production.example
+
+node_modules
+.data
+ui-prototype
+site
+docs
+output
+plans
+research
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.miora
+.workbuddy
+.chrome-shot
+.deploy
