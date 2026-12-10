@@ -2416,3 +2416,22 @@ Statuses: `DECIDED` · `PROPOSED` · `OPEN` · `DEFERRED`. Never upgrade without
   `frontend/src/adapters/item.ts` · `frontend/src/api/contracts.ts` · 5 处页面调用点 ·
   `frontend/scripts/smoke-data-bridge.ts`。
 - **Status:** `DECIDED` — 2026-12-10。
+
+## D-164 — FI-2f：机器写一律 pending（本地提案落后端）（2026-12-10，`DECIDED`）
+
+- **Decision:** 前端造出来的提案不再只活在 store 里：`commit()` 统一拦截新增的 `prop_…` 条目，
+  `queueMicrotask` 送 `POST /api/proposals`（后端默认 pending），成功后用服务端返回的 `prp_…`
+  实体替换本地那条；失败则撤掉本地并报到横幅。
+- **Reasoning:** 逐个调用点手改有 5 处（聊天两处、Gamma 建议两处、主页风格一处），
+  且新增调用点时极易漏。用 id 前缀区分「本地新造」与「已入库」是零成本的判据
+  （本地 `makeId('prop')` → `prop_`，服务端 `prp_`），一处拦截覆盖全部。
+- **Alternatives:** ① 在每个调用点手写落库——否决：漏一处就产生"裁决 404 的幽灵提案"；
+  ② 报告「提案已入库」但只在本地持有——否决：违背提案制红线。
+- **Consequences:** **`tag` 类提案能提交、能裁决，但采纳后数据不变**——后端
+  `isApplicableProposalKind` 只含 semantic_name / association / cluster / project_brief / entity_map
+  （D-054 的既定范围），`meta_tag` 不在其中。前端如实保持"记录性提案"语义，不伪造数据变化。
+  `style / pipeline_doc / portrait / plan_patch` 无对应后端 kind，仍然只在本地展示（`TYPE_TO_KIND` 为 null）。
+- **Verification:** 端到端实测（本地库）：机器写 semantic_name → `prp_4775f318…` pending →
+  `resolve accepted` → 目标条目标题真的从「边界-不做什么」变为「FI-2f 验过的标题」，events 记 3 条；
+  测试数据已还原。`tsc` 0 · `vitest` 47 · `build` ✓。
+- **Status:** `DECIDED` — 2026-12-10。

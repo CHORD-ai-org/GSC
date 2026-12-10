@@ -185,6 +185,25 @@ const writes: DataSourceWrites = {
     dbProposals = dbProposals.map((p) => (p.id === id ? next : p));
     return clone(next);
   },
+  async createProposal(input) {
+    /* 开发态：本地造一条 pending 供 UI 演示，不落任何库（真实链路走 remote） */
+    return {
+      id: `prop_local_${input.targetId}_${input.kind}`,
+      type:
+        input.kind === 'semantic_name' ? 'rename'
+          : input.kind === 'association' ? 'group'
+            : input.kind === 'project_brief' ? 'definition'
+              : 'tag',
+      typeLabel: '',
+      title: input.proposedValue,
+      reason: input.rationale ?? '',
+      impactScope: '',
+      targetItemId: input.targetId,
+      proposedValue: input.proposedValue,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    } as Proposal;
+  },
 };
 
 export const localDataSource: DataSource = {

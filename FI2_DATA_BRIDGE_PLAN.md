@@ -1,6 +1,6 @@
 # FI2_DATA_BRIDGE_PLAN.md — FI-2 数据桥执行计划
 
-Status: `IN PROGRESS` — 2026-12-10。**FI-2a…FI-2e 完成**（客户端/契约镜像/端点 → 适配层 → DataSource → store 读路径 hydrate → 写路径乐观+回滚）；FI-2f（机器写提案制）待做。
+Status: `IN PROGRESS` — 2026-12-10。**FI-2a…FI-2f 全部完成**（剩 tag 类采纳不落库，属后端既定范围）（客户端/契约镜像/端点 → 适配层 → DataSource → store 读路径 hydrate → 写路径乐观+回滚）；FI-2f（机器写提案制）待做。
 属于 `FRONTEND_INTEGRATION_PLAN.md` §5 的 FI-2。
 执行前提：Q1 并存迁移 / Q2 后端为唯一事实源 / Q3 放行 Tailwind+motion 并移除 genai（已 `DECIDED`，D-158）。
 
@@ -284,7 +284,7 @@ export interface DataSource {
 - **Minimum**：新建条目、挂材料、裁决提案后刷新仍在。
 - **Test**：端到端脚本 + 断网回滚验证（乐观更新被撤销 + 可见错误）。
 
-### FI-2f · 提案制对齐（机器写）
+### FI-2f · 提案制对齐（机器写）· ✅ 完成（D-164，tag 类受限）
 - **Purpose**：机器产出全部 pending。
 - **Scope**：把前端「本地直接生成提案并可能直接生效」的路径，改为「落后端 pending → 人裁决 → accepted 落库」。
 - **Minimum**：至少 `rename`/`tag`/`group` 三类走通 pending→resolve。

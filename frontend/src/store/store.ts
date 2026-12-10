@@ -3,6 +3,7 @@ import initialChats from '../data/chats.json';
 import { createDataSource } from '../data/source.ts';
 import type { DataSource, DataSourceWrites, RelationWrite } from '../data/source.ts';
 import { describeDataError, mergeHydration, toPersistedWorkspace } from './dataBridge.ts';
+import { TYPE_TO_KIND } from '../adapters/proposal.ts';
 import {
   patchClusterList,
   patchItemList,
@@ -1294,7 +1295,9 @@ if (typeof window !== 'undefined') {
 }
 
 function commit(next: GscState) {
+  const prevProposals = state.proposals;
   state = next;
+  syncLocalProposals(prevProposals, next.proposals);
   applyRootClasses(state.settings);
   try {
     // 白名单持久化：只存偏好与尚未接后端的本地态；实体（items/clusters/proposals/
@@ -1507,6 +1510,66 @@ function trackBackendProposals(proposals: Proposal[]): void {
  * 写路径失败上报（FI-2e）。写动作不像读那样能整片降级——必须让用户看到
  * 「哪一步失败了、为什么」，否则乐观更新被回滚后用户只会觉得"点了没反应"。
  */
+/**
+ * FI-2f：把前端造出来的提案落到后端，保持「机器写一律 pending」。
+ *
+ * 调用时机是**已经 commit 进 state 之后**（聊天里提案要立刻出现，不能等网络）。
+ * 成功后用服务端返回的实体替换本地那条（id 变了，裁决要用真 id）；
+ * 失败则撤掉本地那条并报到横幅——**不能留一个后端不存在的 pending**，
+ * 否则用户裁决时会 404。
+ *
+ * 没有 target_id 或没有对应后端 kind 的提案（style / pipeline_doc / portrait /
+ * plan_patch）仍然只在本地：它们本来就是前端展示物，不假装已入库。
+ */
+/** 已经送去后端的本地提案 id（含替换后的服务端 id），避免重复提交。 */
+const persistedProposalIds = new Set<string>();
+
+/**
+ * 本地造出来的提案（`makeId('prop')` → `prop_…`）要被送到后端。
+ * 服务端 id 是 `prp_…`，前缀天然把「本地新造」与「已入库」分开，
+ * 因此不必在每个调用点手工调用——在 commit 处统一拦一次即可。
+ */
+function syncLocalProposals(prev: Proposal[], next: Proposal[]): void {
+  const known = new Set(prev.map((p) => p.id));
+  for (const proposal of next) {
+    if (known.has(proposal.id)) continue;
+    if (!proposal.id.startsWith('prop_')) continue;
+    if (persistedProposalIds.has(proposal.id)) continue;
+    persistedProposalIds.add(proposal.id);
+    queueMicrotask(() => persistProposalDraft(proposal));
+  }
+}
+
+function persistProposalDraft(local: Proposal): void {
+  const kind = TYPE_TO_KIND[local.type];
+  const targetId = local.targetItemId ?? local.targetClusterId;
+  if (!kind || !targetId) return;
+  void (async () => {
+    const writes = await getWrites().catch(() => null);
+    if (!writes) return;
+    const saved = await writeWithRollback(
+      () => writes.createProposal({
+        kind,
+        targetId,
+        proposedValue: local.proposedValue,
+        rationale: local.reason,
+        source: 'agent',
+      }),
+      {
+        label: '提交建议',
+        rollback: () => {
+          commit({ ...state, proposals: state.proposals.filter((p) => p.id !== local.id) });
+        },
+        onError: (message) => reportWriteError('提交建议', new Error(message)),
+      },
+    );
+    if (saved) {
+      persistedProposalIds.add(saved.id);
+      commit({ ...state, proposals: state.proposals.map((p) => (p.id === local.id ? saved : p)) });
+    }
+  })();
+}
+
 function reportWriteError(label: string, error: unknown): void {
   commit({ ...state, lastDataError: `${label}：${describeDataError(error)}` });
 }

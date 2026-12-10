@@ -10,7 +10,7 @@
  *   - 开发：可用 `VITE_GSC_DATA_SOURCE=local` 强制走种子数据。
  */
 import type { Cluster, Item, Proposal, TraceEvent, User } from '../types/gsc';
-import type { ProposalStatus, RelationKind } from '../api/contracts';
+import type { ProposalKind, ProposalStatus, RelationKind } from '../api/contracts';
 import { remoteDataSource } from './remote.ts';
 
 export type DataSourceKind = 'remote' | 'local';
@@ -26,6 +26,19 @@ export interface ItemQuery {
 
 export type ClusterWriteInput = { name: string; definition: string };
 export type ClusterPatch = { name?: string; definition?: string };
+/**
+ * FI-2f：机器写的提案。前端只允许提交**可落库或可判定**的 kind；
+ * `style / pipeline_doc / portrait / plan_patch` 没有对应后端 kind，提交前就该被拒。
+ */
+export type ProposalWriteInput = {
+  kind: ProposalKind;
+  targetId: string;
+  proposedValue: string;
+  relatedId?: string;
+  rationale?: string;
+  source?: 'agent' | 'detector';
+};
+
 export type RelationWrite = {
   fromId: string;
   toId: string;
@@ -48,6 +61,8 @@ export interface DataSourceWrites {
   addRelation(input: RelationWrite): Promise<void>;
   removeRelation(input: Omit<RelationWrite, 'note'>): Promise<void>;
   resolveProposal(id: string, status: 'accepted' | 'rejected'): Promise<Proposal>;
+  /** FI-2f：机器写必须是 pending；返回服务端实体（带真 id）。 */
+  createProposal(input: ProposalWriteInput): Promise<Proposal>;
 }
 
 export interface DataSource {

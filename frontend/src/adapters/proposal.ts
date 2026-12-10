@@ -24,7 +24,7 @@ const KIND_TO_TYPE: Record<ProposalKind, ProposalType> = {
 };
 
 /** 前端 type → 后端 kind 的**规范代表**（多对一，取最常见者）。无可写 kind 时返回 null。 */
-const TYPE_TO_KIND: Record<ProposalType, ProposalKind | null> = {
+export const TYPE_TO_KIND: Record<ProposalType, ProposalKind | null> = {
   rename: 'semantic_name',
   tag: 'meta_tag',
   group: 'association',

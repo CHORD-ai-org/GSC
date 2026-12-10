@@ -147,6 +147,19 @@ const writes: DataSourceWrites = {
     const { proposal } = await api.resolveProposal(id, status);
     return proposalFromDto(proposal);
   },
+
+  /** FI-2f：机器写一律 pending（后端 `POST /api/proposals` 默认就是 pending）。 */
+  async createProposal(input) {
+    const { proposal } = await api.createProposal({
+      kind: input.kind,
+      target_id: input.targetId,
+      proposed_value: input.proposedValue,
+      ...(input.relatedId ? { related_id: input.relatedId } : {}),
+      ...(input.rationale ? { rationale: input.rationale } : {}),
+      ...(input.source ? { source: input.source } : {}),
+    });
+    return proposalFromDto(proposal);
+  },
 };
 
 export const remoteDataSource: DataSource = {
