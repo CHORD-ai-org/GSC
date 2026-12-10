@@ -93,3 +93,42 @@ CNAME   app.gsc   →   gsc-production-e2100a2e.up.railway.app   （Cloudflare �
 **认领为 `usr_local`**（单机时代的数据都挂在它名下），第二个人起各自独立。
 
 验证：查 `chord_identities` 是否出现映射；查 `users` 是否从 1 条变 2 条以上。
+
+## 8. ⚠️ 变量的坑：改完必须手动 up
+
+当前是**混合模式**：代码用 `railway up` 上传本地 tarball 部署，但服务的**源仍指向 GitHub main**。
+
+后果：**任何一次变量变更都会触发「从 GitHub 源重新构建」**——
+而本地 commit 还没 push、`dist` 也不在 git 里，所以那次自动部署**必然 FAILED**，
+而线上继续跑上一个成功实例（新变量不生效）。表现是：改了变量、`healthz` 还是 200，
+但功能行为没变。
+
+实测（2026-12-10）：改 PayPal 变量后连续两次自动部署 FAILED（22:36 / 22:40），
+手动 `railway up --no-gitignore` 才把变量带上（22:44 SUCCESS）。
+
+**规则：每次改变量之后，立刻手动重新上传一次。**
+
+```bash
+railway variables --set "K=V"
+railway up --no-gitignore --detach     # ← 少了这句，变量不生效
+```
+
+长期解法二选一：① 把代码 push 到 GitHub，让源与上传一致（但要先修 §4 ① 的 rollup 问题）；
+② 把服务源改为 CLI 上传，不再挂 GitHub。
+
+## 9. PayPal webhook
+
+配在 **Live**：`GSC_PAYPAL_ENV=live` + `GSC_PAYPAL_WEBHOOK_ID` + Client ID/Secret。
+
+对外路径两条（同一 handler）：
+`/api/webhooks/paypal`（PayPal 后台填的）· `/api/billing/paypal/webhook`（canonical）。
+
+**鉴权必须豁免**：webhook 是 PayPal 对你的服务器发请求，没有 GSC 登录态。
+更关键的是 `router.ts` 的**全局鉴权在路由分发之前**执行，所以路由表里写 `access: 'public'` **无效**——
+必须在全局鉴权块按路径豁免（见 `isPaypalWebhook`）。安全性由 handler 内的 PayPal 签名校验负责。
+
+线上验证（假 header）：
+```
+Webhook verification failed: paypal_webhook_headers_missing   ← 403，说明验签在跑
+```
+真回调会带全套 `paypal-transmission-*` header，验签通过后返回 200。
