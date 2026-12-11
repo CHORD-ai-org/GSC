@@ -936,6 +936,8 @@ export type AcBalanceDTO = {
   subscription_allowance: number; used_this_period: number;
   subscription_remaining: number; pack_balance: number; available: number;
   source: 'subscription' | 'free_default' | 'pack_only';
+  /* 席位：PLANS 声明值 + 工作区账号数。仅展示，不构成准入限制。 */
+  seats: number; seats_used: number;
 };
 export type BillingBalanceResponse = { ok: true; balance: AcBalanceDTO };
 export type UsageRowDTO = {

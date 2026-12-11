@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { Database } from '../persistence/client.ts';
-import { creditPacks, entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger } from '../persistence/schema.ts';
+import { creditPacks, entitlements, paymentOrders, paymentWebhookEvents, providerPrices, usageLedger, users } from '../persistence/schema.ts';
 import { desc, lt } from 'drizzle-orm';
 
 export type Channel = 'paypal' | 'usdt';
@@ -327,7 +327,21 @@ export type AcBalance = {
   pack_balance: number;
   available: number;
   source: 'subscription' | 'free_default' | 'pack_only';
+  /** 该档位允许的席位数（PLANS 声明值）。 */
+  seats: number;
+  /**
+   * 已用席位 = 工作区账号数。
+   * 注意：这只是**可见**，不构成准入限制——GSC 目前没有「工作区成员」这张表，
+   * 成员是按项目（cluster）挂的。要做真限制，得先定义超用时是拒绝邀请还是照收。
+   */
+  seats_used: number;
 };
+
+/** 工作区账号数。用于席位「可见化」——不做准入判定。 */
+async function countUsers(db: Database): Promise<number> {
+  const rows = await db.select({ n: sql<number>`count(*)::int` }).from(users);
+  return Number(rows[0]?.n ?? 0);
+}
 
 export async function getAcBalance(db: Database, userId: string, now = new Date()): Promise<AcBalance> {
   const [ent, pack] = await Promise.all([
@@ -349,6 +363,8 @@ export async function getAcBalance(db: Database, userId: string, now = new Date(
       pack_balance: pack,
       available: Math.max(0, free.ac - used) + pack,
       source: pack === 0 ? 'free_default' : 'pack_only',
+      seats: free.seats,
+      seats_used: await countUsers(db),
     };
   }
   const used = await usageSince(db, userId, ent.period_start, 'ac');
@@ -363,6 +379,8 @@ export async function getAcBalance(db: Database, userId: string, now = new Date(
     pack_balance: pack,
     available: remaining + pack,
     source: 'subscription',
+    seats: PLANS[ent.plan]?.seats ?? 1,
+    seats_used: await countUsers(db),
   };
 }
 

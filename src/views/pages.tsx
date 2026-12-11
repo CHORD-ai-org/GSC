@@ -910,6 +910,21 @@ function BillingSection() {
             <div className={bill.balanceLine}>
               <span>{t('billing.usedPeriod')}</span><span>{balance.used_this_period}</span>
             </div>
+            {/* 只在「多席档」或「已超额」时显示：个人档 1/1 没有信息量，
+                但 6/1 这种超额必须让人看见。 */}
+            {balance.seats > 1 || balance.seats_used > balance.seats ? (
+              <div
+                className={bill.balanceLine}
+                title={t('billing.seatsNote')}
+                style={balance.seats_used > balance.seats ? { color: '#c0392b' } : undefined}
+              >
+                <span>{t('billing.seatsLabel')}</span>
+                <span>
+                  {balance.seats_used} / {balance.seats}
+                  {balance.seats_used > balance.seats ? ` · ${t('billing.seatsOver')}` : ''}
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
         {balance?.source === 'subscription' && balance.period_end ? <p className={bill.note}>{t('billing.renews')}: {String(balance.period_end).slice(0, 10)}</p> : null}
