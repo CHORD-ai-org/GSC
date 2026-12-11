@@ -804,7 +804,7 @@ export function getProfile(): Promise<ProfileResponse> {
 }
 
 // Settings UI: runtime LLM provider configuration (the key is write-only)
-export type LlmPublicConfig = { provider: string; base_url: string; model: string; key_set: boolean; key_hint: string; key_status: Record<string, boolean>; key_verified: boolean; verified_at: string | null };
+export type LlmPublicConfig = { provider: string; base_url: string; model: string; key_set: boolean; key_hint: string; key_status: Record<string, boolean>; key_verified: boolean; verified_at: string | null; /** user=自己配的；platform=用平台默认；none=都没有 */ key_source?: 'user' | 'platform' | 'none' };
 export type LlmConfigResponse = { ok: true; config: LlmPublicConfig };
 export type LlmCheckResponse = { ok: true; model: string; ms: number; reply: string };
 

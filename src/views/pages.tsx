@@ -1766,6 +1766,14 @@ function ModelSection({
             autoComplete="off"
           />
         )}
+        {/* 这份 key 是谁的：platform 时用户无需配置即可用 AI */}
+        {llmConfig?.key_source === 'platform' ? (
+          <div className={styles.settingCaption} style={{ marginTop: 6, opacity: 0.75 }}>{t('model.keySourcePlatform')}</div>
+        ) : llmConfig?.key_source === 'user' ? (
+          <div className={styles.settingCaption} style={{ marginTop: 6, opacity: 0.75 }}>{t('model.keySourceUser')}</div>
+        ) : llmConfig?.key_source === 'none' ? (
+          <div className={styles.settingCaption} style={{ marginTop: 6, color: '#c0392b' }}>{t('model.keySourceNone')}</div>
+        ) : null}
         <div className={styles.settingValue}>
           {profile.keyExample ? t('model.keyFormat', { fmt: profile.keyExample }) : null}
           {profile.consoleUrl ? (
