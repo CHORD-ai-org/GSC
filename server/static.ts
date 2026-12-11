@@ -38,11 +38,26 @@ export function serveStatic(distDir: string): StaticHandler | null {
   const send = (res: ServerResponse, file: string): void => {
     const ext = extname(file).toLowerCase();
     const immutable = file.includes(`${sep}assets${sep}`);
+    /* 必须显式 content-length：不设就走 chunked，经 CDN/代理链路（Cloudflare、Railway edge）
+       时偶发挂住直到超时——实测同一路径时好时坏。 */
+    let size: number;
+    try {
+      size = statSync(file).size;
+    } catch {
+      res.statusCode = 404;
+      res.end('Not found');
+      return;
+    }
     res.statusCode = 200;
     res.setHeader('content-type', MIME[ext] ?? 'application/octet-stream');
+    res.setHeader('content-length', String(size));
     /* index.html 绝不缓存：否则发版后用户卡在旧壳子里请求已删的 chunk */
     res.setHeader('cache-control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
     res.setHeader('x-content-type-options', 'nosniff');
+    if (res.req?.method === 'HEAD') {
+      res.end();
+      return;
+    }
     createReadStream(file).pipe(res);
   };
 
