@@ -7,6 +7,7 @@ import type { LlmResult } from '../agent/llm.ts';
 import { detectProvider } from '../../src/lib/providers.ts';
 import { priceFor, usageToAc } from '../../src/lib/providerPricing.ts';
 import { appendUsage } from '../repo/payments.ts';
+import { log } from '../log.ts';
 
 export async function recordAcUsage(
   db: Database,
@@ -17,7 +18,18 @@ export async function recordAcUsage(
   if (!result.usage) return 0;
   const provider = detectProvider(result.model) ?? 'mimo';
   const row = priceFor(provider, result.model);
-  if (!row) return 0; // unknown model: do not guess a price
+  if (!row) {
+    /* 不猜单价是刻意的（猜错会算错账），但**绝不能静默**：
+       价格表里没有的模型名会让这个用户的所有调用都白用，且运营侧完全看不见。
+       留一条 warn，让「有调用但没计价」可被发现；补价目见 src/lib/providerPricing.ts。 */
+    log('warn', 'ac.unknown_model', {
+      model: result.model,
+      provider,
+      prompt_tokens: result.usage.prompt_tokens,
+      completion_tokens: result.usage.completion_tokens,
+    });
+    return 0;
+  }
   const ac = usageToAc({
     prompt_tokens: result.usage.prompt_tokens,
     completion_tokens: result.usage.completion_tokens,

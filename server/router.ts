@@ -3259,7 +3259,10 @@ export function createApiRouter(config: Config, db: Database) {
     const effectiveConfig = resolveLlmConfig(config, secretsDir);
     /* A2: request-scoped AC metering. Browser sessions (DEFAULT_USER_ID) and
        the LLM health probe are non-billable; authenticated agent work is. */
-    const acSkip = viewerId === DEFAULT_USER_ID || path === '/api/llm/check';
+    /* 记账跳过条件：只在「单机开放模式」（未开鉴权）跳过——自用不记自己的账。
+       不能用 `viewerId === DEFAULT_USER_ID`：线上第一个登录的账号会认领 usr_local
+       （D-16x 认领逻辑），那样这个账号的每次 LLM 调用都不扣 AC，积分系统对它直接失效。 */
+    const acSkip = !config.authRequired || path === '/api/llm/check';
     const handled = await withAcContext({ db, userId: viewerId, skip: acSkip }, () => dispatch(ROUTES, {
       req,
       res,
