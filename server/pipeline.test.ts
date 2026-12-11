@@ -76,7 +76,7 @@ describe('route pipeline (B1)', () => {
         // Run-once actions: triggering again should re-run, not replay a stored response.
         if (p === '/api/sources/{id}/sync' || p === '/api/llm/check' || p === '/api/tts') continue; // 运行型动作：每次真生成
         /* 外部回调：幂等由提供方的事件 id 负责（PayPal event.id），不使用 Idempotency-Key。 */
-        if (p === '/api/billing/paypal/webhook') continue;
+        if (p === '/api/billing/paypal/webhook' || p === '/api/webhooks/paypal') continue;
         /* D-128：文件上传——body 是 multipart（无法做 JSON 指纹），且同一文件上传两次应当各建一条。
            去重交给内容 hash（后续），不用 Idempotency-Key。 */
         if (p === '/api/ingest/file') continue;

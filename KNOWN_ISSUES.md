@@ -358,3 +358,13 @@ compose 起套后开发/模拟都不再碰 PGlite。
 
 - **官网 logo 图形缺字母（2026-12-10）**：`site/assets/gsc-logo.svg` 只有 `GS`，右侧 1/3 空白，没有 `C`，
   但 `aria-label` 写的是 "GSC"。放大到 568px 宽渲染确认过，不是 CSS 裁剪。需要设计出正确资产。
+
+## 2026-12-12 · `authz_matrix_generated.test.ts` 的 meta-params 用例既存失败
+
+`owner 对条目/分组类路由能通过（非 destroy 类）` 报：
+`PUT /api/items/<id>/meta-params -> 404 {"kind":"not_found"}`
+
+- **与 LLM scope 改动无关**：`git stash` 掉改动后仍然失败。
+- 路由本身存在（`router.ts:2920`，PUT + owner + idem），所以 404 来自 owner 校验时条目不存在。
+- 推测是矩阵测试造数据不全（没先创建该条目就测写）。**待查**，未修。
+- 影响：全量 `vitest` 会显示 1 failed（506 passed）。看门禁时按「已知失败」排除这一条。

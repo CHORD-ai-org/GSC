@@ -1955,7 +1955,7 @@ async function hAgentPropose(ctx: RouteCtx): Promise<RouteResult> {
     return fail('contract', 'Invalid chunks');
   }
   try {
-    const suggestions = await suggestForChunks(resolveLlmConfig(config, secretsDir), chunks.map((c, index) => ({
+    const suggestions = await suggestForChunks(resolveLlmConfig(config, secretsDir, ctx.viewerId), chunks.map((c, index) => ({
       index,
       title: String((c as Record<string, unknown>).title ?? ''),
       content: String((c as Record<string, unknown>).content ?? ''),
@@ -1977,7 +1977,7 @@ async function hAgentDetect(ctx: RouteCtx): Promise<RouteResult> {
 
 async function hLlmConfigGet(ctx: RouteCtx): Promise<RouteResult> {
   const { config, secretsDir } = ctx;
-  return ok({ ok: true, config: llmPublicConfig(config, secretsDir) });
+  return ok({ ok: true, config: llmPublicConfig(config, secretsDir, ctx.viewerId) });
 }
 
 async function hLlmConfigPatch(ctx: RouteCtx): Promise<RouteResult> {
@@ -2008,10 +2008,10 @@ async function hLlmConfigPatch(ctx: RouteCtx): Promise<RouteResult> {
     // credential. The slot follows the provider in this very patch (the
     // settings write below happens after this, so resolve it explicitly).
     const targetProvider = patch.provider ?? (patch.base_url ? detectProvider(patch.base_url) : undefined);
-    if (b.api_key) writeLlmApiKey(secretsDir, b.api_key, targetProvider);
+    if (b.api_key) writeLlmApiKey(secretsDir, b.api_key, targetProvider, ctx.viewerId);
   }
-  if (Object.keys(patch).length > 0) writeLlmSettings(secretsDir, patch);
-  return ok({ ok: true, config: llmPublicConfig(config, secretsDir) });
+  if (Object.keys(patch).length > 0) writeLlmSettings(secretsDir, patch, ctx.viewerId);
+  return ok({ ok: true, config: llmPublicConfig(config, secretsDir, ctx.viewerId) });
 }
 
 async function hLlmCheck(ctx: RouteCtx): Promise<RouteResult> {
@@ -2052,7 +2052,7 @@ async function hLlmUsage(ctx: RouteCtx): Promise<RouteResult> {
     if (labels.type === 'prompt') slot.prompt_tokens += value;
     if (labels.type === 'completion') slot.completion_tokens += value;
   }
-  const provider = detectProvider(resolveLlmConfig(config, secretsDir).llmBaseUrl);
+  const provider = detectProvider(resolveLlmConfig(config, secretsDir, ctx.viewerId).llmBaseUrl);
   const price = USD_PER_MILLION[provider] ?? USD_PER_MILLION.custom;
   let prompt_tokens = 0;
   let completion_tokens = 0;
@@ -3256,7 +3256,9 @@ export function createApiRouter(config: Config, db: Database) {
     /* E1: ONE effective LLM config per request — probe and all agent paths read
        the same resolved object. Settings writes bump the cache generation. */
     const secretsDir = dirname(config.pgliteDir);
-    const effectiveConfig = resolveLlmConfig(config, secretsDir);
+    /* scope = viewerId：用户专属设置覆盖全局默认，全局默认覆盖环境变量。
+       少了这个参数，所有用户共用一份配置（B 改设置会覆盖 A 的 key）。 */
+    const effectiveConfig = resolveLlmConfig(config, secretsDir, viewerId);
     /* A2: request-scoped AC metering. Browser sessions (DEFAULT_USER_ID) and
        the LLM health probe are non-billable; authenticated agent work is. */
     /* 记账跳过条件：只在「单机开放模式」（未开鉴权）跳过——自用不记自己的账。
