@@ -35,9 +35,26 @@ export const OFFICIAL_PRICES: Record<string, PriceRow[]> = {
   ],
 };
 
+/**
+ * API 响应里的「实际路由名」→ 价目表的「规范名」。
+ *
+ * 供应商会在响应 `model` 字段返回内部路由名，而不是你请求时用的名字：
+ * DeepSeek 请求 `deepseek-chat`，响应回 `deepseek-flash`（实测）。
+ * 不做归一 → `priceFor` 查不到 → 该模型的所有调用都不记账（且曾完全静默）。
+ *
+ * 注意：这里是**同一模型的别名归一**，不是估算价格。规范名取同族里保守的一档，
+ * 宁可略高估成本，不要漏记。
+ */
+const MODEL_ALIASES: Record<string, string> = {
+  'deepseek-flash': 'deepseek-v4.1-flash',
+  'deepseek-chat': 'deepseek-v4.1-flash',
+  'deepseek-reasoner': 'deepseek-v4-pro',
+};
+
 export function priceFor(provider: string, model: string, override?: PriceRow[]): PriceRow | null {
   const rows = override ?? [...OFFICIAL_PRICES[provider] ?? []];
-  return rows.find((r) => r.provider === provider && (r.model === model || model.startsWith(`${r.model}-`))) ?? null;
+  const name = MODEL_ALIASES[model] ?? model;
+  return rows.find((r) => r.provider === provider && (r.model === name || name.startsWith(`${r.model}-`))) ?? null;
 }
 
 /** Weighted token cost in AC. Cached tokens are subtracted from prompt tokens. */
